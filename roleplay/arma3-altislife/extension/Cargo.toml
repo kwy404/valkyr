@@ -1,0 +1,16 @@
+[package]
+name = "valkyr_arma3"
+version = "0.1.0"
+edition = "2021"
+license = "MIT OR Apache-2.0"
+description = "Arma 3 extension that streams events to a Valkyr server (callExtension)"
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+name = "valkyr_x64"
+
+[dependencies]
+hmac = "0.12"
+sha2 = "0.10"
+serde_json = "1"
+ureq = { version = "2", default-features = false }

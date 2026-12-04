@@ -1,0 +1,31 @@
+// Add to the mission description.ext (Altis Life: next to class CfgRemoteExec).
+class ValkyrCfg
+{
+	baseUrl = "http://127.0.0.1:7420";
+	apiKey = "change-me";
+	signingSecret = "";
+	matchId = "arma3-altislife";
+	minAction = "review";
+	enforce = 0;          // 0: log and tell admins, 1: apply kick, ban through serverCommand
+	allowBan = 0;
+	localEnforce = 0;     // 1: strong local findings (honeypot, teleport) kick at once
+	lang = "pt";
+	maxSpeed = 60;        // m/s on foot between samples
+	maxGainPerEvent = 25000;
+	maxGainPerMinute = 80000;
+};
+
+// The decoys must be callable through remoteExec so a cheat menu can reach them. mode 1 = whitelist.
+class CfgRemoteExec
+{
+	class Functions
+	{
+		mode = 1;
+		jip = 0;
+		class Valkyr_fnc_baitGiveMoney { allowedTargets = 2; };
+		class Valkyr_fnc_baitSetRank { allowedTargets = 2; };
+		class Valkyr_fnc_baitSpawnItem { allowedTargets = 2; };
+		// your own whitelisted functions follow here
+	};
+	class Commands { mode = 1; jip = 0; };
+};
