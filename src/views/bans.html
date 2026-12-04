@@ -1,1 +1,108 @@
-<section class="vk-view" v-if="A.route === 'bans'"><div class="vk-head"><div><h1>{ t('nav.bans') }</h1></div></div></section>
+<section class="vk-view" v-if="A.route === 'bans'" aria-labelledby="bn-h">
+  <div class="vk-head">
+    <div>
+      <span class="vk-eyebrow">{ t('bn.eyebrow') }</span>
+      <h1 id="bn-h">{ t('bn.title') }</h1>
+      <p>{ t('bn.lead') }</p>
+    </div>
+  </div>
+
+  <div class="vk-tabs" role="tablist" v-roving :aria-label="t('bn.title')">
+    <button type="button" role="tab" id="bt-bans" :aria-selected="A.bans.tab === 'bans' ? 'true' : 'false'" aria-controls="bp-bans" @click="A.bans.tab = 'bans'">{ t('bn.tab.bans') } <span class="vk-tag">{ A.bans.list.length }</span></button>
+    <button type="button" role="tab" id="bt-appeals" :aria-selected="A.bans.tab === 'appeals' ? 'true' : 'false'" aria-controls="bp-appeals" @click="A.bans.tab = 'appeals'">{ t('bn.tab.appeals') } <span class="vk-chip gold" v-if="A.pendingAppeals()">{ A.pendingAppeals() }</span></button>
+  </div>
+
+  <div class="vk-notice warn" v-if="A.bans.missing" style="margin-bottom:16px"><svg class="i"><use href="#gf-circle-alert"/></svg><span>{ t('common.needsEndpoint', { path: 'GET /v1/bans, GET /v1/appeals' }) }</span></div>
+
+  <div v-if="A.bans.tab === 'bans'" role="tabpanel" id="bp-bans" aria-labelledby="bt-bans">
+    <div class="vk-panel">
+      <div class="vk-row" style="flex-wrap:wrap;gap:8px;margin-bottom:12px">
+        <div class="vk-input-icon vk-grow" style="min-width:200px"><svg class="i sm"><use href="#gf-search"/></svg><input class="vk-input" type="search" v-model="A.bans.q" @input="A.bans.page = 0" :placeholder="t('bn.searchPh')" :aria-label="t('bn.searchPh')"></div>
+        <div v-select="{ obj: A.bans, key: 'status', small: true, label: t('common.status'), change: () => { A.bans.page = 0; }, options: [{ value: 'all', label: t('bn.allStatus') }].concat(['active', 'appealing', 'expired', 'revoked'].map(s => ({ value: s, label: t('bans.s.' + s) }))) }"></div>
+        <div v-select="{ obj: A.bans, key: 'action', small: true, label: t('common.actions'), change: () => { A.bans.page = 0; }, options: [{ value: 'all', label: t('bn.allActions') }].concat(['shadow_queue', 'kick', 'restrict', 'ban'].map(s => ({ value: s, label: t('action.' + s) }))) }"></div>
+        <div v-select="{ obj: A.bans, key: 'game', small: true, label: t('common.game'), change: () => { A.bans.page = 0; }, options: [{ value: 'all', label: t('bn.allGames') }].concat(A.games.map(g => ({ value: g.id, label: g.name }))) }"></div>
+      </div>
+      <div class="vk-table-wrap">
+        <table class="vk-table">
+          <thead><tr>
+            <th class="w0"><button type="button" class="vk-check" role="checkbox" :aria-checked="A.pageSelState()" :aria-label="t('bn.selectPage')" @click="A.togglePageSel()" :disabled="!A.can('ban')"><svg viewBox="0 0 24 24"><path d="M5 12l5 5 9-11"/></svg></button></th>
+            <th>{ t('common.player') }</th><th>{ t('common.actions') }</th><th>{ t('bn.rules') }</th><th>{ t('common.status') }</th><th>{ t('bn.by') }</th><th class="r">{ t('bn.issued') }</th><th class="r">{ t('bn.expires') }</th>
+          </tr></thead>
+          <tbody>
+            <tr v-for="b in A.bansPage()" :key="b.id" :class="A.isSel(b.id) ? 'sel' : ''">
+              <td class="w0"><button type="button" class="vk-check" role="checkbox" :aria-checked="A.isSel(b.id) ? 'true' : 'false'" :aria-label="t('bn.select', { name: b.name })" @click="A.toggleSel(b.id)" :disabled="!A.can('ban')"><svg viewBox="0 0 24 24"><path d="M5 12l5 5 9-11"/></svg></button></td>
+              <td><button type="button" class="vk-player-cell vk-link" @click="A.openPlayer(b.player)"><span class="vk-ava" :style="'width:28px;height:28px;font-size:10px;--h:' + A.fmt.hue(b.player)">{ A.fmt.initials(b.name) }</span><span style="min-width:0;text-align:left"><b class="vk-ellipsis" style="display:block">{ b.name }</b><small class="vk-sub vk-mono">{ b.player } / { A.gameName(b.game) }</small></span></button></td>
+              <td><span :class="'vk-chip ' + b.action">{ t('action.' + b.action) }</span></td>
+              <td><span class="vk-tag" v-for="r in b.rules" :key="r" style="margin-right:4px">{ r }</span></td>
+              <td><span :class="'vk-chip ' + (b.status === 'active' ? 'bad' : b.status === 'appealing' ? 'warn' : b.status === 'revoked' ? 'ok' : '')"><i></i>{ t('bans.s.' + b.status) }</span></td>
+              <td class="vk-sub">{ b.by }</td>
+              <td class="r vk-sub">{ A.fmt.date(b.at_ms) }</td>
+              <td class="r vk-sub">{ b.expires_ms ? A.fmt.date(b.expires_ms) : t('dur.perm') }</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="vk-empty" v-if="!A.bansList().length"><!-- @art all-clear --><p>{ t('bn.none') }</p></div>
+      <div class="vk-row vk-between" style="margin-top:12px;flex-wrap:wrap;gap:8px">
+        <span class="vk-sub">{ t('bn.count', { n: A.fmt.num(A.bansList().length) }) }</span>
+        <div class="vk-row" style="gap:6px">
+          <button type="button" class="vk-btn sm icon" @click="A.bans.page = Math.max(0, A.bans.page - 1)" :disabled="A.bans.page === 0" :aria-label="t('common.prev')"><svg class="i sm"><use href="#gf-chevron-left"/></svg></button>
+          <span class="vk-sub vk-mono" aria-live="polite">{ t('common.page', { n: A.bans.page + 1, total: A.bansPages() }) }</span>
+          <button type="button" class="vk-btn sm icon" @click="A.bans.page = Math.min(A.bansPages() - 1, A.bans.page + 1)" :disabled="A.bans.page >= A.bansPages() - 1" :aria-label="t('common.next')"><svg class="i sm"><use href="#gf-chevron-right"/></svg></button>
+        </div>
+      </div>
+    </div>
+    <div class="vk-bulk" v-if="A.bans.sel.length" role="region" :aria-label="t('bn.bulk')">
+      <span class="vk-check" aria-checked="true" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12l5 5 9-11"/></svg></span>
+      <b>{ t('bn.selected', { n: A.bans.sel.length }) }</b>
+      <button type="button" class="vk-btn sm ghost" @click="A.bans.sel = []">{ t('bn.clearSel') }</button>
+      <span class="vk-grow"></span>
+      <button type="button" class="vk-btn sm" @click="A.bulk('export')"><svg class="i sm"><use href="#gf-download"/></svg>{ t('bn.export') }</button>
+      <button type="button" class="vk-btn sm" @click="A.bulk('extend')"><svg class="i sm"><use href="#gf-clock"/></svg>{ t('bn.extend') }</button>
+      <button type="button" class="vk-btn sm danger" @click="A.bulk('revoke')"><svg class="i sm"><use href="#gf-unlock"/></svg>{ t('bn.revoke') }</button>
+    </div>
+  </div>
+
+  <div v-if="A.bans.tab === 'appeals'" role="tabpanel" id="bp-appeals" aria-labelledby="bt-appeals">
+    <div class="vk-grid vk-g-review">
+      <div class="vk-stack" style="align-self:start;gap:10px" role="list" :aria-label="t('bn.tab.appeals')">
+        <button type="button" class="vk-case-card vk-rise" role="listitem" v-for="(a, i) in A.bans.appeals" :key="a.id" :style="'--i:' + i" :aria-current="A.bans.appealSel === a.id ? 'true' : 'false'" @click="A.bans.appealSel = a.id">
+          <div class="vk-panel">
+            <div class="vk-row" style="gap:10px">
+              <span class="vk-ava" :style="'--h:' + A.fmt.hue(a.player)">{ A.fmt.initials(a.name) }</span>
+              <div class="vk-grow" style="min-width:0"><b class="vk-ellipsis" style="display:block">{ a.name }</b><span class="vk-sub">{ A.ago(a.at_ms) }</span></div>
+              <span :class="'vk-chip ' + (a.status === 'pending' ? 'gold' : a.status === 'accepted' ? 'ok' : 'bad')">{ t('bn.a.' + a.status) }</span>
+            </div>
+            <p class="vk-sub" style="margin-top:8px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;text-align:left">{ a.text }</p>
+          </div>
+        </button>
+      </div>
+      <div class="vk-stack" v-if="A.appeal()">
+        <div class="vk-panel hl">
+          <div class="vk-row" style="align-items:flex-start;gap:14px;flex-wrap:wrap">
+            <span class="vk-ava" :style="'width:48px;height:48px;font-size:16px;--h:' + A.fmt.hue(A.appeal().player)">{ A.fmt.initials(A.appeal().name) }</span>
+            <div class="vk-grow">
+              <div class="vk-stat-label">{ t('bn.appealOf') } { A.appeal().id }</div>
+              <b style="font-family:var(--vk-display);font-size:20px">{ A.appeal().name }</b>
+              <div class="vk-sub vk-mono">{ A.appeal().player } / { A.gameName(A.appeal().game) }</div>
+            </div>
+            <button type="button" class="vk-btn sm" @click="A.openPlayer(A.appeal().player)"><svg class="i sm"><use href="#gf-user-circle"/></svg>{ t('mt.openProfile') }</button>
+          </div>
+          <blockquote class="vk-quote">{ A.appeal().text }</blockquote>
+          <dl class="vk-kv">
+            <dt>{ t('common.actions') }</dt><dd><span :class="'vk-chip ' + A.appeal().action">{ t('action.' + A.appeal().action) }</span></dd>
+            <dt>{ t('bn.rules') }</dt><dd><span class="vk-tag" v-for="r in A.appeal().rules" :key="r" style="margin-right:4px">{ r }</span></dd>
+            <dt>{ t('player.prob') }</dt><dd class="vk-num">{ A.fmt.pct(A.appeal().p, 1) }</dd>
+            <dt>{ t('bn.filed') }</dt><dd>{ A.fmt.date(A.appeal().at_ms) }</dd>
+          </dl>
+          <div class="vk-row" style="margin-top:16px;flex-wrap:wrap" v-if="A.appeal().status === 'pending'">
+            <button type="button" class="vk-btn primary" @click="A.decideAppeal('accept')" :disabled="!A.can('ban')"><svg class="i sm"><use href="#gf-thumbs-up"/></svg>{ t('bn.accept') }</button>
+            <button type="button" class="vk-btn danger" @click="A.decideAppeal('deny')" :disabled="!A.can('ban')"><svg class="i sm"><use href="#gf-thumbs-down"/></svg>{ t('bn.deny') }</button>
+            <span class="vk-sub">{ t('bn.decideHint') }</span>
+          </div>
+          <div class="vk-notice" v-else style="margin-top:16px"><svg class="i"><use href="#gf-circle-info"/></svg><span>{ t('bn.decided', { status: t('bn.a.' + A.appeal().status) }) }</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>

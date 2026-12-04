@@ -1,1 +1,165 @@
+<div class="vk-dialog-scrim" v-if="A.dialog">
+  <div class="vk-dialog vk-panel hl" role="dialog" aria-modal="true" aria-labelledby="dlg-h" v-trap :class="A.dialog.kind === 'key' || A.dialog.kind === 'hook' ? 'wide' : ''">
+    <button type="button" class="vk-btn sm ghost icon" style="position:absolute;right:14px;top:14px;z-index:2" @click="A.closeDialog()" :aria-label="t('common.close')"><svg class="i sm"><use href="#gf-x"/></svg></button>
 
+    <div v-if="A.dialog.kind === 'action'">
+      <div class="vk-row" style="gap:12px;margin-bottom:12px">
+        <span :class="'vk-tile ' + (A.dialog.action === 'ban' || A.dialog.action === 'kick' ? 'red' : A.dialog.action === 'unban' ? 'green' : 'gold')"><svg class="i"><use :href="A.dialog.action === 'ban' ? '#gf-ban' : A.dialog.action === 'unban' ? '#gf-unlock' : A.dialog.action === 'kick' ? '#gf-log-out' : A.dialog.action === 'shadow_queue' ? '#gf-ghost' : A.dialog.action === 'review' ? '#gf-scan-face' : '#gf-flag'"/></svg></span>
+        <div><h2 id="dlg-h">{ t('dlg.action.title', { action: t('action.' + A.dialog.action), name: A.dialog.name }) }</h2><p class="vk-sub">{ t('dlg.action.' + A.dialog.action) }</p></div>
+      </div>
+      <div class="vk-field" v-if="A.dialog.action === 'ban' || A.dialog.action === 'shadow_queue'" style="margin-bottom:12px">
+        <span class="vk-label">{ t('dlg.duration') }</span>
+        <div class="vk-seg" role="radiogroup" v-roving :aria-label="t('dlg.duration')">
+          <button type="button" role="radio" v-for="d in ['1d', '7d', '30d', 'perm']" :key="d" :aria-checked="A.dialog.duration === d ? 'true' : 'false'" @click="A.dialog.duration = d">{ t('dur.' + d) }</button>
+        </div>
+      </div>
+      <div class="vk-field">
+        <label class="vk-label" for="dlg-reason">{ t('common.reason') }</label>
+        <textarea id="dlg-reason" class="vk-input vk-textarea" v-model="A.dialog.reason" :placeholder="t('common.reasonPh')" data-autofocus></textarea>
+      </div>
+      <div class="vk-notice bad" role="alert" v-if="A.dialog.error" style="margin-top:10px"><svg class="i"><use href="#gf-circle-alert"/></svg><span>{ A.dialog.error }</span></div>
+      <div class="vk-dialog-foot">
+        <button type="button" class="vk-btn ghost" @click="A.closeDialog()">{ t('common.cancel') }</button>
+        <button type="button" :class="'vk-btn ' + (A.dialog.action === 'ban' || A.dialog.action === 'kick' ? 'danger' : 'primary')" @click="A.confirmAction()">{ t('action.' + A.dialog.action) }</button>
+      </div>
+    </div>
+
+    <div v-if="A.dialog.kind === 'reveal'">
+      <h2 id="dlg-h">{ t('dlg.reveal.title') }</h2>
+      <p class="vk-sub" style="margin:6px 0 12px">{ t('dlg.reveal.lead') }</p>
+      <div class="vk-field"><label class="vk-label" for="dlg-reason">{ t('common.reason') }</label><textarea id="dlg-reason" class="vk-input vk-textarea" v-model="A.dialog.reason" :placeholder="t('common.reasonPh')" data-autofocus></textarea></div>
+      <div class="vk-notice bad" role="alert" v-if="A.dialog.error" style="margin-top:10px"><svg class="i"><use href="#gf-circle-alert"/></svg><span>{ A.dialog.error }</span></div>
+      <div class="vk-dialog-foot"><button type="button" class="vk-btn ghost" @click="A.closeDialog()">{ t('common.cancel') }</button><button type="button" class="vk-btn primary" @click="A.confirmReveal()"><svg class="i sm"><use href="#gf-eye"/></svg>{ t('linked.reveal') }</button></div>
+    </div>
+
+    <div v-if="A.dialog.kind === 'bulk'">
+      <h2 id="dlg-h">{ t('dlg.bulk.' + A.dialog.op, { n: A.dialog.count }) }</h2>
+      <p class="vk-sub" style="margin:6px 0 12px">{ t('dlg.bulk.lead.' + A.dialog.op) }</p>
+      <div class="vk-field" v-if="A.dialog.op !== 'export'"><label class="vk-label" for="dlg-reason">{ t('common.reason') }</label><textarea id="dlg-reason" class="vk-input vk-textarea" v-model="A.dialog.reason" :placeholder="t('common.reasonPh')" data-autofocus></textarea></div>
+      <div class="vk-field" v-if="A.dialog.op === 'revoke' && A.dialog.count >= 5" style="margin-top:12px"><label class="vk-label" for="dlg-typed">{ t('bans.typeToConfirm', { word: A.dialog.word }) }</label><input id="dlg-typed" class="vk-input mono" v-model="A.dialog.typed" autocomplete="off" spellcheck="false"></div>
+      <div class="vk-notice bad" role="alert" v-if="A.dialog.error" style="margin-top:10px"><svg class="i"><use href="#gf-circle-alert"/></svg><span>{ A.dialog.error }</span></div>
+      <div class="vk-dialog-foot"><button type="button" class="vk-btn ghost" @click="A.closeDialog()">{ t('common.cancel') }</button><button type="button" :class="'vk-btn ' + (A.dialog.op === 'revoke' ? 'danger' : 'primary')" @click="A.confirmBulk()">{ t('bn.' + A.dialog.op) }</button></div>
+    </div>
+
+    <div v-if="A.dialog.kind === 'appeal'">
+      <h2 id="dlg-h">{ t(A.dialog.decision === 'accept' ? 'dlg.appeal.accept' : 'dlg.appeal.deny', { name: A.dialog.name }) }</h2>
+      <p class="vk-sub" style="margin:6px 0 12px">{ t(A.dialog.decision === 'accept' ? 'dlg.appeal.acceptLead' : 'dlg.appeal.denyLead') }</p>
+      <div class="vk-field"><label class="vk-label" for="dlg-reason">{ t('dlg.appeal.reply') }</label><textarea id="dlg-reason" class="vk-input vk-textarea" v-model="A.dialog.reason" :placeholder="t('common.reasonPh')" data-autofocus></textarea></div>
+      <div class="vk-notice bad" role="alert" v-if="A.dialog.error" style="margin-top:10px"><svg class="i"><use href="#gf-circle-alert"/></svg><span>{ A.dialog.error }</span></div>
+      <div class="vk-dialog-foot"><button type="button" class="vk-btn ghost" @click="A.closeDialog()">{ t('common.cancel') }</button><button type="button" :class="'vk-btn ' + (A.dialog.decision === 'accept' ? 'primary' : 'danger')" @click="A.confirmAppeal()">{ A.dialog.decision === 'accept' ? t('bn.accept') : t('bn.deny') }</button></div>
+    </div>
+
+    <div v-if="A.dialog.kind === 'invite'">
+      <h2 id="dlg-h">{ t('tm.invite') }</h2>
+      <p class="vk-sub" style="margin:6px 0 12px">{ t('dlg.invite.lead') }</p>
+      <div class="vk-stack" style="gap:12px">
+        <div class="vk-field"><label class="vk-label" for="dlg-email">{ t('dlg.invite.email') }</label><input id="dlg-email" class="vk-input" type="email" v-model="A.dialog.email" placeholder="name@studio.example" data-autofocus></div>
+        <div class="vk-field"><span class="vk-label">{ t('tm.role') }</span><div v-select="{ obj: A.dialog, key: 'role', block: true, label: t('tm.role'), options: A.roleOptions().filter(o => o.value !== 'owner') }"></div></div>
+      </div>
+      <div class="vk-notice bad" role="alert" v-if="A.dialog.error" style="margin-top:10px"><svg class="i"><use href="#gf-circle-alert"/></svg><span>{ A.dialog.error }</span></div>
+      <div class="vk-dialog-foot"><button type="button" class="vk-btn ghost" @click="A.closeDialog()">{ t('common.cancel') }</button><button type="button" class="vk-btn primary" @click="A.confirmInvite()"><svg class="i sm"><use href="#gf-mail"/></svg>{ t('dlg.invite.send') }</button></div>
+    </div>
+
+    <div v-if="A.dialog.kind === 'key'">
+      <h2 id="dlg-h">{ t('tm.newKey') }</h2>
+      <div v-if="!A.dialog.secret">
+        <p class="vk-sub" style="margin:6px 0 12px">{ t('dlg.key.lead') }</p>
+        <div class="vk-stack" style="gap:12px">
+          <div class="vk-field"><label class="vk-label" for="dlg-kname">{ t('tm.keyName') }</label><input id="dlg-kname" class="vk-input mono" v-model="A.dialog.name" placeholder="eu-match-servers" spellcheck="false" data-autofocus></div>
+          <div class="vk-field">
+            <span class="vk-label">{ t('tm.roles') }</span>
+            <div class="vk-grid vk-g-2" style="gap:8px">
+              <button type="button" class="vk-plugin" role="checkbox" v-for="r in ['ingest', 'read', 'review', 'admin']" :key="r" :aria-checked="A.dialog.roles.indexOf(r) >= 0 ? 'true' : 'false'" @click="A.toggleKeyRole(r)">
+                <span class="vk-check" :aria-checked="A.dialog.roles.indexOf(r) >= 0 ? 'true' : 'false'" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12l5 5 9-11"/></svg></span>
+                <span><b class="vk-mono">{ r }</b><small class="vk-sub">{ t('dlg.key.r.' + r) }</small></span>
+              </button>
+            </div>
+          </div>
+          <div class="vk-field" v-if="A.dialog.roles.indexOf('review') >= 0"><label class="vk-label" for="dlg-juror">{ t('dlg.key.juror') }</label><input id="dlg-juror" class="vk-input mono" inputmode="numeric" v-model="A.dialog.juror" placeholder="3"><span class="vk-help">{ t('dlg.key.jurorHint') }</span></div>
+        </div>
+        <div class="vk-notice bad" role="alert" v-if="A.dialog.error" style="margin-top:10px"><svg class="i"><use href="#gf-circle-alert"/></svg><span>{ A.dialog.error }</span></div>
+        <div class="vk-dialog-foot"><button type="button" class="vk-btn ghost" @click="A.closeDialog()">{ t('common.cancel') }</button><button type="button" class="vk-btn primary" @click="A.createKey()"><svg class="i sm"><use href="#gf-key"/></svg>{ t('dlg.key.create') }</button></div>
+      </div>
+      <div v-else>
+        <div class="vk-notice warn" style="margin:10px 0"><svg class="i"><use href="#gf-triangle-alert"/></svg><span>{ t('dlg.key.once') }</span></div>
+        <div class="vk-row" style="gap:8px"><code class="vk-code vk-grow" style="white-space:normal;overflow-wrap:anywhere">{ A.dialog.secret }</code><button type="button" class="vk-btn icon" @click="A.copy(A.dialog.secret)" :aria-label="t('common.copy')"><svg class="i sm"><use href="#gf-copy"/></svg></button></div>
+        <div class="vk-dialog-foot"><button type="button" class="vk-btn primary" @click="A.closeDialog()">{ t('dlg.key.done') }</button></div>
+      </div>
+    </div>
+
+    <div v-if="A.dialog.kind === 'revoke'">
+      <h2 id="dlg-h">{ t('dlg.revoke.title', { name: A.dialog.name }) }</h2>
+      <p class="vk-sub" style="margin:6px 0 12px">{ t('dlg.revoke.lead') }</p>
+      <div class="vk-field"><label class="vk-label" for="dlg-typed">{ t('keys.typeName') }</label><input id="dlg-typed" class="vk-input mono" v-model="A.dialog.typed" :placeholder="A.dialog.name" autocomplete="off" spellcheck="false" data-autofocus></div>
+      <div class="vk-notice bad" role="alert" v-if="A.dialog.error" style="margin-top:10px"><svg class="i"><use href="#gf-circle-alert"/></svg><span>{ A.dialog.error }</span></div>
+      <div class="vk-dialog-foot"><button type="button" class="vk-btn ghost" @click="A.closeDialog()">{ t('common.cancel') }</button><button type="button" class="vk-btn danger" @click="A.confirmRevoke()"><svg class="i sm"><use href="#gf-trash"/></svg>{ t('tm.revoke') }</button></div>
+    </div>
+
+    <div v-if="A.dialog.kind === 'hook'">
+      <h2 id="dlg-h">{ t('wh.new') }</h2>
+      <div class="vk-stack" style="gap:12px;margin-top:12px">
+        <div class="vk-grid vk-g-2" style="gap:12px">
+          <div class="vk-field"><label class="vk-label" for="dlg-hname">{ t('dlg.hook.name') }</label><input id="dlg-hname" class="vk-input mono" v-model="A.dialog.name" placeholder="mod-alerts" spellcheck="false" data-autofocus></div>
+          <div class="vk-field"><span class="vk-label">{ t('wh.format') }</span>
+            <div class="vk-seg" role="radiogroup" v-roving :aria-label="t('wh.format')">
+              <button type="button" role="radio" v-for="f in ['http', 'discord', 'slack']" :key="f" :aria-checked="A.dialog.format === f ? 'true' : 'false'" @click="A.dialog.format = f">{ t('wh.k.' + f) }</button>
+            </div>
+          </div>
+        </div>
+        <div class="vk-field"><label class="vk-label" for="dlg-hurl">{ t('wh.url') }</label><input id="dlg-hurl" class="vk-input mono" type="url" v-model="A.dialog.url" spellcheck="false"><span class="vk-help">{ t('dlg.hook.urlHint') }</span></div>
+        <div class="vk-field"><span class="vk-label">{ t('wh.events') }</span>
+          <div class="vk-row" style="gap:14px;flex-wrap:wrap">
+            <button type="button" class="vk-row vk-link" style="font-weight:600;font-size:13px" role="checkbox" v-for="ev in ['verdict', 'action', 'review.closed']" :key="ev" :aria-checked="A.dialog.events.indexOf(ev) >= 0 ? 'true' : 'false'" @click="A.toggleDialogEvent(ev)">
+              <span class="vk-check" :aria-checked="A.dialog.events.indexOf(ev) >= 0 ? 'true' : 'false'" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12l5 5 9-11"/></svg></span><span class="vk-mono">{ ev }</span>
+            </button>
+          </div>
+        </div>
+        <div class="vk-field"><span class="vk-label">{ t('dlg.hook.secret') }</span><code class="vk-code" style="white-space:normal;overflow-wrap:anywhere">{ A.dialog.secret }</code><span class="vk-help">{ t('dlg.hook.secretHint') }</span></div>
+      </div>
+      <div class="vk-notice bad" role="alert" v-if="A.dialog.error" style="margin-top:10px"><svg class="i"><use href="#gf-circle-alert"/></svg><span>{ A.dialog.error }</span></div>
+      <div class="vk-dialog-foot"><button type="button" class="vk-btn ghost" @click="A.closeDialog()">{ t('common.cancel') }</button><button type="button" class="vk-btn primary" @click="A.saveHook()"><svg class="i sm"><use href="#gf-plus"/></svg>{ t('dlg.hook.create') }</button></div>
+    </div>
+
+    <div v-if="A.dialog.kind === 'kernel'">
+      <div class="vk-row" style="gap:12px;margin-bottom:10px"><span class="vk-tile red"><svg class="i"><use href="#gf-cpu"/></svg></span><h2 id="dlg-h">{ t('dlg.kernel.title') }</h2></div>
+      <p class="vk-muted">{ t('dlg.kernel.p1') }</p>
+      <p class="vk-muted" style="margin-top:8px">{ t('dlg.kernel.p2') }</p>
+      <ul class="vk-stack" style="gap:8px;list-style:none;padding:0;margin:12px 0 0;font-size:13px">
+        <li class="vk-row" style="align-items:flex-start"><svg class="i sm vk-red"><use href="#gf-triangle-alert"/></svg><span class="vk-muted">{ t('dlg.kernel.r1') }</span></li>
+        <li class="vk-row" style="align-items:flex-start"><svg class="i sm vk-red"><use href="#gf-triangle-alert"/></svg><span class="vk-muted">{ t('dlg.kernel.r2') }</span></li>
+        <li class="vk-row" style="align-items:flex-start"><svg class="i sm vk-red"><use href="#gf-triangle-alert"/></svg><span class="vk-muted">{ t('dlg.kernel.r3') }</span></li>
+      </ul>
+      <div class="vk-dialog-foot"><button type="button" class="vk-btn primary" @click="A.closeDialog()">{ t('dlg.kernel.ok') }</button></div>
+    </div>
+
+    <div v-if="A.dialog.kind === 'dsr'">
+      <h2 id="dlg-h">{ t('st.dsr') }</h2>
+      <p class="vk-sub" style="margin:6px 0 12px">{ t('dlg.dsr.lead') }</p>
+      <div class="vk-stack" style="gap:12px">
+        <div class="vk-field"><label class="vk-label" for="dlg-pid">{ t('dlg.dsr.id') }</label><input id="dlg-pid" class="vk-input mono" inputmode="numeric" v-model="A.dialog.id" placeholder="4100023764" data-autofocus></div>
+        <div class="vk-seg" role="radiogroup" v-roving :aria-label="t('dlg.dsr.type')">
+          <button type="button" role="radio" v-for="k in ['export', 'erase']" :key="k" :aria-checked="A.dialog.type === k ? 'true' : 'false'" @click="A.dialog.type = k">{ t('dlg.dsr.' + k) }</button>
+        </div>
+        <div class="vk-notice warn" v-if="A.dialog.type === 'erase'"><svg class="i"><use href="#gf-triangle-alert"/></svg><span>{ t('dlg.dsr.eraseWarn') }</span></div>
+      </div>
+      <div class="vk-notice bad" role="alert" v-if="A.dialog.error" style="margin-top:10px"><svg class="i"><use href="#gf-circle-alert"/></svg><span>{ A.dialog.error }</span></div>
+      <div class="vk-dialog-foot"><button type="button" class="vk-btn ghost" @click="A.closeDialog()">{ t('common.cancel') }</button><button type="button" :class="'vk-btn ' + (A.dialog.type === 'erase' ? 'danger' : 'primary')" @click="A.confirmDsr()">{ t('dlg.dsr.go') }</button></div>
+    </div>
+
+    <div v-if="A.dialog.kind === 'me'">
+      <div class="vk-row" style="gap:14px;margin-bottom:14px">
+        <span class="vk-ava" style="width:52px;height:52px;font-size:17px;--h:42">{ A.fmt.initials(A.user.name) }</span>
+        <div><h2 id="dlg-h">{ A.user.name }</h2><p class="vk-sub">{ A.user.email || t('dlg.me.key') }</p></div>
+      </div>
+      <dl class="vk-kv">
+        <dt>{ t('tm.role') }</dt><dd>{ t('role.' + A.user.role) }</dd>
+        <dt>{ t('dlg.me.mode') }</dt><dd>{ A.mode === 'demo' ? t('mode.demo') : t('mode.live') }</dd>
+        <dt>{ t('dlg.me.server') }</dt><dd class="vk-mono">{ A.mode === 'demo' ? t('dlg.me.none') : (A.conn.base || t('dlg.me.origin')) } / v{ A.conn.version }</dd>
+      </dl>
+      <div class="vk-dialog-foot">
+        <button type="button" class="vk-btn ghost" @click="A.resetRole()" v-if="A.mode === 'demo' && A.user.role !== 'owner'">{ t('dlg.me.resetRole') }</button>
+        <button type="button" class="vk-btn" @click="A.signOut()"><svg class="i sm"><use href="#gf-log-out"/></svg>{ A.mode === 'demo' ? t('dlg.me.leave') : t('dlg.me.signout') }</button>
+      </div>
+    </div>
+  </div>
+</div>

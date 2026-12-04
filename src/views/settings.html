@@ -1,1 +1,63 @@
-<section class="vk-view" v-if="A.route === 'settings'"><div class="vk-head"><div><h1>{ t('nav.settings') }</h1></div></div></section>
+<section class="vk-view" v-if="A.route === 'settings'" aria-labelledby="st-h">
+  <div class="vk-head">
+    <div>
+      <span class="vk-eyebrow">{ t('st.eyebrow') }</span>
+      <h1 id="st-h">{ t('st.title') }</h1>
+      <p>{ t('st.lead') }</p>
+    </div>
+  </div>
+
+  <div class="vk-grid vk-g-2">
+    <div class="vk-panel">
+      <div class="vk-ph"><h2><svg class="i"><use href="#gf-database"/></svg>{ t('st.retention') }</h2><span class="vk-sub">{ t('st.retentionSub') }</span></div>
+      <div class="vk-stack" style="gap:16px">
+        <div v-for="r in [{ k: 'telemetry', min: 1, max: 90 }, { k: 'replays', min: 1, max: 90 }, { k: 'verdicts', min: 30, max: 730 }, { k: 'evidence', min: 30, max: 1095 }, { k: 'audit', min: 365, max: 2555 }]" :key="r.k">
+          <div class="vk-row vk-between"><span><b>{ t('st.r.' + r.k) }</b><br><small class="vk-sub">{ t('st.r.' + r.k + '.hint') }</small></span></div>
+          <div class="vk-slider-row" style="margin-top:6px">
+            <div v-slider="{ obj: A.settings.retention, key: r.k, min: r.min, max: r.max, step: 1, label: t('st.r.' + r.k), text: t('st.days', { n: A.settings.retention[r.k] }), disabled: !A.can('privacy') }"></div>
+            <output class="vk-mono" style="min-width:84px">{ t('st.days', { n: A.settings.retention[r.k] }) }</output>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="vk-stack">
+      <div class="vk-panel">
+        <div class="vk-ph"><h2><svg class="i"><use href="#gf-file-lock"/></svg>{ t('st.privacy') }</h2></div>
+        <div class="vk-stack" style="gap:14px">
+          <div class="vk-row vk-between" style="gap:16px" v-for="k in ['pseudonymize', 'hash_ip', 'redact_names', 'consent_banner']" :key="k">
+            <span><b>{ t('st.p.' + k) }</b><br><small class="vk-sub">{ t('st.p.' + k + '.hint') }</small></span>
+            <button type="button" class="vk-switch" role="switch" :aria-checked="A.settings.privacy[k] ? 'true' : 'false'" :aria-label="t('st.p.' + k)" :disabled="!A.can('privacy')" @click="A.settings.privacy[k] = !A.settings.privacy[k]"></button>
+          </div>
+          <div class="vk-field">
+            <span class="vk-label">{ t('linked.visibility') }</span>
+            <div v-select="{ obj: A.settings.privacy, key: 'linked_visibility', block: true, label: t('linked.visibility'), options: [{ value: 'owner', label: t('role.owner') }, { value: 'admin', label: t('role.admin') }, { value: 'moderator', label: t('role.moderator') }] }"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="vk-panel">
+        <div class="vk-ph"><h2><svg class="i"><use href="#gf-cloud-download"/></svg>{ t('st.export') }</h2>
+          <div class="vk-seg" role="radiogroup" v-roving :aria-label="t('st.format')">
+            <button type="button" role="radio" v-for="f in ['json', 'csv']" :key="f" :aria-checked="A.settings.export.format === f ? 'true' : 'false'" @click="A.settings.export.format = f">{ f.toUpperCase() }</button>
+          </div>
+        </div>
+        <div class="vk-row" style="flex-wrap:wrap;gap:8px">
+          <button type="button" class="vk-btn sm" v-for="w in ['bans', 'audit', 'signals']" :key="w" @click="A.exportData(w)" :disabled="!A.can('export')"><svg class="i sm"><use href="#gf-download"/></svg>{ t('st.x.' + w) }</button>
+        </div>
+        <hr class="vk-divider">
+        <div class="vk-row vk-between" style="gap:16px;flex-wrap:wrap">
+          <span><b>{ t('st.dsr') }</b><br><small class="vk-sub">{ t('st.dsrHint') }</small></span>
+          <button type="button" class="vk-btn sm" @click="A.playerExport()" :disabled="!A.can('privacy')"><svg class="i sm"><use href="#gf-id-card"/></svg>{ t('st.dsrBtn') }</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="vk-bulk" v-if="A.settingsDirty()" role="region" :aria-label="t('common.unsaved')">
+    <svg class="i vk-gold"><use href="#gf-pencil"/></svg>
+    <b>{ t('common.unsaved') }</b>
+    <span class="vk-grow"></span>
+    <button type="button" class="vk-btn sm primary" @click="A.saveSettings()" :disabled="!A.can('privacy')"><svg class="i sm"><use href="#gf-check"/></svg>{ t('common.save') }</button>
+  </div>
+</section>

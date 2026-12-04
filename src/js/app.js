@@ -195,6 +195,7 @@
     S.team.keys = S.integ.keys;
     S.team.audit = demo.audit.slice(0, 200).map(function (a) { return Object.assign({}, a); });
     S.settings = JSON.parse(JSON.stringify(demo.settings));
+    S.settingsSaved = JSON.stringify(S.settings);
     S.tiersConf = VK.GAMES.map(function (g) { return { id: g.id, server: g.tiers.server, client: g.tiers.client, kernel: g.tiers.kernel }; });
   }
 
@@ -373,14 +374,19 @@
       ov: { kpi: {}, online: [], dpm: [], vpm: [], spark: { players: [], dpm: [] }, hist: [], signals: [], alerts: [], games: [], health: {}, range: '24h', missing: '' },
       live: { list: [], sel: '', match: null, focus: 0, missing: '', follow: true },
       prof: { id: '', data: null, error: '', missing: '', tab: 'overview', replayIdx: 0, frames: [], t: 0, playing: false, speed: 0.5, reveal: false },
-      review: { cases: [], sel: 0, choice: '', note: '', evidence: null, frames: [], t: 0, playing: false, speed: 0.5, jurors: [], filter: 'open', juror: '', collusion: [], error: '', session: { voted: 0, agreed: 0 } },
+      review: { cases: [], sel: 0, choice: '', note: '', evidence: null, frames: [], t: 0, playing: false, speed: 0.5, jurors: [], filter: 'open', juror: '', collusion: [], error: '', blind: false, session: { voted: 0, agreed: 0 } },
       rules: { game: 'ironfall', mode: 'competitive', cat: 'all', conf: {}, policy: {}, aim: null, saved: '', missing: '', focus: 'aim.snap' },
       tiersGame: 'ironfall',
       tiersConf: [],
       integ: { servers: [], keys: [], q: '', game: 'all', missing: '', wizard: { open: false, game: 'ironfall', step: 0, plugin: 'c-abi', keyName: 'ironfall-ingest', key: '', test: '', region: 'eu-west' } },
-      hooks: { list: [], deliveries: [], sel: 'wh1', testing: '', missing: '', filter: 'all', edit: null },
+      hooks: { list: [], deliveries: [], sel: 'wh1', testing: '', missing: '', filter: 'all', edit: null, rules: [
+        { id: 'spike', icon: 'trending-up', color: 'red', on: true, thr: 3, min: 1.5, max: 10, step: 0.5, unit: 'x', to: 'wh2' },
+        { id: 'server', icon: 'server', color: 'orange', on: true, thr: 40, min: 10, max: 200, step: 5, unit: 'ms', to: 'wh2' },
+        { id: 'webhook', icon: 'send', color: 'gold', on: true, thr: 5, min: 1, max: 25, step: 1, unit: '%', to: 'wh1' },
+        { id: 'queue', icon: 'inbox', color: 'violet', on: false, thr: 20, min: 5, max: 100, step: 5, unit: 'cases', to: 'wh1' }
+      ] },
       bans: { list: [], appeals: [], q: '', status: 'all', action: 'all', game: 'all', sel: [], tab: 'bans', page: 0, missing: '', appealSel: 'ap300' },
-      team: { tab: 'members', members: [], keys: [], audit: [], q: '', auditQ: '', preview: 'owner', missing: '', auditMissing: '' },
+      team: { tab: 'members', members: [], keys: [], audit: [], q: '', auditQ: '', preview: 'owner', missing: '', auditMissing: '', require2fa: true },
       settings: { retention: { telemetry: 30, evidence: 365, replays: 14, audit: 730, verdicts: 180 }, privacy: { pseudonymize: true, hash_ip: true, linked_visibility: 'admin', redact_names: false, consent_banner: true }, export: { format: 'json' } },
       settingsSaved: '',
 
@@ -394,6 +400,7 @@
       setTheme: function (th) { S.theme = th; },
       toggleTheme: function () { S.theme = S.theme === 'dark' ? 'light' : 'dark'; },
       closeDialog: function () { S.dialog = null; },
+      resetRole: function () { S.user.role = 'owner'; S.team.preview = 'owner'; S.dialog = null; },
       toast: toast,
       gameName: function (id) { var g = VK.GAMES.find(function (x) { return x.id === id; }); return g ? g.name : id; },
       gameColor: function (id) { var g = VK.GAMES.find(function (x) { return x.id === id; }); return g ? g.color : 'steel'; },
@@ -630,6 +637,7 @@
       },
 
       // Rules -------------------------------------------------------------------------------------
+      setRulesMode: function (m) { S.rules.mode = m; S.setRulesScope(); },
       setRulesScope: function () { if (demo) demoRules(); else liveRest(); },
       rulesList: function () {
         var cat = S.rules.cat;
@@ -952,7 +960,7 @@
 
     var html = document.documentElement;
     V.effect(function () {
-      html.setAttribute('data-theme', S.theme);
+      window.VK_applyScheme(S.theme);
       VK.store.set('vk.theme', S.theme);
     });
     V.effect(function () {

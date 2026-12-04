@@ -1,1 +1,62 @@
-<section class="vk-view" v-if="A.route === 'tiers'"><div class="vk-head"><div><h1>{ t('nav.tiers') }</h1></div></div></section>
+<section class="vk-view" v-if="A.route === 'tiers'" aria-labelledby="ti-h">
+  <div class="vk-head">
+    <div>
+      <span class="vk-eyebrow">{ t('tiers.eyebrow') }</span>
+      <h1 id="ti-h">{ t('tiers.title') }</h1>
+      <p>{ t('tiers.lead') }</p>
+    </div>
+    <div class="vk-head-actions">
+      <div class="vk-seg" role="radiogroup" v-roving :aria-label="t('common.game')">
+        <button type="button" role="radio" v-for="g in A.games" :key="g.id" :aria-checked="A.tiersGame === g.id ? 'true' : 'false'" @click="A.tiersGame = g.id">{ g.name }</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="vk-grid vk-g-3">
+    <div class="vk-panel vk-rise" v-for="(k, i) in ['server', 'client', 'kernel']" :key="k" :style="'--i:' + i" :class="A.tierConf()[k] ? 'hl' : ''">
+      <div class="vk-tier">
+        <div class="vk-row vk-between">
+          <span :class="'vk-chip ' + (k === 'server' ? 'ok' : k === 'client' ? 'cyan' : '')">{ t('tiers.' + k + '.badge') }</span>
+          <button type="button" class="vk-switch" role="switch" :aria-checked="A.tierConf()[k] ? 'true' : 'false'" :aria-label="t('tiers.toggle', { tier: t('tiers.' + k + '.name') })" :disabled="k === 'server' || !A.can('configure')" @click="A.toggleTier(k)"></button>
+        </div>
+        <div class="art" v-if="k === 'server'"><!-- @art tier-server --></div>
+        <div class="art" v-if="k === 'client'"><!-- @art tier-client --></div>
+        <div class="art" v-if="k === 'kernel'"><!-- @art tier-kernel --></div>
+        <div>
+          <h2 style="font-size:19px">{ t('tiers.' + k + '.name') }</h2>
+          <p class="vk-sub" style="margin-top:4px">{ t('tiers.' + k + '.lead') }</p>
+        </div>
+        <div class="vk-kv" style="font-size:12.5px">
+          <dt>{ t('tiers.coverage') }</dt><dd><span class="vk-level" :aria-label="t('tiers.levelOf', { n: k === 'server' ? 3 : k === 'client' ? 4 : 5 })"><i v-for="n in [1, 2, 3, 4, 5]" :key="n" :class="n <= (k === 'server' ? 3 : k === 'client' ? 4 : 5) ? 'on' : ''"></i></span></dd>
+          <dt>{ t('tiers.intrusion') }</dt><dd><span class="vk-level"><i v-for="n in [1, 2, 3, 4, 5]" :key="n" :class="n <= (k === 'server' ? 0 : k === 'client' ? 2 : 5) ? 'on' : ''" :style="k === 'kernel' ? '--vk-gold:var(--vk-red)' : ''"></i></span></dd>
+          <dt>{ t('tiers.runs') }</dt><dd>{ t('tiers.' + k + '.runs') }</dd>
+        </div>
+        <ul>
+          <li><svg class="i sm vk-green"><use href="#gf-check"/></svg><span>{ t('tiers.' + k + '.p1') }</span></li>
+          <li><svg class="i sm vk-green"><use href="#gf-check"/></svg><span>{ t('tiers.' + k + '.p2') }</span></li>
+          <li><svg class="i sm" :class="k === 'kernel' ? 'vk-red' : 'vk-gold'"><use href="#gf-triangle-alert"/></svg><span>{ t('tiers.' + k + '.c1') }</span></li>
+        </ul>
+        <span class="vk-grow"></span>
+        <div class="vk-notice" v-if="k === 'kernel'"><svg class="i vk-gold"><use href="#gf-shield-alert"/></svg><span>{ t('tiers.kernel.note') }</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="vk-panel" style="margin-top:16px">
+    <div class="vk-ph"><h2><svg class="i"><use href="#gf-grid"/></svg>{ t('tiers.matrix') }</h2><span class="vk-sub">{ A.gameName(A.tiersGame) }</span></div>
+    <div class="vk-table-wrap">
+      <table class="vk-table vk-matrix">
+        <thead><tr><th>{ t('tiers.category') }</th><th class="c">{ t('tiers.server.name') }</th><th class="c">{ t('tiers.client.name') }</th><th class="c">{ t('tiers.kernel.name') }</th><th>{ t('tiers.why') }</th></tr></thead>
+        <tbody>
+          <tr v-for="c in VK.CATEGORIES" :key="c">
+            <td><div class="vk-player-cell"><span :class="'vk-tile sm ' + A.catColor(c)"><svg class="i"><use :href="'#gf-' + A.catIcon(c)"/></svg></span><b>{ t('cat.' + c) }</b></div></td>
+            <td class="c"><svg class="i" :class="c !== 'client' ? 'vk-yes' : 'vk-no'"><use :href="c !== 'client' ? '#gf-circle-check' : '#gf-minus'"/></svg></td>
+            <td class="c"><svg class="i" :class="['client', 'information', 'network'].indexOf(c) >= 0 ? 'vk-yes' : 'vk-no'"><use :href="['client', 'information', 'network'].indexOf(c) >= 0 ? '#gf-circle-check' : '#gf-minus'"/></svg></td>
+            <td class="c"><svg class="i" :class="['client', 'information'].indexOf(c) >= 0 ? 'vk-yes' : 'vk-no'"><use :href="['client', 'information'].indexOf(c) >= 0 ? '#gf-circle-check' : '#gf-minus'"/></svg></td>
+            <td class="vk-sub">{ t('tiers.why.' + c) }</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
