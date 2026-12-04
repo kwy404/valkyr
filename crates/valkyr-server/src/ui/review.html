@@ -1,0 +1,253 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="referrer" content="no-referrer">
+<title>valkyr jury</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/monsooncss@0.2.0/dist/monsoon.min.css">
+<style>
+  :root { --seed: #c8a04a; }
+  [v-cloak] { display: none !important; }
+  .vk-body {
+    min-height: 100vh;
+    background:
+      radial-gradient(1200px 500px at 85% -10%, color-mix(in oklab, #c8a04a 18%, transparent), transparent 60%),
+      radial-gradient(900px 600px at -10% 110%, color-mix(in oklab, #4d6bd8 16%, transparent), transparent 60%),
+      var(--background, #0b0d12);
+  }
+  [data-theme="dark"] .vk-body { background-color: #0a0c11; }
+  .vk-skip { position: absolute; left: -9999px; top: 0; }
+  .vk-skip:focus { left: 1rem; top: 1rem; z-index: 10; padding: .5rem 1rem; border-radius: .5rem; background: #c8a04a; color: #111; }
+  .vk-title { letter-spacing: .32em; text-transform: uppercase; }
+  .vk-helm { width: 56px; height: 56px; flex: none; filter: drop-shadow(0 0 12px color-mix(in oklab, #c8a04a 45%, transparent)); }
+  .vk-rule { height: 1px; border: 0; background: linear-gradient(90deg, transparent, #c8a04a, transparent); opacity: .6; margin: 0; }
+  .vk-panel {
+    border: 1px solid color-mix(in oklab, #c8a04a 25%, transparent);
+    background: color-mix(in oklab, var(--surface, #12151c) 90%, transparent);
+    border-radius: 1rem;
+    box-shadow: 0 20px 60px -30px rgba(0, 0, 0, .55);
+    backdrop-filter: blur(6px);
+  }
+  .vk-input {
+    appearance: none; -webkit-appearance: none;
+    width: 100%; padding: .65rem .85rem; border-radius: .6rem;
+    border: 1px solid color-mix(in oklab, currentColor 22%, transparent);
+    background: color-mix(in oklab, currentColor 5%, transparent);
+    color: inherit; font: inherit; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+  .vk-input:focus-visible, .vk-focus:focus-visible, .vk-radio:focus-visible, .vk-switch:focus-visible, .vk-case:focus-visible {
+    outline: 2px solid #c8a04a; outline-offset: 2px;
+  }
+  .vk-case {
+    width: 100%; text-align: left; display: flex; justify-content: space-between; gap: .75rem; align-items: center;
+    padding: .75rem 1rem; border-radius: .75rem; border: 1px solid transparent; background: transparent; color: inherit; cursor: pointer; font: inherit;
+  }
+  .vk-case:hover { background: color-mix(in oklab, #c8a04a 10%, transparent); }
+  .vk-case[aria-current="true"] { border-color: #c8a04a; background: color-mix(in oklab, #c8a04a 14%, transparent); }
+  .vk-tag { font-size: .72rem; letter-spacing: .08em; text-transform: uppercase; padding: .15rem .5rem; border-radius: 999px; border: 1px solid currentColor; }
+  .vk-tag-open { color: #e9c46a; }
+  .vk-tag-closed { color: #8f9bb3; }
+  .vk-tag-voted { color: #7bd389; }
+  [data-theme="light"] .vk-tag-open { color: #7a5c12; }
+  [data-theme="light"] .vk-tag-closed { color: #4a5468; }
+  [data-theme="light"] .vk-tag-voted { color: #23753a; }
+  .vk-radios { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .6rem; }
+  .vk-radio {
+    display: flex; flex-direction: column; gap: .2rem; padding: .85rem; border-radius: .75rem; cursor: pointer;
+    border: 1px solid color-mix(in oklab, currentColor 22%, transparent); user-select: none;
+  }
+  .vk-radio[aria-checked="true"] { border-color: #c8a04a; background: color-mix(in oklab, #c8a04a 16%, transparent); }
+  .vk-radio .vk-dot { width: .9rem; height: .9rem; border-radius: 50%; border: 2px solid currentColor; display: inline-block; vertical-align: -2px; margin-right: .4rem; }
+  .vk-radio[aria-checked="true"] .vk-dot { background: #c8a04a; border-color: #c8a04a; box-shadow: 0 0 0 3px color-mix(in oklab, #c8a04a 30%, transparent); }
+  .vk-switch { display: inline-flex; align-items: center; gap: .5rem; cursor: pointer; background: none; border: 0; color: inherit; font: inherit; padding: .25rem; border-radius: .5rem; }
+  .vk-track { width: 2.4rem; height: 1.3rem; border-radius: 999px; background: color-mix(in oklab, currentColor 25%, transparent); position: relative; transition: background .2s; }
+  .vk-thumb { position: absolute; top: .15rem; left: .15rem; width: 1rem; height: 1rem; border-radius: 50%; background: currentColor; transition: transform .2s; }
+  .vk-switch[aria-checked="true"] .vk-track { background: #c8a04a; }
+  .vk-switch[aria-checked="true"] .vk-thumb { transform: translateX(1.1rem); background: #111; }
+  .vk-meter { height: .5rem; border-radius: 999px; background: color-mix(in oklab, currentColor 15%, transparent); overflow: hidden; }
+  .vk-meter > span { display: block; height: 100%; background: linear-gradient(90deg, #4d6bd8, #c8a04a, #d1495b); }
+  .vk-flag { border-left: 3px solid #c8a04a; padding: .6rem .8rem; border-radius: .4rem; background: color-mix(in oklab, currentColor 4%, transparent); }
+  .vk-mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+  .vk-table { width: 100%; border-collapse: collapse; font-size: .85rem; }
+  .vk-table th, .vk-table td { text-align: left; padding: .25rem .5rem; border-bottom: 1px solid color-mix(in oklab, currentColor 12%, transparent); }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+</style>
+</head>
+<body class="vk-body text-foreground antialiased">
+<a class="vk-skip" href="#main">Skip to content</a>
+
+<header class="mx-auto max-w-6xl px-4 pt-8 pb-4 flex items-center gap-4">
+  <svg class="vk-helm" viewBox="0 0 64 64" role="img" aria-label="valkyr helm" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <linearGradient id="vkg" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#f1d58a"/>
+        <stop offset="1" stop-color="#9c7425"/>
+      </linearGradient>
+    </defs>
+    <path d="M6 20 L20 26 L18 31 L4 27 Z M2 30 L18 34 L17 38 L5 37 Z" fill="url(#vkg)" opacity=".85"/>
+    <path d="M58 20 L44 26 L46 31 L60 27 Z M62 30 L46 34 L47 38 L59 37 Z" fill="url(#vkg)" opacity=".85"/>
+    <path d="M32 8 C22 8 17 16 17 27 L17 44 L25 54 L32 57 L39 54 L47 44 L47 27 C47 16 42 8 32 8 Z" fill="none" stroke="url(#vkg)" stroke-width="3"/>
+    <path d="M22 30 L30 33 L30 37 L22 35 Z M42 30 L34 33 L34 37 L42 35 Z" fill="url(#vkg)"/>
+    <path d="M32 12 L32 50" stroke="url(#vkg)" stroke-width="2.5"/>
+  </svg>
+  <div class="flex-1">
+    <p class="vk-title text-sm text-muted-foreground">valkyr</p>
+    <h1 class="text-2xl font-bold">Review jury</h1>
+  </div>
+  <div v-data="{}" v-cloak>
+    <button type="button" class="vk-switch" role="switch"
+            :aria-checked="$store.jury.theme === 'dark' ? 'true' : 'false'"
+            @click="$store.jury.toggleTheme()">
+      <span class="vk-track" aria-hidden="true"><span class="vk-thumb"></span></span>
+      <span class="text-sm">Dark mode</span>
+    </button>
+  </div>
+</header>
+<hr class="vk-rule mx-auto max-w-6xl">
+
+<main id="main" class="mx-auto max-w-6xl px-4 py-6" v-data="{}" v-cloak>
+  <p class="sr-only" role="status" aria-live="polite">{ $store.jury.notice }</p>
+  <div v-if="$store.jury.error" class="vk-panel p-4 mb-4" role="alert">
+    <strong>Something went wrong.</strong> <span>{ $store.jury.error }</span>
+  </div>
+
+  <section v-if="!$store.jury.connected" class="vk-panel p-6 max-w-xl mx-auto space-y-4" aria-labelledby="connect-title">
+    <h2 id="connect-title" class="text-xl font-semibold">Sign in as a juror</h2>
+    <p class="text-muted-foreground text-sm">Paste the review key you were given. It stays in this browser tab only and is sent to this server alone.</p>
+    <div class="space-y-1">
+      <label for="vk-key" class="text-sm font-medium">Review key</label>
+      <input id="vk-key" class="vk-input" type="password" autocomplete="off" spellcheck="false"
+             v-model="$store.jury.key" @keydown.enter="$store.jury.connect()">
+    </div>
+    <div class="space-y-1">
+      <label for="vk-juror" class="text-sm font-medium">Juror id <span class="text-muted-foreground">(only if your key is not bound to one)</span></label>
+      <input id="vk-juror" class="vk-input" inputmode="numeric" autocomplete="off"
+             v-model="$store.jury.juror" @keydown.enter="$store.jury.connect()">
+    </div>
+    <button type="button" class="btn btn-primary vk-focus" @click="$store.jury.connect()" :disabled="$store.jury.loading">
+      { $store.jury.loading ? 'Connecting...' : 'Open my cases' }
+    </button>
+  </section>
+
+  <div v-else class="grid gap-6 md:grid-cols-3">
+    <section class="vk-panel p-4 md:col-span-1" aria-labelledby="cases-title">
+      <div class="flex items-center justify-between mb-3">
+        <h2 id="cases-title" class="text-lg font-semibold">Assigned cases</h2>
+        <button type="button" class="btn btn-sm vk-focus" @click="$store.jury.refresh()">Refresh</button>
+      </div>
+      <p v-if="!$store.jury.cases.length" class="text-sm text-muted-foreground">No cases are assigned to you right now.</p>
+      <ul class="space-y-1" aria-label="Cases">
+        <li v-for="c in $store.jury.cases" :key="c.id">
+          <button type="button" class="vk-case"
+                  :aria-current="$store.jury.detail && $store.jury.detail.case.id === c.id ? 'true' : 'false'"
+                  @click="$store.jury.open(c.id)">
+            <span>
+              <span class="font-semibold">Case { c.id }</span>
+              <span class="block text-xs text-muted-foreground">Player { c.suspect }, opened { $store.jury.when(c.opened_ms) }</span>
+            </span>
+            <span class="flex gap-1">
+              <span v-if="c.voted" class="vk-tag vk-tag-voted">voted</span>
+              <span :class="c.status === 'open' ? 'vk-tag vk-tag-open' : 'vk-tag vk-tag-closed'">{ c.status }</span>
+            </span>
+          </button>
+        </li>
+      </ul>
+      <button type="button" class="btn btn-sm mt-4 vk-focus" @click="$store.jury.signOut()">Sign out</button>
+    </section>
+
+    <section class="vk-panel p-5 md:col-span-2 space-y-5" aria-labelledby="detail-title">
+      <h2 id="detail-title" class="text-lg font-semibold" tabindex="-1">
+        { $store.jury.detail ? 'Case ' + $store.jury.detail.case.id + ': player ' + $store.jury.detail.case.suspect : 'Pick a case' }
+      </h2>
+      <p v-if="!$store.jury.detail" class="text-sm text-muted-foreground">Choose a case on the left to read its evidence. Votes of other jurors stay hidden until the case closes.</p>
+
+      <div v-if="$store.jury.detail" class="space-y-5">
+        <div class="grid gap-4 sm:grid-cols-3">
+          <div>
+            <p class="text-xs text-muted-foreground">Probability of cheating</p>
+            <p class="text-2xl font-bold">{ $store.jury.pct($store.jury.detail.evidence.report.probability) }</p>
+            <div class="vk-meter" role="img" :aria-label="'probability ' + $store.jury.pct($store.jury.detail.evidence.report.probability)">
+              <span :style="'width:' + $store.jury.pct($store.jury.detail.evidence.report.probability)"></span>
+            </div>
+          </div>
+          <div>
+            <p class="text-xs text-muted-foreground">Trust score</p>
+            <p class="text-2xl font-bold">{ $store.jury.num($store.jury.detail.evidence.report.trust, 1) } / 100</p>
+          </div>
+          <div>
+            <p class="text-xs text-muted-foreground">Policy suggestion</p>
+            <p class="text-2xl font-bold">{ $store.jury.detail.evidence.report.action }</p>
+          </div>
+        </div>
+        <p class="text-sm text-muted-foreground vk-mono">{ $store.jury.detail.evidence.report.reason }</p>
+
+        <div v-if="$store.jury.detail.evidence.report.rules.length">
+          <h3 class="font-semibold mb-2">Rules by weight</h3>
+          <table class="vk-table">
+            <thead><tr><th scope="col">Rule</th><th scope="col">Weight (log odds)</th><th scope="col">Times fired</th></tr></thead>
+            <tbody>
+              <tr v-for="r in $store.jury.detail.evidence.report.rules" :key="r[0]">
+                <td class="vk-mono">{ r[0] }</td><td>{ $store.jury.num(r[1].llr, 2) }</td><td>{ r[1].count }</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div>
+          <h3 class="font-semibold mb-2">Flags ({ $store.jury.detail.evidence.flags.length })</h3>
+          <p v-if="!$store.jury.detail.evidence.flags.length" class="text-sm text-muted-foreground">No flags were recorded in the evidence snapshot.</p>
+          <ol class="space-y-2">
+            <li v-for="f in $store.jury.flags()" class="vk-flag">
+              <p><span class="vk-mono font-semibold">{ f.rule }</span> <span class="text-xs text-muted-foreground">{ f.category }, severity { $store.jury.num(f.severity, 2) }</span></p>
+              <p class="text-sm">{ f.summary }</p>
+              <table v-if="f.evidence.length" class="vk-table mt-1">
+                <thead><tr><th scope="col">Measured</th><th scope="col">Observed</th><th scope="col">Limit</th><th scope="col">Unit</th></tr></thead>
+                <tbody>
+                  <tr v-for="e in f.evidence">
+                    <td>{ e.name }</td><td>{ $store.jury.num(e.observed, 3) }</td><td>{ e.limit === null ? '-' : $store.jury.num(e.limit, 3) }</td><td>{ e.unit }</td>
+                  </tr>
+                </tbody>
+              </table>
+            </li>
+          </ol>
+        </div>
+
+        <div v-if="$store.jury.detail.case.status === 'open'" class="space-y-3">
+          <h3 id="vote-title" class="font-semibold">Your vote</h3>
+          <div class="vk-radios" role="radiogroup" aria-labelledby="vote-title">
+            <div v-for="opt in $store.jury.options" :key="opt.value" class="vk-radio" role="radio"
+                 :aria-label="opt.label + ': ' + opt.hint"
+                 :aria-checked="$store.jury.choice === opt.value ? 'true' : 'false'"
+                 :tabindex="$store.jury.tabFor(opt.value)"
+                 :id="'vk-opt-' + opt.value"
+                 @click="$store.jury.pick(opt.value)"
+                 @keydown="$store.jury.radioKey($event, opt.value)">
+              <span class="font-semibold"><span class="vk-dot" aria-hidden="true"></span>{ opt.label }</span>
+              <span class="text-xs text-muted-foreground">{ opt.hint }</span>
+            </div>
+          </div>
+          <button type="button" class="btn btn-primary vk-focus" @click="$store.jury.vote()"
+                  :disabled="!$store.jury.choice || $store.jury.loading">Submit vote</button>
+          <p class="text-xs text-muted-foreground">One vote per case. Votes cannot be changed and stay hidden until the case closes.</p>
+        </div>
+        <div v-else class="vk-panel p-4">
+          <p class="font-semibold">Closed: { $store.jury.detail.case.outcome ? $store.jury.detail.case.outcome.decision : 'closed' }</p>
+          <p v-if="$store.jury.detail.case.outcome" class="text-sm text-muted-foreground">{ $store.jury.detail.case.outcome.votes } votes, cheating weight { $store.jury.num($store.jury.detail.case.outcome.cheating_weight, 2) }, clean weight { $store.jury.num($store.jury.detail.case.outcome.clean_weight, 2) }</p>
+        </div>
+      </div>
+    </section>
+  </div>
+</main>
+
+<footer class="mx-auto max-w-6xl px-4 py-8 text-sm text-muted-foreground">
+  <hr class="vk-rule mb-4">
+  <p>valkyr: open anti-cheat for every game. No kernel driver, no spying.</p>
+  <p>Built with <a class="underline" href="https://github.com/kwy404/monsoon">Monsoon</a>, <a class="underline" href="https://github.com/kwy404/Voodoo.js">Voodoo.js</a> and <a class="underline" href="https://github.com/kwy404/glyphfox">glyphfox</a>.</p>
+</footer>
+
+<script>/*@APP@*/</script>
+<script src="https://cdn.jsdelivr.net/npm/voodoojs@1.1.0/dist/voodoo.full.min.js" defer></script>
+</body>
+</html>

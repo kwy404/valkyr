@@ -10,10 +10,18 @@ repository.workspace = true
 homepage.workspace = true
 keywords.workspace = true
 categories.workspace = true
+readme = "README.md"
+default-run = "valkyr-server"
+
+[features]
+default = ["sim"]
+# Enables `valkyr simulate`, backed by the deterministic simulator crate.
+sim = ["dep:valkyr-sim"]
 
 [dependencies]
 valkyr-core = { workspace = true }
 valkyr-client = { workspace = true }
+valkyr-sim = { path = "../../examples/sim", optional = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
 sha2 = { workspace = true }
@@ -21,3 +29,11 @@ hmac = { workspace = true }
 tiny_http = { workspace = true }
 toml = { workspace = true }
 getrandom = { workspace = true }
+
+[[bin]]
+name = "valkyr-server"
+path = "src/main.rs"
+
+[[bin]]
+name = "valkyr"
+path = "src/bin/valkyr.rs"
