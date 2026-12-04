@@ -8,7 +8,11 @@
 //! * one engine per match plus a global [`valkyr_core::TrustLedger`], so
 //!   trust persists across matches;
 //! * bearer key authentication with roles (`ingest`, `read`, `review`,
-//!   `admin`);
+//!   `moderator`, `admin`), per key rate limits and idempotency keys;
+//! * moderation: scoped bans with evidence, ban waves, appeals, warnings,
+//!   kicks and account linking ([`moderation`]);
+//! * Ed25519 signed guard signals ([`guard`]) and a live event stream
+//!   ([`stream`]);
 //! * verdict history per player and an enforcement action queue with a
 //!   cursor, for game servers that poll;
 //! * client heartbeat sessions verified with
@@ -44,12 +48,16 @@ pub mod audit;
 pub mod auth;
 pub mod cli;
 pub mod config;
+pub mod guard;
 pub mod hex;
 pub mod http_client;
+pub mod limits;
 pub mod metrics;
+pub mod moderation;
 pub mod server;
 pub mod signature;
 pub mod state;
+pub mod stream;
 pub mod types;
 pub mod ui;
 pub mod webhook;

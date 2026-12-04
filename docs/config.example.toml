@@ -34,10 +34,21 @@ save_interval_secs = 60
 audit_tail = 1000
 # Uncomment to require `Authorization: Bearer <token>` on /metrics.
 # metrics_token = "a-long-random-token"
+# Rate limit per API key (token bucket): average requests per second and
+# burst. Over the limit the server answers 429 with Retry-After. 0 disables.
+# A key may override both with rate_per_sec and rate_burst.
+rate_per_sec = 1000.0
+rate_burst = 2000.0
+# POST requests with an Idempotency-Key header are answered once and the
+# stored response is replayed for this long.
+idempotency_ttl_secs = 86400
+idempotency_max = 100000
 
-# API keys. Roles: ingest (telemetry, sessions, action polling), read (trust,
-# verdicts, evidence), review (jury: list cases, read evidence, vote), admin
-# (everything, including appeals, jurors and closing cases).
+# API keys. Roles: ingest (telemetry, sessions, action polling, guard signals,
+# player standing), read (trust, verdicts, evidence, live stream), review
+# (jury: list cases, read evidence, vote), moderator (bans, warnings, kicks,
+# appeals, account links), admin (everything, including ban waves, jurors and
+# closing cases).
 [[keys]]
 name = "game-server"
 key = "REPLACE_WITH_A_RANDOM_INGEST_KEY"
@@ -56,6 +67,11 @@ roles = ["review"]
 juror = 1
 
 [[keys]]
+name = "moderation"
+key = "REPLACE_WITH_A_RANDOM_MODERATOR_KEY"
+roles = ["moderator", "read"]
+
+[[keys]]
 name = "operator"
 key = "REPLACE_WITH_A_RANDOM_ADMIN_KEY"
 roles = ["admin"]
@@ -69,7 +85,10 @@ roles = ["admin"]
 # name = "moderation"
 # url = "http://127.0.0.1:9000/valkyr"
 # secret = "REPLACE_WITH_A_RANDOM_WEBHOOK_SECRET"
-# events = ["verdict", "action", "review.closed"]
+# Event types: verdict, action, review.closed, kick, warning, ban.created,
+# ban.activated, ban.updated, ban.revoked, ban.expired, wave.executed,
+# appeal.filed, appeal.decided, guard.signal. Default: all of them.
+# events = ["verdict", "action", "review.closed", "ban.created", "ban.activated"]
 # min_action = "review"
 # format = "json"        # or "discord"
 # max_attempts = 6
@@ -112,3 +131,49 @@ speed_window_ms = 30000
 speed_tolerance_ppm = 100000
 max_outstanding_nonces = 4
 nonce_ttl_ms = 60000
+
+# Bans. Automatic decisions of the trust policy create at most a temporary
+# ban unless you raise `auto`; permanent bans should come from a moderator.
+[bans]
+auto = "temporary"         # off, shadow, temporary or permanent
+auto_shadow = false        # also shadow ban players put in the shadow queue
+auto_scope = "global"      # global, game:<id>, server:<id> or league:<id>
+auto_duration_secs = 0     # 0 uses engine.trust.policy.restrict_minutes
+# Ban waves hide when a detection fired: queued bans take effect together.
+wave_mode = "off"          # off, interval or delay
+wave_interval_secs = 21600 # interval mode: every 6 hours
+wave_jitter_secs = 3600    # both modes: plus up to 1 hour of random delay
+wave_delay_secs = 86400    # delay mode: one day after the ban was queued
+# Open a review jury case for every appeal.
+appeal_jury = false
+max_statement_chars = 4000
+
+# Account and device linking for ban evasion. Off by default. Only salted
+# hashes of identifiers the game already tokenized are stored, and accounts
+# not seen for retention_days are forgotten.
+[links]
+enabled = false
+# salt = "64 random hex characters, keep them secret"
+retention_days = 180
+kinds = []                 # for example ["device", "payment"]; empty accepts any
+evasion_flag = true
+
+# Signed tier signals from valkyr-guard agents (POST /v1/guard/signals).
+# Signals are hints: a verdict made of client evidence only stays at review,
+# unless the signal type is listed in strong.
+[guard]
+enabled = false
+max_skew_secs = 300
+strong = []
+max_signals = 64
+# [guard.weights]
+# injected_code = 0.6
+# [[guard.keys]]
+# id = "studio-2026"
+# public_key = "64 hex characters of the Ed25519 public key"
+
+# Live push for dashboards: GET /v1/stream (Server-Sent Events).
+[stream]
+max_clients = 16
+buffer = 256
+heartbeat_secs = 15

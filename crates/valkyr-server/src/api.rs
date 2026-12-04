@@ -2,6 +2,7 @@
 //! transport: [`dispatch`] turns an [`ApiRequest`] into a [`Reply`].
 
 use crate::auth::{AuthError, Principal, Role};
+use crate::limits::{fingerprint, valid_key, Begin, StoredReply};
 use crate::state::{ApiError, App};
 use crate::types::*;
 use serde::de::DeserializeOwned;
@@ -32,6 +33,22 @@ pub const ROUTES: &[(&str, &str)] = &[
     ("GET", "/v1/audit"),
     ("GET", "/metrics"),
     ("GET", "/review"),
+    ("POST", "/v1/bans"),
+    ("GET", "/v1/bans"),
+    ("GET", "/v1/bans/{ban_id}"),
+    ("DELETE", "/v1/bans/{ban_id}"),
+    ("POST", "/v1/bans/{ban_id}/appeals"),
+    ("GET", "/v1/appeals"),
+    ("POST", "/v1/appeals/{appeal_id}/decision"),
+    ("POST", "/v1/warnings"),
+    ("POST", "/v1/kicks"),
+    ("GET", "/v1/waves"),
+    ("POST", "/v1/waves/run"),
+    ("POST", "/v1/links"),
+    ("GET", "/v1/players/{player}/links"),
+    ("GET", "/v1/players/{player}/standing"),
+    ("POST", "/v1/guard/signals"),
+    ("GET", "/v1/stream"),
 ];
 
 /// A transport independent request.
@@ -45,6 +62,8 @@ pub struct ApiRequest {
     pub query: String,
     /// `Authorization` header value.
     pub authorization: Option<String>,
+    /// `Idempotency-Key` header value.
+    pub idempotency_key: Option<String>,
     /// Body.
     pub body: Vec<u8>,
 }
@@ -59,8 +78,15 @@ impl ApiRequest {
             path: path.to_string(),
             query: query.to_string(),
             authorization: key.map(|k| format!("Bearer {k}")),
+            idempotency_key: None,
             body: body.to_vec(),
         }
+    }
+
+    /// Adds an `Idempotency-Key`.
+    pub fn with_idempotency_key(mut self, k: &str) -> ApiRequest {
+        self.idempotency_key = Some(k.to_string());
+        self
     }
 }
 
@@ -98,7 +124,7 @@ impl Reply {
     }
     /// Error reply.
     pub fn error(e: &ApiError) -> Reply {
-        Reply::json(
+        let mut r = Reply::json(
             e.status,
             &ErrorBody {
                 error: ErrorDetail {
@@ -106,7 +132,11 @@ impl Reply {
                     message: e.message.clone(),
                 },
             },
-        )
+        );
+        if let Some(s) = e.retry_after {
+            r.headers.push(("Retry-After", s.to_string()));
+        }
+        r
     }
     /// Body as text (tests).
     pub fn text(&self) -> String {
@@ -149,6 +179,43 @@ fn query_param<'a>(q: &'a str, name: &str) -> Option<&'a str> {
         .map(|(_, v)| v)
 }
 
+fn nibble(c: u8) -> Option<u8> {
+    match c {
+        b'0'..=b'9' => Some(c - b'0'),
+        b'a'..=b'f' => Some(c - b'a' + 10),
+        b'A'..=b'F' => Some(c - b'A' + 10),
+        _ => None,
+    }
+}
+
+/// Percent decodes a query value (`+` is a space).
+pub fn percent_decode(v: &str) -> String {
+    let b = v.as_bytes();
+    let mut out = Vec::with_capacity(b.len());
+    let mut i = 0;
+    while i < b.len() {
+        match b[i] {
+            b'+' => out.push(b' '),
+            b'%' if i + 2 < b.len() => match (nibble(b[i + 1]), nibble(b[i + 2])) {
+                (Some(h), Some(l)) => {
+                    out.push((h << 4) | l);
+                    i += 2;
+                }
+                _ => out.push(b'%'),
+            },
+            c => out.push(c),
+        }
+        i += 1;
+    }
+    String::from_utf8_lossy(&out).into_owned()
+}
+
+fn query_text(q: &str, name: &str) -> Option<String> {
+    query_param(q, name)
+        .map(percent_decode)
+        .filter(|s| !s.is_empty())
+}
+
 fn query_u64(q: &str, name: &str) -> Result<Option<u64>, ApiError> {
     match query_param(q, name) {
         None | Some("") => Ok(None),
@@ -189,6 +256,16 @@ fn param<'a>(params: &[(&str, &'a str)], name: &str) -> &'a str {
 }
 
 fn require<'a>(app: &'a App, req: &ApiRequest, role: Role) -> Result<&'a Principal, ApiError> {
+    require_any(app, req, &[role])
+}
+
+/// Authenticates, applies the key's rate limit and checks that the key
+/// holds one of `roles` (or `admin`).
+fn require_any<'a>(
+    app: &'a App,
+    req: &ApiRequest,
+    roles: &[Role],
+) -> Result<&'a Principal, ApiError> {
     let p = app
         .keys
         .authenticate(req.authorization.as_deref())
@@ -200,13 +277,51 @@ fn require<'a>(app: &'a App, req: &ApiRequest, role: Role) -> Result<&'a Princip
             ),
             AuthError::Invalid => ApiError::new(401, "unauthorized", "unknown API key"),
         })?;
-    if !p.has(role) {
+    app.check_rate(p)?;
+    if !roles.iter().any(|r| p.has(*r)) {
+        let names: Vec<&str> = roles.iter().map(|r| r.as_str()).collect();
         return Err(ApiError::forbidden(format!(
             "this key lacks the '{}' role",
-            role.as_str()
+            names.join("' or '")
         )));
     }
     Ok(p)
+}
+
+/// Authenticates a `GET /v1/stream` request (role `read`) and parses its
+/// filter: `types` (comma separated, `ban` matches every `ban.*`),
+/// `player` and `match`.
+///
+/// # Errors
+/// Authentication, role, rate limit or bad query values.
+pub fn stream_filter(app: &App, req: &ApiRequest) -> Result<crate::stream::Filter, ApiError> {
+    require(app, req, Role::Read)?;
+    let q = req.query.as_str();
+    let types = query_text(q, "types")
+        .map(|t| {
+            t.split(',')
+                .map(str::trim)
+                .filter(|x| !x.is_empty())
+                .map(String::from)
+                .collect()
+        })
+        .unwrap_or_default();
+    let match_id = query_text(q, "match");
+    if let Some(m) = &match_id {
+        if !crate::state::valid_match_id(m) {
+            return Err(ApiError::new(400, "invalid_match_id", "bad match id"));
+        }
+    }
+    Ok(crate::stream::Filter {
+        types,
+        player: query_u64(q, "player")?,
+        match_id,
+    })
+}
+
+fn scopes_of(q: &str) -> Result<Vec<String>, ApiError> {
+    crate::moderation::parse_scopes(&query_text(q, "scope").unwrap_or_default())
+        .map_err(|m| ApiError::new(400, "invalid_scope", m))
 }
 
 /// Resolves the juror a review request acts as. Keys bound to a juror can
@@ -222,14 +337,83 @@ fn juror_for(p: &Principal, explicit: Option<u64>) -> Result<Option<u64>, ApiErr
     }
 }
 
-/// Handles one request.
-pub fn dispatch(app: &App, req: &ApiRequest) -> Reply {
-    let reply = match route(app, req) {
+fn run(app: &App, req: &ApiRequest) -> Reply {
+    match route(app, req) {
         Ok(r) => r,
         Err(e) => Reply::error(&e),
+    }
+}
+
+/// Handles one request. A `POST` with an `Idempotency-Key` header is
+/// executed once per key and API key; repeating it within
+/// `server.idempotency_ttl_secs` replays the stored response with
+/// `Idempotent-Replayed: true`, and reusing the key for a different request
+/// answers 422.
+pub fn dispatch(app: &App, req: &ApiRequest) -> Reply {
+    let reply = match (&req.idempotency_key, req.method.as_str()) {
+        (Some(k), "POST") => idempotent(app, req, k),
+        _ => run(app, req),
     };
     app.metrics.add_request(reply.status);
     reply
+}
+
+fn idempotent(app: &App, req: &ApiRequest, key: &str) -> Reply {
+    if !valid_key(key) {
+        return Reply::error(&ApiError::new(
+            400,
+            "invalid_idempotency_key",
+            "Idempotency-Key is 1 to 255 visible ASCII characters",
+        ));
+    }
+    let Ok(p) = app.keys.authenticate(req.authorization.as_deref()) else {
+        return run(app, req);
+    };
+    let name = p.name.clone();
+    let fp = fingerprint(&req.method, &req.path, &req.query, &req.body);
+    let s = &app.config.server;
+    match app.idempotency.begin(
+        &name,
+        key,
+        &fp,
+        app.now(),
+        s.idempotency_ttl_secs.saturating_mul(1000),
+        s.idempotency_max,
+    ) {
+        Begin::Replay(r) => Reply {
+            status: r.status,
+            content_type: if r.content_type == "application/json" {
+                "application/json"
+            } else {
+                ""
+            },
+            headers: vec![("Idempotent-Replayed", "true".into())],
+            body: r.body.into_bytes(),
+        },
+        Begin::Mismatch => Reply::error(&ApiError::new(
+            422,
+            "idempotency_key_reused",
+            "this Idempotency-Key was used for a different request",
+        )),
+        Begin::InFlight => Reply::error(&ApiError::conflict(
+            "idempotency_in_progress",
+            "a request with this Idempotency-Key is still running",
+        )),
+        Begin::Fresh => {
+            let r = run(app, req);
+            let keep = r.status < 500 && r.status != 429 && r.status != 401;
+            app.idempotency.finish(
+                &name,
+                key,
+                keep.then(|| StoredReply {
+                    status: r.status,
+                    content_type: r.content_type.to_string(),
+                    body: String::from_utf8_lossy(&r.body).into_owned(),
+                }),
+            );
+            r
+        }
+    }
 }
 
 fn route(app: &App, req: &ApiRequest) -> Result<Reply, ApiError> {
@@ -395,6 +579,111 @@ fn handle(
             require(app, req, Role::Admin)?;
             Ok(Reply::json(200, &app.collusion()))
         }
+        "/v1/bans" if req.method == "POST" => {
+            let p = require(app, req, Role::Moderator)?;
+            let b: BanRequest = body(req)?;
+            Ok(Reply::json(201, &app.create_ban(&b, &p.name)?))
+        }
+        "/v1/bans" => {
+            require(app, req, Role::Moderator)?;
+            let status = query_text(q, "status")
+                .map(|s| crate::state::parse_status(&s))
+                .transpose()?;
+            let limit = query_u64(q, "limit")?.unwrap_or(100) as usize;
+            Ok(Reply::json(
+                200,
+                &app.list_bans(query_u64(q, "player")?, &scopes_of(q)?, status, limit),
+            ))
+        }
+        "/v1/bans/{ban_id}" if req.method == "DELETE" => {
+            let p = require(app, req, Role::Moderator)?;
+            let reason = query_text(q, "reason").unwrap_or_default();
+            Ok(Reply::json(
+                200,
+                &app.revoke_ban(param_u64(params, "ban_id")?, &reason, &p.name)?,
+            ))
+        }
+        "/v1/bans/{ban_id}" => {
+            require(app, req, Role::Moderator)?;
+            Ok(Reply::json(
+                200,
+                &app.get_ban(param_u64(params, "ban_id")?)?,
+            ))
+        }
+        "/v1/bans/{ban_id}/appeals" => {
+            let p = require_any(app, req, &[Role::Moderator, Role::Ingest])?;
+            let b: AppealRequest = body(req)?;
+            Ok(Reply::json(
+                201,
+                &app.file_appeal(param_u64(params, "ban_id")?, &b, &p.name)?,
+            ))
+        }
+        "/v1/appeals" => {
+            require(app, req, Role::Moderator)?;
+            let status = query_text(q, "status")
+                .map(|s| crate::state::parse_appeal_status(&s))
+                .transpose()?;
+            let limit = query_u64(q, "limit")?.unwrap_or(100) as usize;
+            Ok(Reply::json(
+                200,
+                &app.list_appeals(status, query_u64(q, "player")?, limit),
+            ))
+        }
+        "/v1/appeals/{appeal_id}/decision" => {
+            let p = require(app, req, Role::Moderator)?;
+            let b: DecisionRequest = body(req)?;
+            Ok(Reply::json(
+                200,
+                &app.decide_appeal(param_u64(params, "appeal_id")?, &b, &p.name)?,
+            ))
+        }
+        "/v1/warnings" => {
+            let p = require(app, req, Role::Moderator)?;
+            let b: WarningRequest = body(req)?;
+            Ok(Reply::json(201, &app.warn(&b, &p.name)?))
+        }
+        "/v1/kicks" => {
+            let p = require(app, req, Role::Moderator)?;
+            let b: KickRequest = body(req)?;
+            Ok(Reply::json(201, &app.kick(&b, &p.name)?))
+        }
+        "/v1/waves" => {
+            require(app, req, Role::Moderator)?;
+            Ok(Reply::json(200, &app.waves()))
+        }
+        "/v1/waves/run" => {
+            let p = require(app, req, Role::Admin)?;
+            Ok(Reply::json(200, &app.run_wave(&p.name)))
+        }
+        "/v1/links" => {
+            let p = require_any(app, req, &[Role::Moderator, Role::Ingest])?;
+            let b: LinkRequest = body(req)?;
+            Ok(Reply::json(200, &app.add_link(&b, &p.name)?))
+        }
+        "/v1/players/{player}/links" => {
+            let p = require(app, req, Role::Moderator)?;
+            Ok(Reply::json(200, &app.player_links(player()?, &p.name)?))
+        }
+        "/v1/players/{player}/standing" => {
+            let p = require_any(app, req, &[Role::Ingest, Role::Read])?;
+            Ok(Reply::json(
+                200,
+                &app.standing(player()?, &scopes_of(q)?, &p.name),
+            ))
+        }
+        "/v1/guard/signals" => {
+            let p = require(app, req, Role::Ingest)?;
+            let b: GuardEnvelope = body(req)?;
+            Ok(Reply::json(200, &app.guard_signals(&b, &p.name)?))
+        }
+        "/v1/stream" => {
+            stream_filter(app, req)?;
+            Err(ApiError::new(
+                400,
+                "stream_unavailable",
+                "the event stream needs the HTTP transport",
+            ))
+        }
         "/v1/audit" => {
             require(app, req, Role::Admin)?;
             let limit = query_u64(q, "limit")?.unwrap_or(100).min(10_000) as usize;
@@ -430,6 +719,17 @@ mod tests {
         assert_eq!(match_route("/v1/health", "/v1/healthz"), None);
         assert_eq!(match_route("/v1/health", "/v1/health/x"), None);
         assert_eq!(match_route("/review", "/review"), Some(vec![]));
+    }
+
+    #[test]
+    fn decoding() {
+        assert_eq!(percent_decode("game%3Aa%2Cserver%3Ab"), "game:a,server:b");
+        assert_eq!(percent_decode("a+b%2"), "a b%2");
+        assert_eq!(percent_decode("%zz"), "%zz");
+        assert_eq!(
+            query_text("reason=cleared+on%20appeal", "reason").unwrap(),
+            "cleared on appeal"
+        );
     }
 
     #[test]

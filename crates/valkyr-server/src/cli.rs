@@ -400,7 +400,7 @@ mod tests {
         assert!(o.contains("fresh keys"));
         let first = std::fs::read_to_string(&p).unwrap();
         let cfg = ServerConfig::from_toml(&first).unwrap();
-        assert_eq!(cfg.keys.len(), 4);
+        assert_eq!(cfg.keys.len(), 5);
         assert!(cfg
             .keys
             .iter()

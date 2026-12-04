@@ -8,23 +8,34 @@
 //! may come from different game servers.
 
 use crate::audit::AuditLog;
-use crate::auth::KeyStore;
+use crate::auth::{KeyStore, Principal};
 use crate::config::ServerConfig;
+use crate::limits::{Idempotency, RateLimiter};
 use crate::metrics::Metrics;
+use crate::moderation::Store;
+use crate::stream::Hub;
 use crate::types::*;
-use crate::webhook::{Dispatcher, EVENT_ACTION, EVENT_REVIEW_CLOSED, EVENT_VERDICT};
+use crate::webhook::{
+    envelope, event_id, Dispatcher, EVENT_ACTION, EVENT_REVIEW_CLOSED, EVENT_VERDICT,
+};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::collections::{BTreeMap, HashMap, VecDeque};
 use std::path::Path;
+use std::sync::atomic::AtomicBool;
 use std::sync::{Arc, Mutex, MutexGuard};
 use valkyr_client::{SessionVerifier, VerifierConfig};
+use valkyr_core::account::AccountLinker;
 use valkyr_core::review::{ReviewBoard, ReviewError};
 use valkyr_core::stats::PopulationStats;
 use valkyr_core::{
     Action, ClientReport, Engine, Event, EvidenceBundle, Flag, MatchEnd, PlayerId, TrustLedger,
     TrustReport, Verdict, World,
 };
+
+#[path = "state_ops.rs"]
+mod ops;
+pub use ops::{parse_appeal_status, parse_status};
 
 /// Wall clock source in Unix milliseconds (replaceable in tests).
 pub type Clock = Arc<dyn Fn() -> u64 + Send + Sync>;
@@ -38,6 +49,8 @@ pub struct ApiError {
     pub code: &'static str,
     /// Explanation.
     pub message: String,
+    /// Seconds for the `Retry-After` header (429 answers).
+    pub retry_after: Option<u64>,
 }
 
 impl ApiError {
@@ -47,7 +60,12 @@ impl ApiError {
             status,
             code,
             message: message.into(),
+            retry_after: None,
         }
+    }
+    /// 409 with a code.
+    pub fn conflict(code: &'static str, m: impl Into<String>) -> ApiError {
+        ApiError::new(409, code, m)
     }
     /// 400 `bad_request`.
     pub fn bad_request(m: impl Into<String>) -> ApiError {
@@ -101,6 +119,19 @@ struct MetaFile {
     next_action_id: u64,
 }
 
+/// Persisted account links: hashes only, the salt stays in the config.
+#[derive(Default, Serialize, Deserialize)]
+struct LinksFile {
+    tokens: BTreeMap<String, std::collections::BTreeSet<u64>>,
+    by_account: BTreeMap<u64, std::collections::BTreeSet<(String, String)>>,
+    last_seen: BTreeMap<u64, u64>,
+}
+
+#[derive(Default, Serialize, Deserialize)]
+struct GuardFile {
+    seqs: BTreeMap<String, u64>,
+}
+
 struct Core {
     matches: HashMap<String, MatchState>,
     ledger: TrustLedger,
@@ -113,6 +144,12 @@ struct Core {
     client_engine: Engine,
     review: ReviewBoard,
     evidence: BTreeMap<u64, EvidenceBundle>,
+    bans: Store,
+    linker: Option<AccountLinker>,
+    guard_seq: BTreeMap<String, u64>,
+    signals: HashMap<PlayerId, VecDeque<GuardSignalRecord>>,
+    evasion_flagged: HashMap<PlayerId, u64>,
+    last_prune_ms: u64,
 }
 
 /// Something to send once the state lock is released.
@@ -134,6 +171,16 @@ pub struct App {
     pub audit: AuditLog,
     /// Webhook dispatcher.
     pub webhooks: Dispatcher,
+    /// Live event streams.
+    pub stream: Hub,
+    /// Per key rate limits.
+    pub limiter: RateLimiter,
+    /// Stored responses by idempotency key.
+    pub idempotency: Idempotency,
+    /// Set when the server shuts down (ends live streams).
+    pub stopping: Arc<AtomicBool>,
+    guard_keys: Vec<(String, ed25519_dalek::VerifyingKey)>,
+    rates: HashMap<String, (f64, f64)>,
     verifier_config: VerifierConfig,
     core: Mutex<Core>,
     clock: Clock,
@@ -178,7 +225,9 @@ impl App {
         let engine_cfg = config.engine.clone();
         let mut core = Core {
             matches: HashMap::new(),
-            ledger: TrustLedger::new(engine_cfg.trust.clone()),
+            ledger: TrustLedger::new(crate::guard::with_default_llr(
+                valkyr_core::state::with_default_llr(engine_cfg.trust.clone()),
+            )),
             population: PopulationStats::new(engine_cfg.population.min_samples),
             history: HashMap::new(),
             actions: VecDeque::new(),
@@ -188,7 +237,18 @@ impl App {
             client_engine: Engine::new(engine_cfg.clone()),
             review: ReviewBoard::new(config.review.board_config()),
             evidence: BTreeMap::new(),
+            bans: Store::default(),
+            linker: config
+                .links
+                .salt
+                .filter(|_| config.links.enabled)
+                .map(|s| AccountLinker::new(s.0)),
+            guard_seq: BTreeMap::new(),
+            signals: HashMap::new(),
+            evasion_flagged: HashMap::new(),
+            last_prune_ms: 0,
         };
+        let idempotency = Idempotency::default();
         if let Some(dir) = &config.server.state_dir {
             std::fs::create_dir_all(dir)
                 .map_err(|e| format!("cannot create state_dir {}: {e}", dir.display()))?;
@@ -221,11 +281,60 @@ impl App {
                 let m: MetaFile = serde_json::from_str(&s).map_err(|e| bad("meta.json", e))?;
                 core.next_action_id = m.next_action_id.max(1);
             }
+            if let Some(s) = read("moderation.json")? {
+                core.bans = serde_json::from_str(&s).map_err(|e| bad("moderation.json", e))?;
+            }
+            if let Some(s) = read("links.json")? {
+                let f: LinksFile = serde_json::from_str(&s).map_err(|e| bad("links.json", e))?;
+                if let Some(l) = core.linker.as_mut() {
+                    l.tokens = f.tokens;
+                    l.by_account = f.by_account;
+                    l.last_seen = f.last_seen;
+                }
+            }
+            if let Some(s) = read("guard.json")? {
+                let f: GuardFile = serde_json::from_str(&s).map_err(|e| bad("guard.json", e))?;
+                core.guard_seq = f.seqs;
+            }
+            if let Some(s) = read("idempotency.json")? {
+                idempotency
+                    .load_json(&s)
+                    .map_err(|e| bad("idempotency.json", e))?;
+            }
         }
         let webhooks = Dispatcher::start(config.webhooks.clone(), metrics.clone());
+        let guard_keys = config
+            .guard
+            .keys
+            .iter()
+            .filter_map(|k| {
+                ed25519_dalek::VerifyingKey::from_bytes(&k.public_key.0)
+                    .ok()
+                    .map(|v| (k.id.clone(), v))
+            })
+            .collect();
+        let rates = config
+            .keys
+            .iter()
+            .map(|k| {
+                (
+                    k.name.clone(),
+                    (
+                        k.rate_per_sec.unwrap_or(config.server.rate_per_sec),
+                        k.rate_burst.unwrap_or(config.server.rate_burst),
+                    ),
+                )
+            })
+            .collect();
         Ok(App {
             keys: KeyStore::new(&config.keys),
             verifier_config: config.client.verifier_config(),
+            stream: Hub::new(config.stream.max_clients, config.stream.buffer),
+            limiter: RateLimiter::default(),
+            idempotency,
+            stopping: Arc::new(AtomicBool::new(false)),
+            guard_keys,
+            rates,
             config,
             metrics,
             audit,
@@ -233,6 +342,35 @@ impl App {
             core: Mutex::new(core),
             clock,
         })
+    }
+
+    /// Takes one request token for an authenticated key.
+    ///
+    /// # Errors
+    /// 429 `rate_limited` with `retry_after` when the key is over its limit.
+    pub fn check_rate(&self, p: &Principal) -> Result<(), ApiError> {
+        let (rate, burst) = self.rates.get(&p.name).copied().unwrap_or((
+            self.config.server.rate_per_sec,
+            self.config.server.rate_burst,
+        ));
+        self.limiter
+            .check(&p.name, rate, burst, self.now())
+            .map_err(|secs| {
+                let mut e = ApiError::new(
+                    429,
+                    "rate_limited",
+                    format!("key '{}' is over its rate limit; retry in {secs} s", p.name),
+                );
+                e.retry_after = Some(secs);
+                e
+            })
+    }
+
+    /// Sends an event to webhooks and live streams.
+    pub fn emit(&self, kind: &'static str, data: Value, action: Option<Action>) {
+        let env = envelope(kind, &event_id(), self.now(), data.clone());
+        self.webhooks.emit_envelope(kind, &env, &data, action);
+        self.stream.publish(kind, &data, &env);
     }
 
     /// Current wall clock.
@@ -249,7 +387,7 @@ impl App {
         for o in out {
             match o {
                 Outbound::Hook(kind, data, action) => {
-                    self.webhooks.emit(kind, data, action);
+                    self.emit(kind, data, action);
                 }
                 Outbound::Audit(action, target, detail) => {
                     self.audit.record(now, actor, &action, &target, &detail)
@@ -316,11 +454,42 @@ impl App {
         }
         let mut verdicts = Vec::with_capacity(by.len());
         for (p, fl) in by {
-            let v = core.ledger.record(p, now, fl);
+            let mut v = core.ledger.record(p, now, fl);
+            self.cap_client_only(core, &mut v, now);
             self.after_verdict(core, &v, match_id, now, out);
             verdicts.push(v);
         }
         verdicts
+    }
+
+    /// Client signals are hints: a verdict whose evidence comes only from
+    /// `client.*` rules (heartbeat problems, tamper signals, guard signals)
+    /// is capped at `review`, unless a rule of a signal type listed in
+    /// `guard.strong` contributes.
+    fn cap_client_only(&self, core: &Core, v: &mut Verdict, now: u64) {
+        if v.action <= Action::Review {
+            return;
+        }
+        let strong: Vec<String> = self
+            .config
+            .guard
+            .strong
+            .iter()
+            .filter_map(|t| crate::guard::signal_type(t).map(|x| x.0.to_string()))
+            .collect();
+        let report = core.ledger.report(v.player, now);
+        let decisive = report
+            .rules
+            .iter()
+            .filter(|(r, e)| e.llr >= 0.5 && (!r.starts_with("client.") || strong.contains(r)))
+            .count();
+        if decisive == 0 {
+            v.action = Action::Review;
+            v.reason = format!(
+                "review (capped: client signals alone never enforce): {}",
+                v.reason
+            );
+        }
     }
 
     fn after_verdict(
@@ -346,6 +515,7 @@ impl App {
             .unwrap_or(Value::Null),
             Some(v.action),
         ));
+        self.auto_ban(core, v, match_id, now, out);
         let poll_min = self.config.server.min_poll_action;
         let threshold = poll_min.min(Action::Kick);
         if v.action < threshold {
@@ -566,25 +736,28 @@ impl App {
         self.lock().ledger.bundle(player, now, None)
     }
 
+    fn clear_locked(core: &mut Core, player: PlayerId) -> u64 {
+        let had = core
+            .ledger
+            .players
+            .get(&player)
+            .map(|p| p.total_flags)
+            .unwrap_or(0);
+        core.ledger.clear(player);
+        core.history.remove(&player);
+        core.last_decision.remove(&player);
+        core.signals.remove(&player);
+        core.evasion_flagged.remove(&player);
+        for m in core.matches.values_mut() {
+            m.engine.ledger_mut().clear(player);
+        }
+        core.client_engine.ledger_mut().clear(player);
+        had
+    }
+
     /// `POST /v1/players/{player}/clear`: appeal granted.
     pub fn clear(&self, player: PlayerId, actor: &str) {
-        let had = {
-            let mut core = self.lock();
-            let had = core
-                .ledger
-                .players
-                .get(&player)
-                .map(|p| p.total_flags)
-                .unwrap_or(0);
-            core.ledger.clear(player);
-            core.history.remove(&player);
-            core.last_decision.remove(&player);
-            for m in core.matches.values_mut() {
-                m.engine.ledger_mut().clear(player);
-            }
-            core.client_engine.ledger_mut().clear(player);
-            had
-        };
+        let had = Self::clear_locked(&mut self.lock(), player);
         self.audit(
             actor,
             "player.clear",
@@ -867,7 +1040,7 @@ impl App {
             &format!("case:{id}"),
             &format!("suspect {suspect}: {:?}", outcome.decision),
         );
-        self.webhooks.emit(
+        self.emit(
             EVENT_REVIEW_CLOSED,
             serde_json::to_value(ReviewClosedData {
                 case_id: id,
@@ -916,9 +1089,17 @@ impl App {
         let Some(dir) = &self.config.server.state_dir else {
             return Ok(());
         };
-        let (ledger, population, review, meta) = {
+        let (ledger, population, review, meta, moderation, links, guard) = {
             let core = self.lock();
             let enc = |r: serde_json::Result<Vec<u8>>| r.map_err(|e| e.to_string());
+            let links = match &core.linker {
+                Some(l) => Some(enc(serde_json::to_vec(&LinksFileRef {
+                    tokens: &l.tokens,
+                    by_account: &l.by_account,
+                    last_seen: &l.last_seen,
+                }))?),
+                None => None,
+            };
             (
                 enc(serde_json::to_vec(&core.ledger))?,
                 enc(serde_json::to_vec(&core.population))?,
@@ -929,20 +1110,45 @@ impl App {
                 enc(serde_json::to_vec(&MetaFile {
                     next_action_id: core.next_action_id,
                 }))?,
+                enc(serde_json::to_vec(&core.bans))?,
+                links,
+                enc(serde_json::to_vec(&GuardFileRef {
+                    seqs: &core.guard_seq,
+                }))?,
             )
         };
+        let idem = self.idempotency.to_json().map_err(|e| e.to_string())?;
         std::fs::create_dir_all(dir).map_err(|e| e.to_string())?;
-        for (name, data) in [
+        let mut files = vec![
             ("ledger.json", ledger),
             ("population.json", population),
             ("review.json", review),
             ("meta.json", meta),
-        ] {
+            ("moderation.json", moderation),
+            ("guard.json", guard),
+            ("idempotency.json", idem),
+        ];
+        if let Some(l) = links {
+            files.push(("links.json", l));
+        }
+        for (name, data) in files {
             write_atomic(&dir.join(name), &data)
                 .map_err(|e| format!("cannot write {}: {e}", dir.join(name).display()))?;
         }
         Ok(())
     }
+}
+
+#[derive(Serialize)]
+struct LinksFileRef<'a> {
+    tokens: &'a BTreeMap<String, std::collections::BTreeSet<u64>>,
+    by_account: &'a BTreeMap<u64, std::collections::BTreeSet<(String, String)>>,
+    last_seen: &'a BTreeMap<u64, u64>,
+}
+
+#[derive(Serialize)]
+struct GuardFileRef<'a> {
+    seqs: &'a BTreeMap<String, u64>,
 }
 
 #[derive(Serialize)]

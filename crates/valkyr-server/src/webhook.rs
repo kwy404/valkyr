@@ -13,7 +13,7 @@
 //! | Header | Value |
 //! |---|---|
 //! | `Content-Type` | `application/json` |
-//! | `Valkyr-Event` | `verdict`, `action` or `review.closed` |
+//! | `Valkyr-Event` | the event type, one of [`EVENT_TYPES`] |
 //! | `Valkyr-Delivery` | delivery id, `dlv_` + 32 hex digits |
 //! | `Valkyr-Signature` | `t=<unix ms>,v1=<hex HMAC-SHA256(secret, "<t>.<raw body>")>` |
 //!
@@ -37,8 +37,50 @@ pub const EVENT_VERDICT: &str = "verdict";
 pub const EVENT_ACTION: &str = "action";
 /// `review.closed` event type.
 pub const EVENT_REVIEW_CLOSED: &str = "review.closed";
+/// `kick` event type (data: `Kick`).
+pub const EVENT_KICK: &str = "kick";
+/// `warning` event type (data: `Warning`).
+pub const EVENT_WARNING: &str = "warning";
+/// `ban.created` event type (data: `Ban`, status `active` or `queued`).
+pub const EVENT_BAN_CREATED: &str = "ban.created";
+/// `ban.activated` event type: a queued ban took effect in a wave.
+pub const EVENT_BAN_ACTIVATED: &str = "ban.activated";
+/// `ban.updated` event type: a ban was reduced on appeal.
+pub const EVENT_BAN_UPDATED: &str = "ban.updated";
+/// `ban.revoked` event type: unban or overturned appeal.
+pub const EVENT_BAN_REVOKED: &str = "ban.revoked";
+/// `ban.expired` event type: a temporary ban ran out.
+pub const EVENT_BAN_EXPIRED: &str = "ban.expired";
+/// `wave.executed` event type (data: `Wave`).
+pub const EVENT_WAVE_EXECUTED: &str = "wave.executed";
+/// `appeal.filed` event type (data: `Appeal`).
+pub const EVENT_APPEAL_FILED: &str = "appeal.filed";
+/// `appeal.decided` event type (data: `Appeal`).
+pub const EVENT_APPEAL_DECIDED: &str = "appeal.decided";
+/// `guard.signal` event type (data: `GuardSignalData`).
+pub const EVENT_GUARD_SIGNAL: &str = "guard.signal";
 /// Every event type.
-pub const EVENT_TYPES: [&str; 3] = [EVENT_VERDICT, EVENT_ACTION, EVENT_REVIEW_CLOSED];
+pub const EVENT_TYPES: [&str; 14] = [
+    EVENT_VERDICT,
+    EVENT_ACTION,
+    EVENT_REVIEW_CLOSED,
+    EVENT_KICK,
+    EVENT_WARNING,
+    EVENT_BAN_CREATED,
+    EVENT_BAN_ACTIVATED,
+    EVENT_BAN_UPDATED,
+    EVENT_BAN_REVOKED,
+    EVENT_BAN_EXPIRED,
+    EVENT_WAVE_EXECUTED,
+    EVENT_APPEAL_FILED,
+    EVENT_APPEAL_DECIDED,
+    EVENT_GUARD_SIGNAL,
+];
+
+/// A fresh event id, `evt_` followed by 32 hex digits.
+pub fn event_id() -> String {
+    random_id("evt_")
+}
 
 /// Deliveries waiting (including retries) before new ones are dropped.
 pub const MAX_PENDING: usize = 10_000;
@@ -138,7 +180,7 @@ pub fn discord_body(kind: &str, data: &Value) -> Value {
                 }]
             })
         }
-        _ => {
+        EVENT_REVIEW_CLOSED => {
             let o = &data["outcome"];
             json!({
                 "content": clip(&format!("valkyr review case {} closed: {}", s(&data["case_id"]), s(&o["decision"])), 2000),
@@ -151,6 +193,41 @@ pub fn discord_body(kind: &str, data: &Value) -> Value {
                         field("Votes", s(&o["votes"])),
                         field("Cheating weight", format!("{:.2}", o["cheating_weight"].as_f64().unwrap_or(0.0))),
                         field("Clean weight", format!("{:.2}", o["clean_weight"].as_f64().unwrap_or(0.0))),
+                    ],
+                    "footer": {"text": "valkyr"}
+                }]
+            })
+        }
+        _ => {
+            let player = if data["player"].is_null() {
+                s(&data["ban"]["player"])
+            } else {
+                s(&data["player"])
+            };
+            let what = data["kind"]
+                .as_str()
+                .or(data["status"].as_str())
+                .unwrap_or("");
+            let text = ["reason", "statement", "note"]
+                .iter()
+                .find_map(|k| data[*k].as_str())
+                .unwrap_or("");
+            let color = match kind {
+                EVENT_BAN_CREATED | EVENT_BAN_ACTIVATED => action_color("ban"),
+                EVENT_KICK => action_color("kick"),
+                EVENT_WARNING | EVENT_GUARD_SIGNAL => action_color("shadow_queue"),
+                _ => action_color("review"),
+            };
+            json!({
+                "content": clip(&format!("valkyr {kind}: player {player} {what}"), 2000),
+                "embeds": [{
+                    "title": clip(&format!("{kind} {what}"), 256),
+                    "description": clip(text, 4096),
+                    "color": color,
+                    "fields": [
+                        field("Player", player),
+                        field("Id", s(&data["id"])),
+                        field("Scope", s(&data["scope"])),
                     ],
                     "footer": {"text": "valkyr"}
                 }]
@@ -269,13 +346,25 @@ impl Dispatcher {
     /// `min_action` is reached by `action` (`None` skips the check).
     /// Returns the event id.
     pub fn emit(&self, kind: &'static str, data: Value, action: Option<Action>) -> String {
-        let id = random_id("evt_");
+        let id = event_id();
+        let env = envelope(kind, &id, crate::now_ms(), data.clone());
+        self.emit_envelope(kind, &env, &data, action);
+        id
+    }
+
+    /// Queues an already built envelope (same filters as
+    /// [`Dispatcher::emit`]).
+    pub fn emit_envelope(
+        &self,
+        kind: &'static str,
+        env: &Value,
+        data: &Value,
+        action: Option<Action>,
+    ) {
         let tx = self.tx.lock().unwrap_or_else(|p| p.into_inner());
         let Some(tx) = tx.as_ref() else {
-            return id;
+            return;
         };
-        let created = crate::now_ms();
-        let env = envelope(kind, &id, created, data.clone());
         for (i, h) in self.hooks.iter().enumerate() {
             if !h.events.iter().any(|e| e == kind) {
                 continue;
@@ -286,8 +375,8 @@ impl Dispatcher {
                 }
             }
             let body = match h.format {
-                WebhookFormat::Json => serde_json::to_vec(&env),
-                WebhookFormat::Discord => serde_json::to_vec(&discord_body(kind, &data)),
+                WebhookFormat::Json => serde_json::to_vec(env),
+                WebhookFormat::Discord => serde_json::to_vec(&discord_body(kind, data)),
             }
             .unwrap_or_default();
             let _ = tx.send(Job {
@@ -299,7 +388,6 @@ impl Dispatcher {
                 due: Instant::now(),
             });
         }
-        id
     }
 
     /// Stops accepting events, makes a last delivery attempt for queued

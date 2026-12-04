@@ -18,6 +18,8 @@ pub enum Role {
     Read,
     /// Jury endpoints.
     Review,
+    /// Bans, warnings, kicks, appeals and account links.
+    Moderator,
     /// Everything.
     Admin,
 }
@@ -29,6 +31,7 @@ impl Role {
             Role::Ingest => "ingest",
             Role::Read => "read",
             Role::Review => "review",
+            Role::Moderator => "moderator",
             Role::Admin => "admin",
         }
     }
@@ -164,6 +167,8 @@ mod tests {
             role: None,
             roles,
             juror,
+            rate_per_sec: None,
+            rate_burst: None,
         }
     }
 

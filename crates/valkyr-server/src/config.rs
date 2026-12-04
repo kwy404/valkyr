@@ -35,6 +35,18 @@ pub struct ServerConfig {
     /// Client heartbeat verification policy.
     #[serde(default)]
     pub client: ClientSection,
+    /// Bans, ban waves and appeals.
+    #[serde(default)]
+    pub bans: BansSection,
+    /// Account and device linking for ban evasion (opt in).
+    #[serde(default)]
+    pub links: LinksSection,
+    /// Signed client tier signals from valkyr-guard agents.
+    #[serde(default)]
+    pub guard: GuardSection,
+    /// Server-Sent Events stream for dashboards.
+    #[serde(default)]
+    pub stream: StreamSection,
 }
 
 /// `[server]` section.
@@ -78,6 +90,15 @@ pub struct ServerSection {
     pub audit_tail: usize,
     /// When set, `/metrics` requires `Authorization: Bearer <token>`.
     pub metrics_token: Option<String>,
+    /// Requests per second each API key may make on average (token
+    /// bucket refill rate). 0 disables rate limiting.
+    pub rate_per_sec: f64,
+    /// Token bucket size: the burst a key may send at once.
+    pub rate_burst: f64,
+    /// How long a response is kept for replay under its `Idempotency-Key`.
+    pub idempotency_ttl_secs: u64,
+    /// Idempotency entries kept at most (oldest are dropped first).
+    pub idempotency_max: usize,
 }
 
 impl Default for ServerSection {
@@ -100,6 +121,10 @@ impl Default for ServerSection {
             audit_log: None,
             audit_tail: 1000,
             metrics_token: None,
+            rate_per_sec: 1000.0,
+            rate_burst: 2000.0,
+            idempotency_ttl_secs: 86_400,
+            idempotency_max: 100_000,
         }
     }
 }
@@ -122,6 +147,12 @@ pub struct KeyConfig {
     /// juror.
     #[serde(default)]
     pub juror: Option<u64>,
+    /// Rate limit of this key (overrides `server.rate_per_sec`).
+    #[serde(default)]
+    pub rate_per_sec: Option<f64>,
+    /// Burst of this key (overrides `server.rate_burst`).
+    #[serde(default)]
+    pub rate_burst: Option<f64>,
 }
 
 impl KeyConfig {
@@ -310,6 +341,180 @@ impl ClientSection {
     }
 }
 
+/// Strongest ban the trust policy may create on its own.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum AutoBan {
+    /// Policy decisions never create bans (they still reach webhooks and
+    /// the action queue).
+    Off,
+    /// At most a shadow ban (matchmaking with other suspects).
+    Shadow,
+    /// At most a temporary ban (the default).
+    #[default]
+    Temporary,
+    /// Permanent bans allowed without a human. Not recommended.
+    Permanent,
+}
+
+/// How queued bans are released.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum WaveMode {
+    /// No waves: every ban takes effect at once.
+    #[default]
+    Off,
+    /// Queued bans take effect together every `wave_interval_secs` plus a
+    /// random jitter of up to `wave_jitter_secs`.
+    Interval,
+    /// Each queued ban takes effect `wave_delay_secs` (plus jitter) after
+    /// it was created.
+    Delay,
+}
+
+/// `[bans]` section.
+#[derive(Clone, Debug, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct BansSection {
+    /// Strongest ban the trust policy may create automatically. A policy
+    /// `ban` decision is downgraded to this level.
+    pub auto: AutoBan,
+    /// Also shadow ban players the policy puts in the shadow queue.
+    pub auto_shadow: bool,
+    /// Scope of automatic bans.
+    pub auto_scope: String,
+    /// Length of automatic temporary bans. 0 uses the engine policy's
+    /// `restrict_minutes`.
+    pub auto_duration_secs: u64,
+    /// Ban wave mode. Automatic bans always go through the wave when it
+    /// is on; manual bans only with `"wave": true`.
+    pub wave_mode: WaveMode,
+    /// Interval mode: time between waves.
+    pub wave_interval_secs: u64,
+    /// Random extra delay added to each wave or delayed ban.
+    pub wave_jitter_secs: u64,
+    /// Delay mode: time between a ban being queued and taking effect.
+    pub wave_delay_secs: u64,
+    /// Open a review jury case for every appeal (needs jurors).
+    pub appeal_jury: bool,
+    /// Longest accepted appeal statement in characters.
+    pub max_statement_chars: usize,
+}
+
+impl Default for BansSection {
+    fn default() -> Self {
+        BansSection {
+            auto: AutoBan::Temporary,
+            auto_shadow: false,
+            auto_scope: "global".into(),
+            auto_duration_secs: 0,
+            wave_mode: WaveMode::Off,
+            wave_interval_secs: 6 * 3600,
+            wave_jitter_secs: 3600,
+            wave_delay_secs: 24 * 3600,
+            appeal_jury: false,
+            max_statement_chars: 4000,
+        }
+    }
+}
+
+/// `[links]` section: account and device linking for ban evasion.
+#[derive(Clone, Debug, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct LinksSection {
+    /// Opt in. Off by default; nothing is stored while off.
+    pub enabled: bool,
+    /// Secret salt (64 hex characters) mixed into every stored hash. Keep
+    /// it private and never reuse it across deployments.
+    pub salt: Option<Hex32>,
+    /// Accounts not seen for this many days are forgotten.
+    pub retention_days: u64,
+    /// Identifier kinds the game may submit (empty accepts any kind).
+    pub kinds: Vec<String>,
+    /// Record an `account.ban_evasion` hint in the trust ledger when a
+    /// player linked to a banned account asks for its standing.
+    pub evasion_flag: bool,
+}
+
+impl Default for LinksSection {
+    fn default() -> Self {
+        LinksSection {
+            enabled: false,
+            salt: None,
+            retention_days: 180,
+            kinds: Vec::new(),
+            evasion_flag: true,
+        }
+    }
+}
+
+/// One pinned valkyr-guard signing key.
+#[derive(Clone, Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct GuardKey {
+    /// Key id sent in every envelope (`key_id`).
+    pub id: String,
+    /// Ed25519 public key, 64 hex characters.
+    pub public_key: Hex32,
+}
+
+/// `[guard]` section: signed tier signals from valkyr-guard agents.
+#[derive(Clone, Debug, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct GuardSection {
+    /// Accept `POST /v1/guard/signals`.
+    pub enabled: bool,
+    /// Pinned signing keys.
+    pub keys: Vec<GuardKey>,
+    /// Envelopes whose `sent_ms` is further than this from the server
+    /// clock are rejected.
+    pub max_skew_secs: u64,
+    /// Signal types that may lead to enforcement on their own. Every other
+    /// signal is a hint: a verdict made of client evidence only is capped
+    /// at `review`.
+    pub strong: Vec<String>,
+    /// Severity (0..1) per signal type, overriding the defaults.
+    pub weights: std::collections::BTreeMap<String, f64>,
+    /// Signals accepted in one envelope.
+    pub max_signals: usize,
+}
+
+impl Default for GuardSection {
+    fn default() -> Self {
+        GuardSection {
+            enabled: false,
+            keys: Vec::new(),
+            max_skew_secs: 300,
+            strong: Vec::new(),
+            weights: std::collections::BTreeMap::new(),
+            max_signals: 64,
+        }
+    }
+}
+
+/// `[stream]` section: `GET /v1/stream` (Server-Sent Events).
+#[derive(Clone, Debug, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct StreamSection {
+    /// Concurrent streams (one thread each).
+    pub max_clients: usize,
+    /// Events buffered per stream; a slow client loses the oldest
+    /// overflow and gets a `stream.dropped` event.
+    pub buffer: usize,
+    /// Seconds between keepalive comments.
+    pub heartbeat_secs: u64,
+}
+
+impl Default for StreamSection {
+    fn default() -> Self {
+        StreamSection {
+            max_clients: 16,
+            buffer: 256,
+            heartbeat_secs: 15,
+        }
+    }
+}
+
 /// Invalid configuration.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ConfigError(pub String);
@@ -435,6 +640,69 @@ impl ServerConfig {
                 return err("server.metrics_token is shorter than 16 characters".into());
             }
         }
+        let rate_ok = |r: f64| r.is_finite() && r >= 0.0;
+        if !rate_ok(s.rate_per_sec) || !rate_ok(s.rate_burst) {
+            return err("server.rate_per_sec and server.rate_burst must be >= 0".into());
+        }
+        for k in &self.keys {
+            if !k.rate_per_sec.map_or(true, rate_ok) || !k.rate_burst.map_or(true, rate_ok) {
+                return err(format!("key '{}': rate limits must be >= 0", k.name));
+            }
+        }
+        if s.idempotency_max == 0 {
+            return err("server.idempotency_max must be positive".into());
+        }
+        let b = &self.bans;
+        if !crate::moderation::valid_scope(&b.auto_scope) {
+            return err(format!(
+                "bans.auto_scope '{}' is not global, game:<id>, server:<id> or league:<id>",
+                b.auto_scope
+            ));
+        }
+        if b.wave_mode == WaveMode::Interval && b.wave_interval_secs == 0 {
+            return err("bans.wave_interval_secs must be positive".into());
+        }
+        if b.max_statement_chars == 0 {
+            return err("bans.max_statement_chars must be positive".into());
+        }
+        if self.links.enabled && self.links.salt.is_none() {
+            return err(
+                "links.enabled needs links.salt (64 random hex characters, keep it secret)".into(),
+            );
+        }
+        if self.links.retention_days == 0 {
+            return err("links.retention_days must be positive".into());
+        }
+        let g = &self.guard;
+        if g.enabled && g.keys.is_empty() {
+            return err("guard.enabled needs at least one [[guard.keys]] entry".into());
+        }
+        for k in &g.keys {
+            if k.id.trim().is_empty() {
+                return err("every guard key needs an id".into());
+            }
+            if ed25519_dalek::VerifyingKey::from_bytes(&k.public_key.0).is_err() {
+                return err(format!("guard key '{}' is not a valid Ed25519 key", k.id));
+            }
+        }
+        for t in g.strong.iter().chain(g.weights.keys()) {
+            if crate::guard::signal_type(t).is_none() {
+                return err(format!("guard: unknown signal type '{t}'"));
+            }
+        }
+        if g.weights.values().any(|w| !(0.0..=1.0).contains(w)) {
+            return err("guard.weights must be between 0 and 1".into());
+        }
+        if g.max_signals == 0 {
+            return err("guard.max_signals must be positive".into());
+        }
+        let st = &self.stream;
+        if st.max_clients > 1024 || st.buffer == 0 || st.heartbeat_secs == 0 {
+            return err(
+                "stream.max_clients must be at most 1024, buffer and heartbeat_secs positive"
+                    .into(),
+            );
+        }
         Ok(())
     }
 }
@@ -448,6 +716,8 @@ pub struct ExampleKeys {
     pub read: String,
     /// Key with the `review` role (juror 1).
     pub review: String,
+    /// Key with the `moderator` role.
+    pub moderator: String,
     /// Key with the `admin` role.
     pub admin: String,
     /// Webhook secret.
@@ -465,6 +735,7 @@ impl ExampleKeys {
             ingest: k()?,
             read: k()?,
             review: k()?,
+            moderator: k()?,
             admin: k()?,
             webhook_secret: crate::hex::random_hex(32)?,
         })
@@ -476,6 +747,7 @@ impl ExampleKeys {
             ingest: "REPLACE_WITH_A_RANDOM_INGEST_KEY".into(),
             read: "REPLACE_WITH_A_RANDOM_READ_KEY".into(),
             review: "REPLACE_WITH_A_RANDOM_REVIEW_KEY".into(),
+            moderator: "REPLACE_WITH_A_RANDOM_MODERATOR_KEY".into(),
             admin: "REPLACE_WITH_A_RANDOM_ADMIN_KEY".into(),
             webhook_secret: "REPLACE_WITH_A_RANDOM_WEBHOOK_SECRET".into(),
         }
@@ -488,6 +760,7 @@ pub fn example_config(k: &ExampleKeys) -> String {
         .replace("@INGEST@", &k.ingest)
         .replace("@READ@", &k.read)
         .replace("@REVIEW@", &k.review)
+        .replace("@MODERATOR@", &k.moderator)
         .replace("@ADMIN@", &k.admin)
         .replace("@WEBHOOK_SECRET@", &k.webhook_secret)
 }
@@ -528,10 +801,21 @@ save_interval_secs = 60
 audit_tail = 1000
 # Uncomment to require `Authorization: Bearer <token>` on /metrics.
 # metrics_token = "a-long-random-token"
+# Rate limit per API key (token bucket): average requests per second and
+# burst. Over the limit the server answers 429 with Retry-After. 0 disables.
+# A key may override both with rate_per_sec and rate_burst.
+rate_per_sec = 1000.0
+rate_burst = 2000.0
+# POST requests with an Idempotency-Key header are answered once and the
+# stored response is replayed for this long.
+idempotency_ttl_secs = 86400
+idempotency_max = 100000
 
-# API keys. Roles: ingest (telemetry, sessions, action polling), read (trust,
-# verdicts, evidence), review (jury: list cases, read evidence, vote), admin
-# (everything, including appeals, jurors and closing cases).
+# API keys. Roles: ingest (telemetry, sessions, action polling, guard signals,
+# player standing), read (trust, verdicts, evidence, live stream), review
+# (jury: list cases, read evidence, vote), moderator (bans, warnings, kicks,
+# appeals, account links), admin (everything, including ban waves, jurors and
+# closing cases).
 [[keys]]
 name = "game-server"
 key = "@INGEST@"
@@ -550,6 +834,11 @@ roles = ["review"]
 juror = 1
 
 [[keys]]
+name = "moderation"
+key = "@MODERATOR@"
+roles = ["moderator", "read"]
+
+[[keys]]
 name = "operator"
 key = "@ADMIN@"
 roles = ["admin"]
@@ -563,7 +852,10 @@ roles = ["admin"]
 # name = "moderation"
 # url = "http://127.0.0.1:9000/valkyr"
 # secret = "@WEBHOOK_SECRET@"
-# events = ["verdict", "action", "review.closed"]
+# Event types: verdict, action, review.closed, kick, warning, ban.created,
+# ban.activated, ban.updated, ban.revoked, ban.expired, wave.executed,
+# appeal.filed, appeal.decided, guard.signal. Default: all of them.
+# events = ["verdict", "action", "review.closed", "ban.created", "ban.activated"]
 # min_action = "review"
 # format = "json"        # or "discord"
 # max_attempts = 6
@@ -606,6 +898,52 @@ speed_window_ms = 30000
 speed_tolerance_ppm = 100000
 max_outstanding_nonces = 4
 nonce_ttl_ms = 60000
+
+# Bans. Automatic decisions of the trust policy create at most a temporary
+# ban unless you raise `auto`; permanent bans should come from a moderator.
+[bans]
+auto = "temporary"         # off, shadow, temporary or permanent
+auto_shadow = false        # also shadow ban players put in the shadow queue
+auto_scope = "global"      # global, game:<id>, server:<id> or league:<id>
+auto_duration_secs = 0     # 0 uses engine.trust.policy.restrict_minutes
+# Ban waves hide when a detection fired: queued bans take effect together.
+wave_mode = "off"          # off, interval or delay
+wave_interval_secs = 21600 # interval mode: every 6 hours
+wave_jitter_secs = 3600    # both modes: plus up to 1 hour of random delay
+wave_delay_secs = 86400    # delay mode: one day after the ban was queued
+# Open a review jury case for every appeal.
+appeal_jury = false
+max_statement_chars = 4000
+
+# Account and device linking for ban evasion. Off by default. Only salted
+# hashes of identifiers the game already tokenized are stored, and accounts
+# not seen for retention_days are forgotten.
+[links]
+enabled = false
+# salt = "64 random hex characters, keep them secret"
+retention_days = 180
+kinds = []                 # for example ["device", "payment"]; empty accepts any
+evasion_flag = true
+
+# Signed tier signals from valkyr-guard agents (POST /v1/guard/signals).
+# Signals are hints: a verdict made of client evidence only stays at review,
+# unless the signal type is listed in strong.
+[guard]
+enabled = false
+max_skew_secs = 300
+strong = []
+max_signals = 64
+# [guard.weights]
+# injected_code = 0.6
+# [[guard.keys]]
+# id = "studio-2026"
+# public_key = "64 hex characters of the Ed25519 public key"
+
+# Live push for dashboards: GET /v1/stream (Server-Sent Events).
+[stream]
+max_clients = 16
+buffer = 256
+heartbeat_secs = 15
 "#;
 
 #[cfg(test)]
@@ -623,8 +961,13 @@ mod tests {
     #[test]
     fn example_parses_and_matches_engine_defaults() {
         let c = ServerConfig::from_toml(&example_config(&ExampleKeys::random().unwrap())).unwrap();
-        assert_eq!(c.keys.len(), 4);
+        assert_eq!(c.keys.len(), 5);
         assert_eq!(c.keys[2].juror, Some(1));
+        assert_eq!(c.keys[3].all_roles(), vec![Role::Moderator, Role::Read]);
+        assert_eq!(c.bans.auto, AutoBan::Temporary);
+        assert_eq!(c.bans.wave_mode, WaveMode::Off);
+        assert!(!c.links.enabled && !c.guard.enabled);
+        assert_eq!(c.stream.max_clients, 16);
         let d = valkyr_core::Config::default();
         assert_eq!(c.engine.trust.policy, d.trust.policy);
         assert_eq!(c.engine.flag_cooldown_ms, d.flag_cooldown_ms);
@@ -663,6 +1006,14 @@ mod tests {
             "[[webhooks]]\nurl = \"http://127.0.0.1:1/x\"\nsecret = \"0123456789abcdef\"\nevents = [\"nope\"]",
             "[[webhooks]]\nurl = \"http://127.0.0.1:1/x\"\nsecret = \"0123456789abcdef\"\nformat = \"xml\"",
             "[engine]\nflag_cooldown_ms = \"x\"",
+            "[bans]\nauto = \"forever\"",
+            "[bans]\nauto_scope = \"planet:earth\"",
+            "[links]\nenabled = true",
+            "[guard]\nenabled = true",
+            "[guard]\nstrong = [\"telepathy\"]",
+            "[[guard.keys]]\nid = \"k\"\npublic_key = \"00\"",
+            "[server]\nrate_per_sec = -1.0",
+            "[stream]\nbuffer = 0",
         ];
         for b in bad {
             assert!(ServerConfig::from_toml(b).is_err(), "accepted: {b}");
@@ -679,7 +1030,7 @@ mod tests {
         .unwrap();
         assert_eq!(c.keys[0].all_roles(), vec![Role::Review]);
         let w = &c.webhooks[0];
-        assert_eq!(w.events.len(), 3);
+        assert_eq!(w.events.len(), crate::webhook::EVENT_TYPES.len());
         assert_eq!(w.min_action, Action::Review);
         assert_eq!(w.format, WebhookFormat::Discord);
         assert_eq!(w.max_attempts, 6);
