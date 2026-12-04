@@ -101,8 +101,8 @@ pub fn decay_mask(layers: &[Layer]) -> Vec<bool> {
     let mut v = Vec::new();
     for l in layers {
         if let Layer::Conv1d { weights, bias, .. } | Layer::Dense { weights, bias, .. } = l {
-            v.extend(std::iter::repeat(true).take(weights.len()));
-            v.extend(std::iter::repeat(false).take(bias.len()));
+            v.extend(std::iter::repeat_n(true, weights.len()));
+            v.extend(std::iter::repeat_n(false, bias.len()));
         }
     }
     v

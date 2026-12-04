@@ -532,7 +532,7 @@ fn record_snap(cfg: &AimConfig, st: &mut AimState, t: u64) {
 }
 
 fn none_or_old(t: Option<&u64>, now: u64, age: u64) -> bool {
-    t.map_or(true, |t| now.saturating_sub(*t) > age)
+    t.is_none_or(|t| now.saturating_sub(*t) > age)
 }
 
 /// Updates aim state for one shot and runs the aim rules.

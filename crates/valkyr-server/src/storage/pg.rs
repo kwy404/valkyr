@@ -38,7 +38,7 @@ fn numbered(sql: &str) -> String {
 
 impl PgConn {
     fn connect(&mut self) -> Result<&mut Client, StorageError> {
-        if self.client.as_ref().map_or(true, Client::is_closed) {
+        if self.client.as_ref().is_none_or(Client::is_closed) {
             let mut c = Client::connect(&self.url, NoTls).map_err(err)?;
             if let Some(s) = &self.schema {
                 // The name is validated by the configuration (a-z, 0-9, _).
@@ -58,7 +58,7 @@ impl PgConn {
     ) -> Result<T, StorageError> {
         let c = self.connect()?;
         let r = f(c);
-        if r.is_err() && self.client.as_ref().map_or(true, Client::is_closed) {
+        if r.is_err() && self.client.as_ref().is_none_or(Client::is_closed) {
             self.client = None;
         }
         r.map_err(err)

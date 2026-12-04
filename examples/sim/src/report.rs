@@ -496,14 +496,14 @@ fn smurf_series(arena: &Arena, setup: &EngineSetup, seed: u64, sizes: &Sizes) ->
             let mut sc = Scenario::new(mix(sseed, m as u64), roles.clone(), sizes.duration_s);
             sc.skill_seed = Some(sseed);
             sc.time_base_ms = m as u64 * period_ms;
-            for k in 0..4 {
+            for (k, slot) in sc.accounts.iter_mut().enumerate().take(4) {
                 // The smurf climbs fast, new players drift up slowly.
                 let rating = if k == 0 {
                     800.0 + 45.0 * m as f64
                 } else {
                     820.0 + 30.0 * k as f64 + 4.0 * m as f64
                 };
-                sc.accounts[k] = Some((rating, 2 + m as u32));
+                *slot = Some((rating, 2 + m as u32));
             }
             let data = simulate(arena, &sc);
             let res = run_match(&mut engine, &data, None);

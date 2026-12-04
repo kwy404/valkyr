@@ -532,7 +532,7 @@ fn prev_airborne_before(
     let _ = st;
     if world.has_geometry() {
         support_height(world, prev.position, cfg.ground_tolerance)
-            .map_or(true, |h| prev.position.y - h > cfg.ground_tolerance)
+            .is_none_or(|h| prev.position.y - h > cfg.ground_tolerance)
     } else {
         !prev.on_ground
     }

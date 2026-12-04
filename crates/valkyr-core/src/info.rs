@@ -221,7 +221,7 @@ fn phantom_shift(cfg: &InfoConfig, player: PlayerId, enemy: PlayerId, t: u64) ->
 /// Where the enemy was `shift` ms before `t`, from the sampled trail.
 fn trail_at(trail: &VecDeque<(u64, Vec3)>, t: u64, shift: u64) -> Option<Vec3> {
     let when = t.checked_sub(shift)?;
-    if trail.front().map_or(true, |f| f.0 > when) {
+    if trail.front().is_none_or(|f| f.0 > when) {
         return None;
     }
     trail
@@ -273,7 +273,7 @@ pub fn on_frame(
         let dist = eye.distance(e.center);
         // Trail of where this enemy was, sampled every 250 ms.
         let trail = st.trail.entry(e.id).or_default();
-        if trail.back().map_or(true, |b| t >= b.0 + 250) {
+        if trail.back().is_none_or(|b| t >= b.0 + 250) {
             trail.push_back((t, e.center));
         }
         while trail
@@ -297,7 +297,7 @@ pub fn on_frame(
         let displaced = st
             .known
             .get(&e.id)
-            .map_or(true, |k| k.distance(e.center) >= cfg.displaced_m);
+            .is_none_or(|k| k.distance(e.center) >= cfg.displaced_m);
         let err = aim_error(eye, yaw, pitch, e.center);
         if e.los {
             let to = e.center.sub(eye);
@@ -329,7 +329,7 @@ pub fn on_frame(
                 }
                 st.err_hidden.0 += err;
                 st.err_hidden.1 += 1;
-                if nearest_hidden.map_or(true, |n| dist < n.0) {
+                if nearest_hidden.is_none_or(|n| dist < n.0) {
                     nearest_hidden = Some((dist, e.center, phantom));
                 }
             }

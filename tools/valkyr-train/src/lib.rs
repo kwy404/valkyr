@@ -330,7 +330,7 @@ pub fn run(opts: &Options) -> Result<Outcome, String> {
             .collect();
         let tpr = pos.iter().filter(|s| **s >= thr).count() as f64 / pos.len().max(1) as f64;
         candidates.push(json!({"top_fraction": frac, "threshold": round(thr, 4), "validation_tpr": round(tpr, 4)}));
-        if choice.map_or(true, |c| tpr > c.2) {
+        if choice.is_none_or(|c| tpr > c.2) {
             choice = Some((frac, thr, tpr));
         }
     }

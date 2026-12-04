@@ -711,7 +711,7 @@ impl ServerConfig {
             return err("server.rate_per_sec and server.rate_burst must be >= 0".into());
         }
         for k in &self.keys {
-            if !k.rate_per_sec.map_or(true, rate_ok) || !k.rate_burst.map_or(true, rate_ok) {
+            if !k.rate_per_sec.is_none_or(rate_ok) || !k.rate_burst.is_none_or(rate_ok) {
                 return err(format!("key '{}': rate limits must be >= 0", k.name));
             }
         }
