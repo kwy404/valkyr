@@ -24,6 +24,8 @@ top="$(mktemp -d)"
 trap 'rm -rf "$top"' EXIT
 mkdir -p "$top"/{BUILD,RPMS,SOURCES,SPECS,SRPMS}
 cp "$here/../systemd/valkyr-server.service" "$top/SOURCES/"
+cp "$here/valkyr.desktop" "$top/SOURCES/"
+icons="$(cd "$here/../icons" && pwd)"
 
 cat > "$top/SPECS/valkyr.spec" <<SPEC
 %global debug_package %{nil}
@@ -48,6 +50,10 @@ install -Dm644 $stage/lib/libvalkyr_ffi.so %{buildroot}/usr/lib/valkyr/libvalkyr
 install -Dm644 $stage/lib/libvalkyr_ffi.a %{buildroot}/usr/lib/valkyr/libvalkyr_ffi.a
 install -Dm644 $stage/include/valkyr.h %{buildroot}/usr/include/valkyr.h
 install -Dm644 %{_sourcedir}/valkyr-server.service %{buildroot}/usr/lib/systemd/system/valkyr-server.service
+install -Dm644 %{_sourcedir}/valkyr.desktop %{buildroot}/usr/share/applications/valkyr.desktop
+for s in 16 24 32 48 64 128 256 512; do
+  install -Dm644 $icons/valkyr-\$s.png %{buildroot}/usr/share/icons/hicolor/\${s}x\${s}/apps/valkyr.png
+done
 mkdir -p %{buildroot}/usr/share/doc/valkyr
 for f in README.md LICENSE-MIT LICENSE-APACHE; do
   if [ -f $stage/\$f ]; then install -m644 $stage/\$f %{buildroot}/usr/share/doc/valkyr/\$f; fi
@@ -60,6 +66,8 @@ done
 /usr/include/valkyr.h
 /usr/lib/systemd/system/valkyr-server.service
 /usr/share/doc/valkyr
+/usr/share/applications/valkyr.desktop
+/usr/share/icons/hicolor/*/apps/valkyr.png
 SPEC
 
 rpmbuild --define "_topdir $top" --target "$rpmarch" -bb "$top/SPECS/valkyr.spec"

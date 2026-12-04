@@ -41,9 +41,25 @@ if [ -f "$here/dmg-background@2x.png" ]; then
   cp "$here/dmg-background@2x.png" "$src/.background/background@2x.png"
 fi
 
+# Volume icon: the valkyr mark on the mounted disk and on the .dmg itself.
+icons="$here/../icons"
+if command -v iconutil >/dev/null && [ -f "$icons/valkyr-1024.png" ]; then
+  set_dir="$work/valkyr.iconset"
+  mkdir -p "$set_dir"
+  for s in 16 32 128 256 512; do
+    sips -z "$s" "$s" "$icons/valkyr-1024.png" --out "$set_dir/icon_${s}x${s}.png" >/dev/null
+    d=$((s * 2))
+    sips -z "$d" "$d" "$icons/valkyr-1024.png" --out "$set_dir/icon_${s}x${s}@2x.png" >/dev/null
+  done
+  iconutil -c icns "$set_dir" -o "$src/.VolumeIcon.icns"
+fi
+
 rw="$work/rw.dmg"
 retry hdiutil create -quiet -srcfolder "$src" -volname "$vol" -fs HFS+ -format UDRW -size 200m "$rw"
 retry hdiutil attach -quiet -readwrite -noverify -noautoopen "$rw"
+if [ -f "$src/.VolumeIcon.icns" ] && command -v SetFile >/dev/null; then
+  SetFile -a C "/Volumes/$vol" || echo "warning: could not mark the volume icon" >&2
+fi
 
 if ! osascript <<APPLESCRIPT
 tell application "Finder"

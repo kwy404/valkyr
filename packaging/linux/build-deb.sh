@@ -30,6 +30,10 @@ install -Dm644 "$stage/lib/libvalkyr_ffi.so" "$root/usr/lib/valkyr/libvalkyr_ffi
 install -Dm644 "$stage/lib/libvalkyr_ffi.a" "$root/usr/lib/valkyr/libvalkyr_ffi.a"
 install -Dm644 "$stage/include/valkyr.h" "$root/usr/include/valkyr.h"
 install -Dm644 "$here/../systemd/valkyr-server.service" "$root/usr/lib/systemd/system/valkyr-server.service"
+install -Dm644 "$here/valkyr.desktop" "$root/usr/share/applications/valkyr.desktop"
+for s in 16 24 32 48 64 128 256 512; do
+  install -Dm644 "$here/../icons/valkyr-$s.png" "$root/usr/share/icons/hicolor/${s}x${s}/apps/valkyr.png"
+done
 install -d "$root/usr/share/doc/valkyr"
 for f in README.md LICENSE-MIT LICENSE-APACHE; do
   [ -f "$stage/$f" ] && install -m644 "$stage/$f" "$root/usr/share/doc/valkyr/$f"
