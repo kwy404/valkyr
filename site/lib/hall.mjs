@@ -24,7 +24,6 @@ const safeJson = (o) => JSON.stringify(o).replace(/</g, '\\u003c');
 /** Hero title: *word* marks the word set in italic. */
 const emph = (s) => esc(s).replace(/\*([^*]+)\*/g, '<em>$1</em>');
 
-const CARGO = 'cargo add valkyr-core';
 
 export function hallHero(ctx, stats) {
   const { S, t } = ctx;
@@ -38,11 +37,6 @@ export function hallHero(ctx, stats) {
 <div class="hh-ctas">
 <a class="btn-vk btn-primary-vk" href="${ctx.docs}quick-start.html">${esc(t('hero.ctaPrimary'))}${icon('arrow-right', 18)}</a>
 <a class="btn-vk btn-ghost-vk" href="#download">${icon('download', 18)}${esc(t('hero.ctaSecondary'))}</a>
-</div>
-<div class="install-pill" v-data="copier()">
-<span class="ip-label">${esc(t('hero.installLabel'))}</span>
-<code><span class="ip-prompt" aria-hidden="true">$</span> ${CARGO}</code>
-<button type="button" class="copybtn" data-text="cargo add valkyr-core" @click="copy($event)" :class="{ 'is-done': done }" aria-label="${esc(t('copy.copy'))}: cargo add valkyr-core"><span class="copy-idle">${icon('copy', 16)}</span><span class="copy-done">${icon('check', 16)}</span><span class="copy-text" aria-live="polite" v-text="done ? '${esc(t('copy.copied'))}' : ''"></span></button>
 </div>
 </div>
 <div class="wrap hh-ledger">

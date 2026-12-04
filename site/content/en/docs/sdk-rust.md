@@ -6,7 +6,7 @@ description: Use valkyr-core directly from a Rust game server: create an engine,
 `valkyr-core` is a plain Rust library with no I/O, no clock and no unsafe code. Add it to your server:
 
 ```sh
-cargo add valkyr-core
+cargo add valkyr-core --git https://github.com/kwy404/valkyr
 ```
 
 ## Feed events, read verdicts

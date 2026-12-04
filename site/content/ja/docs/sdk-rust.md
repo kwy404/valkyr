@@ -6,7 +6,7 @@ description: Rust のゲームサーバーから valkyr-core を直接使いま�
 `valkyr-core` は、I/O も時計も unsafe コードも持たないプレーンな Rust ライブラリです。サーバーに追加します。
 
 ```sh
-cargo add valkyr-core
+cargo add valkyr-core --git https://github.com/kwy404/valkyr
 ```
 
 ## イベントを入力し、判定を読む
