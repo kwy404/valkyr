@@ -155,10 +155,45 @@ fn verdict_filter_and_discord_format() {
 }
 
 #[test]
-fn state_survives_restart() {
+fn state_survives_restart_sqlite() {
+    restart_roundtrip("[storage]\nbackend = \"sqlite\"\n", &["valkyr.db"]);
+}
+
+#[test]
+fn state_survives_restart_files() {
+    restart_roundtrip(
+        "[storage]\nbackend = \"files\"\n",
+        &[
+            "ledger.json",
+            "history.json",
+            "moderation.json",
+            "population.json",
+            "review.json",
+            "meta.json",
+            "audit.jsonl",
+        ],
+    );
+}
+
+/// Runs against PostgreSQL when VALKYR_TEST_PG_URL is set, in a schema of
+/// its own.
+#[test]
+fn state_survives_restart_postgres() {
+    let Ok(url) = std::env::var("VALKYR_TEST_PG_URL") else {
+        eprintln!("VALKYR_TEST_PG_URL not set, skipping");
+        return;
+    };
+    let schema = format!("valkyr_test_{}", valkyr_server::hex::random_hex(6).unwrap());
+    restart_roundtrip(
+        &format!("[storage]\nbackend = \"postgres\"\nurl = \"{url}\"\nschema = \"{schema}\"\n"),
+        &[],
+    );
+}
+
+fn restart_roundtrip(storage: &str, files: &[&str]) {
     let dir = temp_dir("state");
     let extra = format!(
-        "state_dir = '{}'\n[review]\njurors_per_case = 1\nmin_votes = 1\n{FAST_POLICY}",
+        "state_dir = '{}'\n[review]\njurors_per_case = 1\nmin_votes = 1\n{FAST_POLICY}\n{storage}",
         dir.display()
     );
     let probability;
@@ -190,15 +225,17 @@ fn state_survives_restart() {
         let (_, v) = call(&srv, "GET", "/v1/players/7/trust", Some(READ), None);
         probability = v["probability"].as_f64().unwrap();
         assert!(probability > 0.5);
+        let (s, _) = call(
+            &srv,
+            "POST",
+            "/v1/bans",
+            Some(MODERATOR),
+            Some(&json!({"player": 9, "kind": "permanent", "reason": "aimbot", "scope": "game:a"})),
+        );
+        assert_eq!(s, 201);
         srv.shutdown();
     }
-    for f in [
-        "ledger.json",
-        "population.json",
-        "review.json",
-        "meta.json",
-        "audit.jsonl",
-    ] {
+    for f in files {
         assert!(dir.join(f).exists(), "{f} missing");
     }
     let srv = start(&extra);
@@ -241,6 +278,25 @@ fn state_survives_restart() {
         .filter(|e| e["action"] == "server.start")
         .count();
     assert_eq!(starts, 2, "audit tail reloaded from disk");
+    let (_, v) = call(&srv, "GET", "/v1/bans?player=9", Some(MODERATOR), None);
+    assert_eq!(v["bans"][0]["reason"], "aimbot", "bans persisted");
+    let (_, v) = call(&srv, "GET", "/v1/players/7/verdicts", Some(READ), None);
+    assert!(
+        !v["verdicts"].as_array().unwrap().is_empty(),
+        "verdict history persisted"
+    );
+    let (s, v) = call(
+        &srv,
+        "POST",
+        "/v1/bans",
+        Some(MODERATOR),
+        Some(&json!({"player": 10, "kind": "permanent", "reason": "x"})),
+    );
+    assert_eq!(s, 201);
+    assert!(
+        v["id"].as_u64().unwrap() >= 2,
+        "ban ids continue after a restart"
+    );
     srv.shutdown();
     let _ = std::fs::remove_dir_all(dir);
 }
