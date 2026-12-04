@@ -2,6 +2,13 @@
 
 All notable changes to valkyr are listed here. The format follows the usual "Keep a Changelog" layout and the project uses semantic versioning.
 
+## 0.1.3 (2026-12-04)
+
+- Fixed: the Windows setup and the installer window had no icon. The exe now carries the valkyr icon, and the window shows it in the title bar and the taskbar on Windows and Linux.
+- The deb and rpm packages install a desktop entry and the valkyr icon in every size, and the macOS disk image has a volume icon.
+- Fixed: the macOS disk image step could fail when the system still held the image ("Resource busy"). It now retries.
+- The 0.1.2 fix ships here: the installer window installs a release whose manifest is not signed yet and checks every file against its SHA-256 hash.
+
 ## 0.1.2 (2026-12-04)
 
 - Fixed: the Windows setup stopped on the components page with "this build has no release key" because the release manifest is not signed yet. The installer window now installs such a release, checks every file against its SHA-256 hash in the manifest, shows that the build is unsigned and says so on the last page. The command line still needs --allow-unsigned.

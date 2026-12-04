@@ -20,7 +20,7 @@
 
 Sitio web y documentación: https://kwy404.github.io/valkyr/
 
-> Estado: 0.1.2 es la versión actual. Los instaladores, paquetes y SHA256SUMS están en la [página de versiones](https://github.com/kwy404/valkyr/releases/latest); las compilaciones aún no tienen firma de código.
+> Estado: 0.1.3 es la versión actual. Los instaladores, paquetes y SHA256SUMS están en la [página de versiones](https://github.com/kwy404/valkyr/releases/latest); las compilaciones aún no tienen firma de código.
 
 ## Contenido
 
