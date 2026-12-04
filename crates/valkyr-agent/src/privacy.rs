@@ -22,6 +22,16 @@ pub fn table(tier2: bool, kernel: bool) -> Vec<PrivacyItem> {
         row("heartbeat.debug_signals", Tier::ClientUser, true, tier2),
         row("heartbeat.modules", Tier::ClientUser, true, false),
         row("heartbeat.overlays", Tier::ClientUser, true, false),
+        // Real time checks of valkyr-scan (see its crate docs for each
+        // signal). Matching happens on this computer; only typed findings
+        // with pack ids or salted hashes are sent.
+        row("scan.integrity", Tier::ClientUser, true, tier2),
+        row("scan.injection", Tier::ClientUser, true, tier2),
+        row("scan.tools", Tier::ClientUser, true, tier2),
+        row("scan.access", Tier::ClientUser, true, tier2),
+        row("scan.input", Tier::ClientUser, true, tier2),
+        row("scan.environment", Tier::ClientUser, true, tier2),
+        row("scan.liveness", Tier::ClientUser, true, tier2),
         row("kernel.counters", Tier::Kernel, true, kernel),
         row("kernel.process_ids", Tier::Kernel, false, kernel),
         row("kernel.name_hashes", Tier::Kernel, false, kernel),
@@ -41,6 +51,14 @@ mod tests {
         let active: Vec<&str> = t.iter().filter(|r| r.active).map(|r| r.key.as_str()).collect();
         assert_eq!(active, ["server.gameplay"]);
         assert!(t.iter().filter(|r| r.key.starts_with("never.")).all(|r| !r.sent && !r.active));
+    }
+
+    #[test]
+    fn every_scan_signal_family_has_a_row() {
+        let keys: Vec<String> = table(true, false).into_iter().map(|r| r.key).collect();
+        for k in ["integrity", "injection", "tools", "access", "input", "environment", "liveness"] {
+            assert!(keys.contains(&format!("scan.{k}")), "{k}");
+        }
     }
 
     #[test]
