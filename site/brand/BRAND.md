@@ -81,3 +81,24 @@ the same 12 units from the wing tips and from the wordmark's edges.
 - Redraw the wordmark in a live font, or change its spacing.
 - Bring back the helmet, feathers or any mascot detail.
 - Place the mark on busy imagery without a solid tile behind it.
+
+## Art direction: the hall of judgement
+
+The website treats the server as the witness of every match. The landing
+hero draws the mark at monumental size above a polished floor, its wings
+built from a fan of blades and its blade turned into the pupil of an eye
+that follows the visitor. Players walk the floor with long shadows; when a
+player's evidence crosses the kick threshold, a beam falls from the tip of
+the blade. The live trial below it is a small simulation of the trust
+ledger with the default thresholds of `valkyr.toml`.
+
+- Night: the hall under a gold eclipse. Night `#06080c`, gold wings, cyan blade.
+- Day: a bone white piazza at noon. Bone `#f2f0ea`, ink wings, amber blade, warm long shadows.
+- Type: Instrument Serif for titles and numerals, Sora for text, JetBrains
+  Mono for rules and numbers, Kaisei Tokumin for Japanese titles.
+- Sections are numbered chambers (I, II, III) with a single rule above each
+  item instead of boxed cards. Live pieces, tables and graphs sit in thin
+  frames.
+- The illustration may break the mark into blades and echo it in the sky;
+  the mark itself, wherever it is used as a logo, follows the rules above.
+- With reduced motion both canvases draw one still frame.
