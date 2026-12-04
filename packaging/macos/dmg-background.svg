@@ -52,5 +52,5 @@
   <text x="330" y="352" text-anchor="middle" font-family="-apple-system, Helvetica, Arial, sans-serif"
         font-size="15" fill="#3a4766">Drag Valkyr to Applications</text>
   <text x="330" y="374" text-anchor="middle" font-family="-apple-system, Helvetica, Arial, sans-serif"
-        font-size="11" fill="#6b7896">Open anti-cheat for every game. No kernel driver, no spying.</text>
+        font-size="11" fill="#6b7896">Open anti-cheat for every game. Server first; client and kernel tiers are optional.</text>
 </svg>

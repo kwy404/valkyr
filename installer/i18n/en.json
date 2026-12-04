@@ -1,6 +1,6 @@
 {
   "app.title": "Valkyr Setup",
-  "splash.tagline": "Open anti-cheat for every game. No kernel driver, no spying.",
+  "splash.tagline": "Open anti-cheat for every game. Server first; client and kernel tiers are optional.",
   "splash.loading": "Preparing setup",
   "splash.press": "Press Enter to continue",
   "nav.back": "Back",
