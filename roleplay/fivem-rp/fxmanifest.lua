@@ -14,6 +14,7 @@ server_scripts {
   'server/main.lua',
   'server/discord.lua',
   'server/bans.lua',
+  'server/store.lua',
   'server/economy.lua',
   'server/firewall.lua',
   'server/entities.lua',

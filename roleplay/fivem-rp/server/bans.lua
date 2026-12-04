@@ -45,7 +45,7 @@ AddEventHandler('playerConnecting', function(_, _, deferrals)
   local src = source
   deferrals.defer()
   Wait(0)
-  local b = find(wanted_ids(src))
+  local b = find(wanted_ids(src)) or (Valkyr.store_ban and Valkyr.store_ban(src))
   if b then
     deferrals.done(b.untill > 0 and L('banned_until', os.date('%Y-%m-%d %H:%M', b.untill), b.reason) or L('banned', b.reason))
   else
@@ -62,6 +62,7 @@ RegisterCommand('valkyr_unban', function(src, args)
     end
   end
   if removed then save() end
+  if Valkyr.store_unban then Valkyr.store_unban(want) end
   local msg = removed and L('unban_ok') or L('unban_none')
   if src == 0 then print(msg) else TriggerClientEvent('chat:addMessage', src, { args = { msg } }) end
 end, false)
