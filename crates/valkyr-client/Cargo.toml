@@ -1,0 +1,20 @@
+[package]
+name = "valkyr-client"
+description = "User mode client helpers for valkyr: signed heartbeats, integrity manifests, protected values and tamper signals"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+homepage.workspace = true
+keywords.workspace = true
+categories.workspace = true
+
+[dependencies]
+valkyr-sys = { workspace = true }
+sha2 = { workspace = true }
+ed25519-dalek = { workspace = true }
+getrandom = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }

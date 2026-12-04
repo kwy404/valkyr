@@ -1,0 +1,21 @@
+[package]
+name = "valkyr-ffi"
+description = "C ABI for valkyr (cdylib and staticlib) with a C header for Unity, Unreal, Godot and custom engines"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+homepage.workspace = true
+keywords.workspace = true
+categories.workspace = true
+publish = false
+
+[lib]
+crate-type = ["cdylib", "staticlib", "rlib"]
+
+[dependencies]
+valkyr-core = { workspace = true }
+valkyr-client = { workspace = true }
+serde_json = { workspace = true }

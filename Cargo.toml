@@ -1,0 +1,52 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/valkyr-core",
+    "crates/valkyr-client",
+    "crates/valkyr-sys",
+    "crates/valkyr-ffi",
+    "crates/valkyr-server",
+    "examples/sim",
+]
+default-members = [
+    "crates/valkyr-core",
+    "crates/valkyr-client",
+    "crates/valkyr-sys",
+    "crates/valkyr-ffi",
+    "crates/valkyr-server",
+    "examples/sim",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.81"
+license = "MIT OR Apache-2.0"
+authors = ["Alexandre Kohler (https://github.com/kwy404)"]
+repository = "https://github.com/kwy404/valkyr"
+homepage = "https://kwy404.github.io/valkyr/"
+keywords = ["anti-cheat", "gamedev", "multiplayer", "cheat-detection", "server-authoritative"]
+categories = ["game-development", "network-programming"]
+
+[workspace.dependencies]
+valkyr-core = { path = "crates/valkyr-core", version = "0.1.0" }
+valkyr-client = { path = "crates/valkyr-client", version = "0.1.0" }
+valkyr-sys = { path = "crates/valkyr-sys", version = "0.1.0" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = "0.10"
+hmac = "0.12"
+ed25519-dalek = "2"
+getrandom = "0.2"
+tiny_http = "0.12"
+toml = { version = "0.8", default-features = false, features = ["parse"] }
+
+[profile.dev]
+debug = "line-tables-only"
+
+[profile.dev.package."*"]
+debug = false
+
+[profile.release]
+lto = "thin"
+codegen-units = 4
