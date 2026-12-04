@@ -1,0 +1,20 @@
+{
+  "ServerUrl": "http://127.0.0.1:7420",
+  "ApiKey": "replace-with-an-ingest-key",
+  "MatchIdPrefix": "cs2-server1",
+  "BatchIntervalSeconds": 0.25,
+  "PollIntervalSeconds": 2.0,
+  "FrameEveryNTicks": 2,
+  "FootstepRadiusMeters": 25.0,
+  "GunshotRadiusMeters": 60.0,
+  "KickOnActions": ["kick", "restrict", "ban"],
+  "NotifyAdminsOnActions": ["review", "shadow_queue", "kick", "restrict", "ban"],
+  "AdminPermission": "@css/generic",
+  "WeaponIds": {
+    "weapon_ak47": 1,
+    "weapon_m4a1": 2,
+    "weapon_awp": 4,
+    "weapon_deagle": 5
+  },
+  "ConfigVersion": 1
+}

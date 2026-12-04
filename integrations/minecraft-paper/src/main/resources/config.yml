@@ -1,0 +1,21 @@
+# valkyr-server base URL (keep it on localhost or a private network).
+server-url: "http://127.0.0.1:7420"
+# API key with the "ingest" role.
+api-key: ""
+# Match id is "<prefix>-<unix time of plugin start>". Use a unique prefix per
+# server when several servers share one valkyr-server.
+match-id-prefix: "minecraft"
+# How often queued events are sent and actions are polled, in server ticks.
+batch-interval-ticks: 5
+poll-interval-ticks: 40
+# Weapon ids sent with attacks; declare them in the valkyr-server combat config.
+melee-weapon-id: 1
+projectile-weapon-id: 2
+# Optional: send block breaks as this ability id (0 disables it) and declare a
+# cooldown for it in the valkyr-server combat config.
+block-break-ability-id: 0
+# Actions polled from /v1/actions that kick the player.
+kick-on-actions: [kick, restrict, ban]
+# Actions announced to players with the valkyr.notify permission.
+notify-on-actions: [review, shadow_queue, kick, restrict, ban]
+kick-message: "Removed by the server anti-cheat. Contact the server staff to appeal."

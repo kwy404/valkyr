@@ -1,0 +1,28 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    valkyr bridge for CounterStrikeSharp (server side plugin).
+    Build: dotnet build -c Release
+    Output: bin/Release/net8.0/ValkyrCS2.dll
+  -->
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <AssemblyName>ValkyrCS2</AssemblyName>
+    <RootNamespace>Valkyr.CS2</RootNamespace>
+    <!-- CounterStrikeSharp provides the API assembly at runtime. -->
+    <CopyLocalLockFileAssemblies>false</CopyLocalLockFileAssemblies>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- tests/UnitsCheck.cs is a standalone check of Units.cs, not part of the plugin. -->
+    <Compile Remove="tests/**" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Pin this to the CounterStrikeSharp version installed on your server. -->
+    <PackageReference Include="CounterStrikeSharp.API" Version="1.0.*" ExcludeAssets="runtime" />
+  </ItemGroup>
+
+</Project>

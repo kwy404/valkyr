@@ -1,0 +1,10 @@
+name: ValkyrBridge
+version: '${version}'
+main: io.github.kwy404.valkyr.paper.ValkyrPaper
+api-version: '1.20'
+description: Streams server side player state to a valkyr-server and applies its actions.
+authors: [valkyr contributors]
+permissions:
+  valkyr.notify:
+    description: Receive valkyr review and action notices in chat.
+    default: op
