@@ -70,7 +70,8 @@ async function sprite(sources) {
 }
 
 async function main() {
-  await rm(out, { recursive: true, force: true });
+  // Empty the folder instead of removing it, so a running dev server keeps its handle.
+  for (const e of await readdir(out).catch(() => [])) await rm(join(out, e), { recursive: true, force: true });
   await mkdir(join(out, 'js'), { recursive: true });
   await mkdir(join(out, 'css'), { recursive: true });
   await mkdir(join(out, 'vendor'), { recursive: true });

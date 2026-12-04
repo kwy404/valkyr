@@ -1,0 +1,26 @@
+<div class="vk-replay" v-if="A.prof.frames.length">
+  <div class="vk-replay-screen" v-replay="{ frames: A.prof.frames, t: A.prof.t, snapText: t('replay.snap').toUpperCase(), onText: t('replay.onTarget').toUpperCase() }"></div>
+  <div class="vk-transport">
+    <button type="button" class="vk-btn icon sm" @click="A.seek('prof', -1)" :aria-label="t('replay.back')"><svg class="i sm"><use href="#gf-skip-back"/></svg></button>
+    <button type="button" class="vk-btn icon primary" @click="A.play('prof')" :aria-label="A.prof.playing ? t('replay.pause') : t('replay.play')"><svg class="i" v-if="A.prof.playing"><use href="#gf-pause"/></svg><svg class="i" v-else><use href="#gf-play"/></svg></button>
+    <button type="button" class="vk-btn icon sm" @click="A.seek('prof', 1)" :aria-label="t('replay.fwd')"><svg class="i sm"><use href="#gf-skip-forward"/></svg></button>
+    <button type="button" class="vk-btn sm" @click="A.nextEvent('prof')"><svg class="i sm"><use href="#gf-target"/></svg>{ t('replay.nextEvent') }</button>
+    <span class="vk-grow"></span>
+    <div class="vk-seg" role="radiogroup" v-roving :aria-label="t('replay.speed')">
+      <button type="button" role="radio" v-for="s in [0.25, 0.5, 1]" :key="s" :aria-checked="A.prof.speed === s ? 'true' : 'false'" @click="A.prof.speed = s">{ s }x</button>
+    </div>
+    <span class="vk-mono vk-sub" style="min-width:86px;text-align:right">{ (A.prof.t / 1000).toFixed(2) }s / { (A.replayEnd('prof') / 1000).toFixed(1) }s</span>
+  </div>
+  <div class="vk-scrub" style="height:auto" v-scrub="{ obj: A.prof, key: 't', max: A.replayEnd('prof'), padL: 40, padR: 8, step: 100 }" :aria-label="t('replay.timeline')" :aria-valuemin="0" :aria-valuemax="A.replayEnd('prof')" :aria-valuenow="Math.round(A.prof.t)" :aria-valuetext="(A.prof.t / 1000).toFixed(2) + ' s'">
+    <div v-chart="{ kind: 'trace', h: 190, frames: A.prof.frames, t: A.prof.t, label: t('replay.timeline') }" style="position:relative"></div>
+  </div>
+  <div class="vk-row vk-between" style="flex-wrap:wrap;gap:10px">
+    <div class="vk-legend"><span><i style="background:var(--vk-gold)"></i>{ t('replay.view') }</span><span><i style="background:var(--vk-cyan)"></i>{ t('replay.target') }</span><span><i style="background:var(--vk-violet)"></i>{ t('replay.error') }</span><span><i style="background:var(--vk-red)"></i>{ t('replay.snap') }</span><span><i style="background:var(--vk-green);opacity:.5"></i>{ t('replay.onTarget') }</span></div>
+    <div class="vk-row" style="gap:8px;flex-wrap:wrap">
+      <span class="vk-tag">{ t('replay.shots') } { A.replayStats('prof').shots }</span>
+      <span class="vk-tag">{ t('replay.snaps') } { A.replayStats('prof').snaps }</span>
+      <span class="vk-tag">{ t('replay.onPct') } { A.fmt.pct(A.replayStats('prof').on, 0) }</span>
+      <span class="vk-tag">{ t('replay.median') } { A.replayStats('prof').median.toFixed(1) } deg</span>
+    </div>
+  </div>
+</div>

@@ -359,7 +359,8 @@
       mode: '',
       user: { name: 'Mara Quill', email: 'mara.quill@northgate.example', role: 'owner' },
       conn: { base: VK.store.sget('vk.base', ''), key: VK.store.sget('vk.key', ''), status: 'idle', error: '', version: '', busy: false },
-      login: { method: '', code: '', error: '', busy: false, remember: true, email: '' },
+      login: { method: '', code: '', error: '', busy: false, remember: true, email: '', preview: false },
+      probe: { state: 'idle', url: '', version: '' },
       route: 'overview',
       arg: '',
       navOpen: false,
@@ -418,20 +419,49 @@
         startLoops();
         onHash();
       },
+      // Looks for a valkyr-server: the typed URL, or the origin that serves this page.
+      probeServer: function () {
+        var base = String(S.conn.base || '').trim().replace(/\/+$/, '');
+        var origin = /^https?:/.test(window.location.protocol) ? window.location.origin : '';
+        if (!base && !origin) { S.probe.state = 'none'; S.probe.url = t('probe.noOrigin'); return; }
+        S.probe.state = 'checking';
+        S.probe.url = base || origin;
+        var ctl = window.AbortController ? new AbortController() : null;
+        var timer = setTimeout(function () { if (ctl) ctl.abort(); }, 3500);
+        window.fetch((base || origin) + '/v1/health', { cache: 'no-store', credentials: 'omit', signal: ctl ? ctl.signal : undefined }).then(function (r) {
+          return r.ok ? r.json() : Promise.reject(new Error('HTTP ' + r.status));
+        }).then(function (h) {
+          if (!h || h.status !== 'ok' || !h.version) throw new Error('not valkyr');
+          S.probe.state = 'found';
+          S.probe.version = h.version;
+        }).catch(function () {
+          S.probe.state = 'none';
+        }).then(function () { clearTimeout(timer); });
+      },
       sso: function () {
-        S.login.method = 'sso';
+        // Single sign on needs GET /v1/auth/providers (API-NEEDS.md).
+        var base = String(S.conn.base || '').trim().replace(/\/+$/, '');
         S.login.busy = true;
-        setTimeout(function () { S.login.busy = false; S.stage = '2fa'; S.login.code = ''; S.login.error = ''; }, 700);
+        S.login.method = 'sso';
+        S.conn.error = '';
+        new VK.Api(base, '').call('GET', '/v1/auth/providers').then(function (r) {
+          var p = r && r.providers && r.providers[0];
+          if (p && p.start_url) window.location.href = base + p.start_url;
+          else throw new VK.ApiError(404, 'not_found', '', '/v1/auth/providers');
+        }).catch(function (e) {
+          S.conn.error = e.missing || e.status === 401 ? t('common.needsEndpoint', { path: 'GET /v1/auth/providers' }) : e.message;
+        }).then(function () { S.login.busy = false; });
       },
       verify2fa: function () {
         if (!/^\d{6}$/.test(S.login.code)) { S.login.error = t('login.codeInvalid'); return; }
+        if (S.login.preview) { S.startDemo(); return; }
+        var base = String(S.conn.base || '').trim().replace(/\/+$/, '');
         S.login.busy = true;
-        setTimeout(function () { S.login.busy = false; S.app_startAfterLogin(); }, 600);
-      },
-      app_startAfterLogin: function () {
-        if (S.login.method === 'key') return;
-        S.startDemo();
-        audit('session.login', 'user:' + S.user.email, 'sso, mfa ok');
+        new VK.Api(base, '').call('POST', '/v1/auth/mfa', { code: S.login.code, remember: S.login.remember }).then(function () {
+          S.connect();
+        }).catch(function (e) {
+          S.login.error = e.missing ? t('common.needsEndpoint', { path: 'POST /v1/auth/mfa' }) : e.message;
+        }).then(function () { S.login.busy = false; });
       },
       connect: function () {
         var base = String(S.conn.base || '').trim();
@@ -470,6 +500,7 @@
         S.stage = 'login';
         S.login.code = '';
         S.dialog = null;
+        S.probeServer();
       },
 
       // Search -----------------------------------------------------------------------
@@ -927,10 +958,14 @@
     V.effect(function () {
       html.setAttribute('lang', S.lang === 'pt' ? 'pt-BR' : S.lang);
       VK.store.set('vk.lang', S.lang);
-      document.title = t('nav.' + S.route) + ' | Valkyr';
+      document.title = (S.stage === 'app' ? t('nav.' + S.route) + ' | ' : '') + 'Valkyr';
     });
 
-    window.addEventListener('hashchange', onHash);
+    window.addEventListener('hashchange', function () {
+      var hh = window.location.hash;
+      if ((hh === '#demo' || hh === '#/demo') && S.stage !== 'app') { history.replaceState(null, '', window.location.pathname + window.location.search + '#/overview'); S.startDemo(); return; }
+      onHash();
+    });
     document.addEventListener('keydown', function (e) {
       if (e.key === 'Escape') {
         if (S.dialog) { S.dialog = null; e.preventDefault(); }
@@ -943,9 +978,14 @@
       }
     });
 
-    if (q.demo) S.startDemo();
-    else if (q.login) { S.stage = q.login === '2fa' ? '2fa' : 'login'; S.login.method = 'sso'; }
+    // #demo (or ?demo) opens the dashboard on generated data with no server.
+    var h = window.location.hash;
+    if (q.demo || h === '#demo' || h === '#/demo') {
+      if (h === '#demo' || h === '#/demo') history.replaceState(null, '', window.location.pathname + window.location.search + '#/overview');
+      S.startDemo();
+    } else if (q.login === '2fa') { S.stage = '2fa'; S.login.preview = true; }
     else if (S.conn.key) S.connect();
+    if (S.stage === 'login') S.probeServer();
     S.ready = true;
   };
 })();

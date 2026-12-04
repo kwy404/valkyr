@@ -301,9 +301,9 @@
     var out = ['<svg class="vk-chart" width="' + w + '" height="' + h + '" viewBox="0 0 ' + w + ' ' + h + '" role="img" aria-label="' + esc(spec.label || '') + '"><g class="grid">'];
     [0, 0.5, 1].forEach(function (k) {
       var y = top + laneA * k;
-      out.push('<line x1="' + padL + '" x2="' + (w - padR) + '" y1="' + f1(y) + '" y2="' + f1(y) + '"/><text x="' + (padL - 6) + '" y="' + f1(y + 3) + '" text-anchor="end">' + Math.round(ymax - (ymax - ymin) * k) + '&#176;</text>');
+      out.push('<line x1="' + padL + '" x2="' + (w - padR) + '" y1="' + f1(y) + '" y2="' + f1(y) + '"/><text x="' + (padL - 6) + '" y="' + f1(y + 3) + '" text-anchor="end">' + Math.round(ymax - (ymax - ymin) * k) + ' deg</text>');
     });
-    out.push('<line class="base" x1="' + padL + '" x2="' + (w - padR) + '" y1="' + (bTop + laneB) + '" y2="' + (bTop + laneB) + '"/><text x="' + (padL - 6) + '" y="' + (bTop + 6) + '" text-anchor="end">' + emax + '&#176;</text>');
+    out.push('<line class="base" x1="' + padL + '" x2="' + (w - padR) + '" y1="' + (bTop + laneB) + '" y2="' + (bTop + laneB) + '"/><text x="' + (padL - 6) + '" y="' + (bTop + 6) + '" text-anchor="end">' + emax + ' deg</text>');
     for (var s = 0; s <= 6; s++) out.push('<text x="' + f1(X((T * s) / 6)) + '" y="' + (h - 6) + '" text-anchor="' + (s === 0 ? 'start' : s === 6 ? 'end' : 'middle') + '">' + ((T * s) / 6000).toFixed(1) + 's</text>');
     out.push('</g>');
     // On target band

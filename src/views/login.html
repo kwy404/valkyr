@@ -1,10 +1,10 @@
 <div class="vk-auth" v-if="A.stage === 'login' || A.stage === '2fa'">
   <section class="vk-auth-art" aria-hidden="false">
-    <div class="scene"><!-- @art login-scene --></div>
-    <a class="vk-brand" href="#" style="padding:0;border:0;height:auto;position:relative" @click.prevent>
+    <div class="vk-brand" style="padding:0;border:0;height:auto;position:relative">
       <!-- @art emblem -->
       <div><b>Valkyr</b><small>{ t('brand.sub') }</small></div>
-    </a>
+    </div>
+    <div class="scene"><!-- @art login-scene --></div>
     <div class="copy">
       <span class="vk-eyebrow">{ t('login.eyebrow') }</span>
       <h1 style="margin-top:12px">{ t('login.title1') } <em>{ t('login.title2') }</em></h1>
@@ -25,19 +25,32 @@
         </div>
       </div>
 
-      <button type="button" class="vk-btn primary lg block" @click="A.sso()" :disabled="A.login.busy">
-        <svg class="i vk-spin" v-if="A.login.busy"><use href="#gf-loader-circle"/></svg>
-        <svg class="i" v-else><use href="#gf-key"/></svg>
-        { t('login.sso') }
+      <div class="vk-notice" role="status" v-if="A.probe.state === 'checking'"><svg class="i vk-spin"><use href="#gf-loader-circle"/></svg><span>{ t('probe.checking', { url: A.probe.url }) }</span></div>
+      <div class="vk-notice" style="border-left-color:var(--vk-green)" role="status" v-if="A.probe.state === 'found'"><svg class="i vk-green"><use href="#gf-circle-check"/></svg><span><b>{ t('probe.found', { version: A.probe.version }) }</b><br>{ A.probe.url }</span></div>
+      <div class="vk-panel flat" style="padding:16px 18px" role="status" v-if="A.probe.state === 'none'">
+        <div class="vk-row" style="align-items:flex-start">
+          <span class="vk-tile sm steel"><svg class="i"><use href="#gf-plug"/></svg></span>
+          <div class="vk-grow">
+            <b>{ t('probe.none') }</b>
+            <div class="vk-mono vk-sub vk-ellipsis">{ A.probe.url }</div>
+            <p class="vk-help" style="margin-top:8px">{ t('probe.start') }</p>
+            <div class="vk-code" style="margin-top:6px;padding:9px 12px" v-pre>valkyr init &amp;&amp; valkyr run</div>
+            <p class="vk-help" style="margin-top:6px">{ t('probe.then') }</p>
+          </div>
+        </div>
+      </div>
+
+      <button type="button" :class="A.probe.state === 'found' ? 'vk-btn lg block' : 'vk-btn primary lg block'" @click="A.startDemo()">
+        <svg class="i"><use href="#gf-sparkles"/></svg>{ t('login.demo') }<svg class="i sm"><use href="#gf-arrow-right"/></svg>
       </button>
-      <p class="vk-help" style="margin-top:-6px">{ t('login.ssoHint') }</p>
+      <p class="vk-help" style="margin-top:-6px;text-align:center">{ t('login.demoHint') }</p>
 
       <div class="vk-or">{ t('login.or') }</div>
 
       <form class="vk-stack" style="gap:12px" @submit.prevent="A.connect()" novalidate>
         <div class="vk-field">
           <label class="vk-label" for="vk-base">{ t('login.server') }</label>
-          <div class="vk-input-icon"><svg class="i sm"><use href="#gf-server"/></svg><input id="vk-base" class="vk-input mono" type="url" inputmode="url" autocomplete="url" spellcheck="false" :placeholder="t('login.serverPh')" v-model="A.conn.base"></div>
+          <div class="vk-input-icon"><svg class="i sm"><use href="#gf-server"/></svg><input id="vk-base" class="vk-input mono" type="url" inputmode="url" autocomplete="url" spellcheck="false" :placeholder="t('login.serverPh')" v-model="A.conn.base" @change="A.probeServer()"></div>
         </div>
         <div class="vk-field">
           <label class="vk-label" for="vk-key">{ t('login.key') }</label>
@@ -45,20 +58,16 @@
           <span id="vk-key-help" class="vk-help">{ t('login.keyHint') }</span>
         </div>
         <div class="vk-notice bad" role="alert" v-if="A.conn.error"><svg class="i"><use href="#gf-circle-alert"/></svg><span>{ A.conn.error }</span></div>
-        <button type="submit" class="vk-btn block" :disabled="A.conn.busy">
+        <button type="submit" :class="A.probe.state === 'found' ? 'vk-btn primary block' : 'vk-btn block'" :disabled="A.conn.busy || A.probe.state === 'none'">
           <svg class="i vk-spin" v-if="A.conn.busy"><use href="#gf-loader-circle"/></svg>
           <svg class="i" v-else><use href="#gf-log-in"/></svg>
           { t('login.connect') }
         </button>
       </form>
 
-      <div class="vk-panel flat" style="padding:14px 16px;margin-top:4px">
-        <div class="vk-row">
-          <span class="vk-tile sm violet"><svg class="i"><use href="#gf-sparkles"/></svg></span>
-          <div class="vk-grow"><b>{ t('login.demoTitle') }</b><p class="vk-help">{ t('login.demoHint') }</p></div>
-          <button type="button" class="vk-btn sm" @click="A.startDemo()">{ t('login.demo') }<svg class="i sm"><use href="#gf-arrow-right"/></svg></button>
-        </div>
-      </div>
+      <button type="button" class="vk-btn ghost block" @click="A.sso()" :disabled="A.probe.state !== 'found' || A.login.busy" :title="A.probe.state === 'found' ? '' : t('login.ssoNeedsServer')">
+        <svg class="i vk-spin" v-if="A.login.busy"><use href="#gf-loader-circle"/></svg><svg class="i" v-else><use href="#gf-key"/></svg>{ t('login.sso') }
+      </button>
       <p class="vk-help" style="text-align:center">{ t('login.foot') }</p>
     </div>
 
@@ -95,7 +104,7 @@
           <button type="button" class="vk-link" style="font-weight:600" @click="A.stage = 'login'">{ t('twofa.back') }</button>
           <button type="button" class="vk-link" style="font-weight:600" @click="A.toast(t('twofa.recoveryHint'))">{ t('twofa.recovery') }</button>
         </div>
-        <p class="vk-help">{ t('twofa.demoHint') }</p>
+        <p class="vk-help" v-if="A.login.preview">{ t('twofa.demoHint') }</p>
       </form>
     </div>
   </section>

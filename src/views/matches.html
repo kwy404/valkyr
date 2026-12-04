@@ -1,1 +1,122 @@
-<section v-if="A.route === 'matches'"><h1>matches</h1></section>
+<section class="vk-view" v-if="A.route === 'matches'" aria-labelledby="mt-h">
+  <div class="vk-head">
+    <div>
+      <span class="vk-eyebrow">{ t('mt.eyebrow') }</span>
+      <h1 id="mt-h">{ t('mt.title') }</h1>
+      <p>{ t('mt.lead') }</p>
+    </div>
+    <div class="vk-head-actions">
+      <span class="vk-chip ok" style="height:30px" v-if="A.mode === 'demo'"><i class="vk-blink"></i>{ t('mt.simulated') }</span>
+      <span class="vk-chip cyan" style="height:30px" v-else><i class="vk-blink"></i>{ t('mt.stream') }</span>
+    </div>
+  </div>
+
+  <div class="vk-panel" v-if="A.mode === 'live' && !A.live.list.length">
+    <div class="vk-empty"><!-- @art unplugged --><h3>{ t('mt.noStream') }</h3><p>{ t('common.needsEndpoint', { path: 'GET /v1/matches/live, GET /v1/stream' }) }</p></div>
+  </div>
+
+  <div class="vk-grid vk-g-3" style="margin-bottom:16px" role="group" :aria-label="t('mt.list')" v-if="A.live.list.length">
+    <button type="button" class="vk-match-card vk-rise" v-for="(m, i) in A.live.list" :key="m.id" :style="'--i:' + i" :aria-pressed="A.live.sel === m.id ? 'true' : 'false'" @click="A.pickMatch(m.id)">
+      <div class="vk-panel" style="padding:14px 16px">
+        <div class="vk-row">
+          <span :class="'vk-tile sm ' + A.gameColor(m.game)"><svg class="i"><use :href="'#gf-' + (m.game === 'ironfall' ? 'target' : m.game === 'skyreach' ? 'zap' : 'shield-crest')"/></svg></span>
+          <div class="vk-grow">
+            <b style="font-family:var(--vk-display);font-size:15px">{ A.mapName(m.map) }</b>
+            <div class="vk-sub">{ A.gameName(m.game) } / { t('mode.' + m.mode) }</div>
+          </div>
+          <span class="vk-num" style="font-size:19px;font-weight:700"><span class="vk-cyan">{ m.score[0] }</span><span class="vk-faint"> : </span><span class="vk-orange">{ m.score[1] }</span></span>
+        </div>
+        <div class="vk-row vk-between vk-sub" style="margin-top:10px;font-size:11.5px">
+          <span class="vk-mono">{ m.id } / { m.region }</span>
+          <span v-if="m.sus" class="vk-chip red"><i></i>{ t('mt.suspects', { n: m.sus }) }</span>
+          <span v-else class="vk-chip ok">{ t('mt.clean') }</span>
+        </div>
+        <div class="vk-meter" style="margin-top:10px" :style="'--v:' + (m.peak * 100) + '%;--f:' + m.peak" :title="t('mt.peak') + ' ' + A.fmt.pct(m.peak, 0)"><i></i></div>
+      </div>
+    </button>
+  </div>
+
+  <div class="vk-grid vk-g-side" v-if="A.live.match">
+    <div class="vk-panel vk-hud" style="padding:12px;align-self:start">
+      <div class="vk-map-wrap">
+        <div style="position:absolute;inset:0" v-map="{ match: A.live.match, sel: A.live.focus, obj: A.live, key: 'focus', label: t('mt.mapLabel', { map: A.mapName(A.live.match.map) }) }"></div>
+        <div class="vk-map-hud">
+          <span class="vk-tag"><svg class="i sm" style="margin-right:6px"><use href="#gf-map"/></svg>{ A.mapName(A.live.match.map) }</span>
+          <span class="vk-tag">{ t('mt.round') } { A.live.match.round }</span>
+          <span class="vk-tag"><b class="vk-cyan">{ A.live.match.score[0] }</b>&nbsp;:&nbsp;<b class="vk-orange">{ A.live.match.score[1] }</b></span>
+          <span class="vk-tag vk-hide-sm">{ A.fmt.compact(A.live.match.events_s) } { t('mt.eventsS') }</span>
+          <span class="vk-tag vk-hide-sm">{ A.live.match.server }</span>
+        </div>
+      </div>
+      <div class="vk-row vk-between" style="padding:12px 6px 2px;flex-wrap:wrap;gap:10px">
+        <div class="vk-legend"><span><i style="background:var(--vk-cyan)"></i>{ t('mt.teamA') }</span><span><i style="background:var(--vk-orange)"></i>{ t('mt.teamB') }</span><span><i style="background:transparent;border:1.5px solid var(--vk-red);border-radius:50%"></i>{ t('mt.suspicious') }</span><span><i style="background:var(--vk-gold)"></i>{ t('mt.shots') }</span></div>
+        <span class="vk-sub">{ t('mt.mapHint') }</span>
+      </div>
+    </div>
+
+    <div class="vk-stack">
+      <div class="vk-panel hl vk-hero" v-if="A.focused()" style="--hero:var(--vk-red)">
+        <div class="vk-hero-bg"></div>
+        <div class="vk-row" style="align-items:flex-start">
+          <span class="vk-ava" :style="'width:48px;height:48px;font-size:16px;--h:' + A.fmt.hue(A.focused().id)">{ A.fmt.initials(A.focused().name) }</span>
+          <div class="vk-grow">
+            <div class="vk-stat-label">{ t('mt.focus') }</div>
+            <b style="font-family:var(--vk-display);font-size:20px">{ A.focused().name }</b>
+            <div class="vk-sub vk-mono">{ A.focused().id } / { A.focused().team === 'a' ? t('mt.teamA') : t('mt.teamB') }</div>
+          </div>
+          <div style="text-align:right">
+            <div class="vk-stat-label">{ t('mt.susp') }</div>
+            <div class="vk-num" :class="A.focused().susp >= 0.7 ? 'vk-red' : A.focused().susp >= 0.4 ? 'vk-gold' : 'vk-green'" style="font-size:30px;font-weight:700">{ A.fmt.pct(A.focused().susp, 0) }</div>
+          </div>
+        </div>
+        <div class="vk-meter seg" style="height:10px;margin:12px 0" :style="'--v:' + (A.focused().susp * 100) + '%;--f:' + A.focused().susp"><i></i></div>
+        <div class="vk-grid" style="grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;font-size:12px">
+          <div><div class="vk-stat-label">{ t('mt.kd') }</div><b class="vk-num">{ A.focused().kills }/{ A.focused().deaths }</b></div>
+          <div><div class="vk-stat-label">{ t('mt.hs') }</div><b class="vk-num">{ A.fmt.pct(A.focused().hs, 0) }</b></div>
+          <div><div class="vk-stat-label">{ t('mt.ping') }</div><b class="vk-num">{ A.focused().ping } ms</b></div>
+          <div><div class="vk-stat-label">{ t('common.trust') }</div><b class="vk-num">{ A.fmt.num(A.focused().trust, 1) }</b></div>
+        </div>
+        <div class="vk-row" style="flex-wrap:wrap;gap:6px;margin-top:12px" v-if="A.focused().flags.length">
+          <span class="vk-tag" v-for="f in A.focused().flags" :key="f"><svg class="i sm vk-red" style="margin-right:5px"><use href="#gf-flag"/></svg>{ f }</span>
+        </div>
+        <div class="vk-row" style="margin-top:14px;flex-wrap:wrap">
+          <button type="button" class="vk-btn sm primary" @click="A.openPlayer(A.focused().id)"><svg class="i sm"><use href="#gf-user-circle"/></svg>{ t('mt.openProfile') }</button>
+          <button type="button" class="vk-btn sm" @click="A.toast(t('mt.spectating', { name: A.focused().name }))"><svg class="i sm"><use href="#gf-eye"/></svg>{ t('mt.spectate') }</button>
+        </div>
+      </div>
+
+      <div class="vk-panel">
+        <div class="vk-ph"><h2><svg class="i"><use href="#gf-users"/></svg>{ t('mt.roster') }</h2><span class="vk-sub">{ t('mt.sortedBy') }</span></div>
+        <div class="vk-stat-label" style="margin-bottom:6px;color:var(--vk-cyan-text)">{ t('mt.teamA') }</div>
+        <div class="vk-roster" role="group" :aria-label="t('mt.teamA')">
+          <button type="button" v-for="p in A.teamPlayers('a')" :key="p.id" :aria-pressed="A.live.focus === p.id ? 'true' : 'false'" @click="A.focusPlayer(p.id)" :style="p.alive ? '' : 'opacity:.5'">
+            <span class="vk-team-dot a"></span><span class="vk-ellipsis"><b>{ p.name }</b></span>
+            <span class="vk-meter" :style="'--v:' + (p.susp * 100) + '%;--f:' + p.susp"><i></i></span>
+            <span class="vk-num" :class="p.susp >= 0.7 ? 'vk-red' : ''" style="text-align:right;font-weight:700">{ Math.round(p.susp * 100) }</span>
+          </button>
+        </div>
+        <div class="vk-stat-label" style="margin:12px 0 6px;color:var(--vk-orange-text)">{ t('mt.teamB') }</div>
+        <div class="vk-roster" role="group" :aria-label="t('mt.teamB')">
+          <button type="button" v-for="p in A.teamPlayers('b')" :key="p.id" :aria-pressed="A.live.focus === p.id ? 'true' : 'false'" @click="A.focusPlayer(p.id)" :style="p.alive ? '' : 'opacity:.5'">
+            <span class="vk-team-dot b"></span><span class="vk-ellipsis"><b>{ p.name }</b></span>
+            <span class="vk-meter" :style="'--v:' + (p.susp * 100) + '%;--f:' + p.susp"><i></i></span>
+            <span class="vk-num" :class="p.susp >= 0.7 ? 'vk-red' : ''" style="text-align:right;font-weight:700">{ Math.round(p.susp * 100) }</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="vk-panel">
+        <div class="vk-ph"><h2><svg class="i"><use href="#gf-list"/></svg>{ t('mt.feed') }</h2></div>
+        <ul class="vk-feed" v-if="A.live.match.log.length">
+          <li v-for="e in A.live.match.log" :key="e.at + '-' + e.id + e.kind" style="padding:7px 0">
+            <svg class="i sm" :class="e.kind === 'flag' ? 'vk-red' : 'vk-faint'"><use :href="e.kind === 'flag' ? '#gf-flag' : '#gf-sword'"/></svg>
+            <p v-if="e.kind === 'flag'"><b>{ e.name }</b> { t('mt.flagged') } <span class="vk-tag">{ e.rule }</span></p>
+            <p v-else><b>{ e.name }</b> { t('mt.eliminated') } <b>{ e.victim }</b></p>
+            <span class="t">{ A.fmt.time(e.at) }</span>
+          </li>
+        </ul>
+        <p class="vk-sub" v-else>{ t('mt.feedEmpty') }</p>
+      </div>
+    </div>
+  </div>
+</section>

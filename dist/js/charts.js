@@ -138,11 +138,11 @@
     out.push('</defs><g class="grid">');
     for (var k = 0; k <= 3; k++) {
       var y = padT + ih - (ih * k) / 3;
-      out.push('<line x1="' + padL + '" x2="' + w + '" y1="' + f1(y) + '" y2="' + f1(y) + '"' + (k === 0 ? ' class="base"' : '') + '/><text x="' + (padL - 6) + '" y="' + f1(y + 3) + '" text-anchor="end">' + esc((spec.yfmt || VK.compact)((max * k) / 3)) + '</text>');
+      out.push('<line x1="' + padL + '" x2="' + w + '" y1="' + f1(y) + '" y2="' + f1(y) + '"' + (k === 0 ? ' class="base"' : '') + '/><text x="' + (padL - 6) + '" y="' + f1(y + 3) + '" text-anchor="end">' + esc((spec.yfmt || VK.compact)(spec.sqrt ? max * Math.pow(k / 3, 2) : (max * k) / 3)) + '</text>');
     }
     out.push('</g>');
     vals.forEach(function (x, i) {
-      var bh = Math.max(1, (x.v / max) * ih);
+      var bh = Math.max(x.v > 0 ? 2 : 1, (spec.sqrt ? Math.sqrt(x.v / max) : x.v / max) * ih);
       var bx = padL + i * bw + gap / 2;
       out.push('<rect class="bar grow" style="--i:' + i + '" x="' + f1(bx) + '" y="' + f1(padT + ih - bh) + '" width="' + f1(bw - gap) + '" height="' + f1(bh) + '" fill="url(#' + id + (x.color || 'gold') + ')" data-tip="' + esc(x.tip || ('<b>' + VK.num(x.v) + '</b> ' + x.label)) + '"/>');
       if (!spec.noLabels && (vals.length <= 12 || i % Math.ceil(vals.length / 10) === 0)) out.push('<text x="' + f1(bx + (bw - gap) / 2) + '" y="' + (h - 6) + '" text-anchor="middle">' + esc(x.label) + '</text>');
@@ -301,9 +301,9 @@
     var out = ['<svg class="vk-chart" width="' + w + '" height="' + h + '" viewBox="0 0 ' + w + ' ' + h + '" role="img" aria-label="' + esc(spec.label || '') + '"><g class="grid">'];
     [0, 0.5, 1].forEach(function (k) {
       var y = top + laneA * k;
-      out.push('<line x1="' + padL + '" x2="' + (w - padR) + '" y1="' + f1(y) + '" y2="' + f1(y) + '"/><text x="' + (padL - 6) + '" y="' + f1(y + 3) + '" text-anchor="end">' + Math.round(ymax - (ymax - ymin) * k) + '&#176;</text>');
+      out.push('<line x1="' + padL + '" x2="' + (w - padR) + '" y1="' + f1(y) + '" y2="' + f1(y) + '"/><text x="' + (padL - 6) + '" y="' + f1(y + 3) + '" text-anchor="end">' + Math.round(ymax - (ymax - ymin) * k) + ' deg</text>');
     });
-    out.push('<line class="base" x1="' + padL + '" x2="' + (w - padR) + '" y1="' + (bTop + laneB) + '" y2="' + (bTop + laneB) + '"/><text x="' + (padL - 6) + '" y="' + (bTop + 6) + '" text-anchor="end">' + emax + '&#176;</text>');
+    out.push('<line class="base" x1="' + padL + '" x2="' + (w - padR) + '" y1="' + (bTop + laneB) + '" y2="' + (bTop + laneB) + '"/><text x="' + (padL - 6) + '" y="' + (bTop + 6) + '" text-anchor="end">' + emax + ' deg</text>');
     for (var s = 0; s <= 6; s++) out.push('<text x="' + f1(X((T * s) / 6)) + '" y="' + (h - 6) + '" text-anchor="' + (s === 0 ? 'start' : s === 6 ? 'end' : 'middle') + '">' + ((T * s) / 6000).toFixed(1) + 's</text>');
     out.push('</g>');
     // On target band
