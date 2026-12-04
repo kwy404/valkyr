@@ -22,7 +22,7 @@
 <meta property="og:image" content="https://kwy404.github.io/valkyr/og.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="valkyr: anti-cheat aberto para todo jogo. Servidor primeiro, camadas de cliente e kernel opcionais.">
+<meta property="og:image:alt" content="valkyr: a marca alada como testemunha sob um eclipse dourado, sobre um piso polido. Toda partida tem uma testemunha. Anti-cheat de código aberto e server first para qualquer jogo.">
 <meta property="og:locale" content="pt_BR">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Rust game servers (Oxide/uMod) | valkyr docs">
@@ -72,7 +72,7 @@
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Sora:wght@300;400;500;600;700&family=Kaisei+Tokumin:wght@500;700&family=JetBrains+Mono:wght@400;500;700&display=swap">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/monsooncss@0.2.0/dist/monsoon.min.css">
-<link rel="stylesheet" href="../../../assets/site.css?v=8b8e1e5c16">
+<link rel="stylesheet" href="../../../assets/site.css?v=ee3ff1559a">
 <script src="https://cdn.jsdelivr.net/npm/voodoojs@1.1.0/dist/voodoo.min.js" defer></script>
 <script src="../../../assets/site.js?v=0b0714a694" defer></script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Início","item":"https://kwy404.github.io/valkyr/pt/"},{"@type":"ListItem","position":2,"name":"Docs","item":"https://kwy404.github.io/valkyr/pt/docs/"},{"@type":"ListItem","position":3,"name":"Rust game servers (Oxide/uMod)","item":"https://kwy404.github.io/valkyr/pt/docs/games/rust-oxide.html"}]}</script>
@@ -130,7 +130,7 @@
 <ul><li>every <code>FrameIntervalSeconds</code>: a <code>frame</code> per active, awake player (<code>transform.<wbr>position</code>, <code>eyes.<wbr>rotation</code>, <code><span class="nw">IsOnGround()</span></code>);</li><li><code>OnPlayerConnected</code>, <code>OnPlayerRespawned</code>: <code>spawn</code> with the team id;</li><li><code>OnPlayerAttack</code>: <code>shot</code> with <code>target</code> (player victims) and <code>bone</code> from the hit area; weapon ids come from the <code>WeaponIds</code> config table;</li><li>batches to <code>POST /v1/<wbr>matches/<wbr><span class="nw">{match_</span><wbr><span class="nw">id}/</span><wbr>events</code> with Oxide's <code>webrequest</code>, polls <code>GET /v1/<wbr>actions</code> and kicks players for the actions in <code>KickOnActions</code>; ends the match on unload.</li></ul>
 <p>The game runs on Unity: meters, Y up, yaw 0 along +Z and 90 along +X like valkyr; the euler pitch is positive looking down and is negated.</p>
 <h2 id="install">Install<a class="anchor" href="#install" aria-hidden="true" tabindex="-1">#</a></h2>
-<p>Copy <code>ValkyrBridge.cs</code> to <code>oxide/<wbr>plugins/</code> (or <code>carbon/<wbr>plugins/</code> if your framework is compatible), let it generate <code>oxide/<wbr>config/<wbr>ValkyrBridge.<wbr>json</code>, set <code>ApiKey</code> to a <span class="nw">valkyr-server</span> key with the <code>ingest</code> role, then <code>oxide.<wbr>reload ValkyrBridge</code>.</p>
+<p>Copy <code>ValkyrBridge.cs</code> to <code>oxide/<wbr>plugins/</code> (or <code>carbon/<wbr>plugins/</code> if your framework is compatible), let it generate <code>oxide/<wbr>config/<wbr>ValkyrBridge.json</code>, set <code>ApiKey</code> to a <span class="nw">valkyr-server</span> key with the <code>ingest</code> role, then <code>oxide.<wbr>reload ValkyrBridge</code>.</p>
 <p>To verify against your Oxide version: <code>eyes.<wbr>rotation</code>, <code>HitInfo.<wbr>boneArea</code> and <code>HitArea</code> values, <code>BaseEntity.<wbr>ShortPrefabName</code> of weapons, and the <code>webrequest.<wbr>Enqueue</code> signature.</p></div>
 <p class="tm-note">Os nomes de jogos e plataformas pertencem aos seus donos e são usados apenas para descrever compatibilidade. O valkyr não tem vínculo com eles.</p>
 </div>

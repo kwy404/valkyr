@@ -22,7 +22,7 @@
 <meta property="og:image" content="https://kwy404.github.io/valkyr/og.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="valkyr: あらゆるゲームのためのオープンなアンチチート。サーバーが主役で、クライアント層とカーネル層は任意。">
+<meta property="og:image:alt" content="valkyr: 金色の日食の下、磨かれた床の上に立つ証人としての翼のマーク。すべての試合に、証人がいる。あらゆるゲームのための、サーバーファーストなオープンソースのアンチチート。">
 <meta property="og:locale" content="ja_JP">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="C++ と Unreal Engine | valkyr docs">
@@ -72,7 +72,7 @@
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Sora:wght@300;400;500;600;700&family=Kaisei+Tokumin:wght@500;700&family=JetBrains+Mono:wght@400;500;700&display=swap">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/monsooncss@0.2.0/dist/monsoon.min.css">
-<link rel="stylesheet" href="../../assets/site.css?v=8b8e1e5c16">
+<link rel="stylesheet" href="../../assets/site.css?v=ee3ff1559a">
 <script src="https://cdn.jsdelivr.net/npm/voodoojs@1.1.0/dist/voodoo.min.js" defer></script>
 <script src="../../assets/site.js?v=0b0714a694" defer></script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"ホーム","item":"https://kwy404.github.io/valkyr/ja/"},{"@type":"ListItem","position":2,"name":"ドキュメント","item":"https://kwy404.github.io/valkyr/ja/docs/"},{"@type":"ListItem","position":3,"name":"C++ と Unreal Engine","item":"https://kwy404.github.io/valkyr/ja/docs/sdk-cpp.html"}]}</script>
@@ -115,7 +115,7 @@
 <header class="doc-head"><p class="eyebrow"><span class="eb-mark" aria-hidden="true"></span>SDK</p><h1 id="doc-title">C++ と Unreal Engine</h1><p class="doc-lead">C ABI を包むヘッダーオンリーの C++17 ラッパー valkyr.hpp と、Unreal Engine の専用サーバーから呼び出す際の注意点。</p></header>
 
 <div class="prose">
-<p><code>bindings/<wbr>cpp/<wbr>valkyr.<wbr>hpp</code> は、<code>valkyr.h</code> を包むヘッダーオンリーの C++17 ラッパーです。</p>
+<p><code>bindings/<wbr>cpp/<wbr>valkyr.hpp</code> は、<code>valkyr.h</code> を包むヘッダーオンリーの C++17 ラッパーです。</p>
 <ul><li><code>valkyr::<wbr>Engine</code>、<code>valkyr::<wbr>ClientSession</code>、<code>valkyr::<wbr>ProtectedI64</code>、<code>valkyr::<wbr>ProtectedF64</code> は、C のハンドルを所有するムーブ専用の RAII オブジェクトです。</li><li>入出力の文字列は <code>std::<wbr>string</code> です。ライブラリの文字列はコピーされ、解放も自動で行われます。</li><li>例外は使いません。失敗すると <code>std::<wbr>nullopt</code>、<code>false</code>、または負の <code>VALKYR_<wbr><span class="nw">ERR_*</span></code> コードを返し、<code>valkyr::<wbr>last_<wbr><span class="nw">error()</span></code> でメッセージを取得できます。そのため、例外を無効にしてビルドする Unreal でも使えます。</li></ul>
 <h2 id="例">例<a class="anchor" href="#例" aria-hidden="true" tabindex="-1">#</a></h2>
 <figure class="codewin">

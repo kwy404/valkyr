@@ -22,7 +22,7 @@
 <meta property="og:image" content="https://kwy404.github.io/valkyr/og.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="valkyr: あらゆるゲームのためのオープンなアンチチート。サーバーが主役で、クライアント層とカーネル層は任意。">
+<meta property="og:image:alt" content="valkyr: 金色の日食の下、磨かれた床の上に立つ証人としての翼のマーク。すべての試合に、証人がいる。あらゆるゲームのための、サーバーファーストなオープンソースのアンチチート。">
 <meta property="og:locale" content="ja_JP">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="FiveM | valkyr docs">
@@ -72,7 +72,7 @@
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Sora:wght@300;400;500;600;700&family=Kaisei+Tokumin:wght@500;700&family=JetBrains+Mono:wght@400;500;700&display=swap">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/monsooncss@0.2.0/dist/monsoon.min.css">
-<link rel="stylesheet" href="../../../assets/site.css?v=8b8e1e5c16">
+<link rel="stylesheet" href="../../../assets/site.css?v=ee3ff1559a">
 <script src="https://cdn.jsdelivr.net/npm/voodoojs@1.1.0/dist/voodoo.min.js" defer></script>
 <script src="../../../assets/site.js?v=0b0714a694" defer></script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"ホーム","item":"https://kwy404.github.io/valkyr/ja/"},{"@type":"ListItem","position":2,"name":"ドキュメント","item":"https://kwy404.github.io/valkyr/ja/docs/"},{"@type":"ListItem","position":3,"name":"FiveM","item":"https://kwy404.github.io/valkyr/ja/docs/games/fivem.html"}]}</script>
@@ -125,13 +125,13 @@
 </dl></div>
 <div class="readme" lang="en"><p>Status: <strong>untested example</strong>. Not run (no FiveM server was available).</p>
 <h2 id="scope">Scope<a class="anchor" href="#scope" aria-hidden="true" tabindex="-1">#</a></h2>
-<p>A server side resource for the operator's own FiveM server (OneSync required). <code>fxmanifest.<wbr>lua</code> declares only a <code>server_<wbr>script</code>, so nothing is sent to or run on players' machines. It reads entity state the server already has and sends it to a <span class="nw">valkyr-server</span> the operator runs. Server operators must follow the platform's rules for server operators.</p>
+<p>A server side resource for the operator's own FiveM server (OneSync required). <code>fxmanifest.lua</code> declares only a <code>server_<wbr>script</code>, so nothing is sent to or run on players' machines. It reads entity state the server already has and sends it to a <span class="nw">valkyr-server</span> the operator runs. Server operators must follow the platform's rules for server operators.</p>
 <h2 id="what-it-does">What it does<a class="anchor" href="#what-it-does" aria-hidden="true" tabindex="-1">#</a></h2>
 <ul><li>10 times per second: a <code>frame</code> per player from the server side ped (position, heading; pitch is unknown on the server and sent as 0);</li><li><code>playerJoining</code>, and <code>exports.<wbr><span class="nw">valkyr:Spawned(source)</span></code> from your own spawn or teleport code: <code>spawn</code>;</li><li><code>weaponDamageEvent</code>: a <code>shot</code> with the victim as <code>target</code> when it is a player;</li><li>batches to <code>POST /v1/<wbr>matches/<wbr><span class="nw">{match_</span><wbr><span class="nw">id}/</span><wbr>events</code> with <code>PerformHttpRequest</code>, polls <code>GET /v1/<wbr>actions</code> and drops players for <code>kick</code>, <code>restrict</code> and <code>ban</code>; ends the match when the resource stops.</li></ul>
 <p>Player ids are the first 15 hex digits of the <code>license</code> identifier (a 60 bit integer in Lua 5.4), so they stay stable across joins.</p>
 <p>Units: GTA V is meters and Z up, heading 0 faces +Y and grows counterclockwise. valkyr (x, y, z) = (X, Z, Y) and valkyr yaw = -heading.</p>
 <h2 id="install">Install<a class="anchor" href="#install" aria-hidden="true" tabindex="-1">#</a></h2>
-<p>Copy the <code>valkyr</code> folder into your server's <code>resources/</code> and add to <code>server.<wbr>cfg</code>:</p>
+<p>Copy the <code>valkyr</code> folder into your server's <code>resources/</code> and add to <code>server.cfg</code>:</p>
 <figure class="codewin">
 <div class="codewin-bar"><span class="lights" aria-hidden="true"><i></i><i></i><i></i></span><span class="codewin-title">Text</span><span class="codewin-lang">Text</span><button type="button" class="copybtn" v-data="copier()" @click="copy($event)" :class="{ 'is-done': done }" aria-label="コードをコピー"><span class="copy-idle"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.259" stroke-linecap="round" stroke-linejoin="round" class="glyphfox glyphfox-copy" aria-hidden="true"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/></svg></span><span class="copy-done"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.259" stroke-linecap="round" stroke-linejoin="round" class="glyphfox glyphfox-check" aria-hidden="true"><path d="M5 13l4 4L19 7"/></svg></span><span class="copy-text" aria-live="polite" v-text="done ? 'コピーしました' : ''"></span></button></div>
 <pre class="code numbered" tabindex="0"><code class="lang-text"><span class="ln">set valkyr_url "http://127.0.0.1:7420"</span><span class="ln">set valkyr_key "replace-with-an-ingest-key"</span><span class="ln">set valkyr_prefix "fivem-server1"</span><span class="ln">ensure valkyr</span></code></pre>

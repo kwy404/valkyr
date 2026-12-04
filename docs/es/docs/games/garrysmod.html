@@ -22,7 +22,7 @@
 <meta property="og:image" content="https://kwy404.github.io/valkyr/og.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="valkyr: anti-cheat abierto para todos los juegos. El servidor primero, capas de cliente y kernel opcionales.">
+<meta property="og:image:alt" content="valkyr: la marca alada como testigo bajo un eclipse dorado, sobre un suelo pulido. Cada partida tiene un testigo. Anti-cheat de código abierto y server first para cualquier juego.">
 <meta property="og:locale" content="es_ES">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Garry's Mod | valkyr docs">
@@ -72,7 +72,7 @@
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Sora:wght@300;400;500;600;700&family=Kaisei+Tokumin:wght@500;700&family=JetBrains+Mono:wght@400;500;700&display=swap">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/monsooncss@0.2.0/dist/monsoon.min.css">
-<link rel="stylesheet" href="../../../assets/site.css?v=8b8e1e5c16">
+<link rel="stylesheet" href="../../../assets/site.css?v=ee3ff1559a">
 <script src="https://cdn.jsdelivr.net/npm/voodoojs@1.1.0/dist/voodoo.min.js" defer></script>
 <script src="../../../assets/site.js?v=0b0714a694" defer></script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Inicio","item":"https://kwy404.github.io/valkyr/es/"},{"@type":"ListItem","position":2,"name":"Documentación","item":"https://kwy404.github.io/valkyr/es/docs/"},{"@type":"ListItem","position":3,"name":"Garry's Mod","item":"https://kwy404.github.io/valkyr/es/docs/games/garrysmod.html"}]}</script>
@@ -131,7 +131,7 @@
 <p>Player ids are the 32 bit Steam account ids (<code><span class="nw">ply:AccountID()</span></code>), which fit exactly in Lua numbers. JSON is written by hand so ids and times stay integers.</p>
 <p>Units: Source units are treated as inches (the Hammer convention): valkyr (x, y, z) = (X, Z, Y) * 0.0254, yaw = 90 - yaw, pitch = -pitch. Gamemodes with custom player scales should adjust the <span class="nw">valkyr-server</span> movement limits.</p>
 <h2 id="install">Install<a class="anchor" href="#install" aria-hidden="true" tabindex="-1">#</a></h2>
-<p>Copy <code>lua/<wbr>autorun/<wbr>server/<wbr>valkyr.<wbr>lua</code> into <code>garrysmod/<wbr>lua/<wbr>autorun/<wbr>server/</code> (or into an addon with the same layout) and set the console variables in <code>server.<wbr>cfg</code>:</p>
+<p>Copy <code>lua/<wbr>autorun/<wbr>server/<wbr>valkyr.lua</code> into <code>garrysmod/<wbr>lua/<wbr>autorun/<wbr>server/</code> (or into an addon with the same layout) and set the console variables in <code>server.cfg</code>:</p>
 <figure class="codewin">
 <div class="codewin-bar"><span class="lights" aria-hidden="true"><i></i><i></i><i></i></span><span class="codewin-title">Text</span><span class="codewin-lang">Text</span><button type="button" class="copybtn" v-data="copier()" @click="copy($event)" :class="{ 'is-done': done }" aria-label="Copiar código"><span class="copy-idle"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.259" stroke-linecap="round" stroke-linejoin="round" class="glyphfox glyphfox-copy" aria-hidden="true"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/></svg></span><span class="copy-done"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.259" stroke-linecap="round" stroke-linejoin="round" class="glyphfox glyphfox-check" aria-hidden="true"><path d="M5 13l4 4L19 7"/></svg></span><span class="copy-text" aria-live="polite" v-text="done ? 'Copiado' : ''"></span></button></div>
 <pre class="code numbered" tabindex="0"><code class="lang-text"><span class="ln">valkyr_url "http://127.0.0.1:7420"</span><span class="ln">valkyr_key "replace-with-an-ingest-key"</span><span class="ln">valkyr_prefix "gmod-server1"</span></code></pre>

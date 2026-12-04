@@ -22,7 +22,7 @@
 <meta property="og:image" content="https://kwy404.github.io/valkyr/og.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="valkyr: open anti-cheat for every game. Server first, client and kernel layers optional.">
+<meta property="og:image:alt" content="valkyr: the winged mark as a witness under a gold eclipse, above a polished floor. Every match has a witness. Open source, server first anti-cheat for any game.">
 <meta property="og:locale" content="en_US">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Webhooks | valkyr docs">
@@ -72,7 +72,7 @@
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Sora:wght@300;400;500;600;700&family=Kaisei+Tokumin:wght@500;700&family=JetBrains+Mono:wght@400;500;700&display=swap">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/monsooncss@0.2.0/dist/monsoon.min.css">
-<link rel="stylesheet" href="../assets/site.css?v=8b8e1e5c16">
+<link rel="stylesheet" href="../assets/site.css?v=ee3ff1559a">
 <script src="https://cdn.jsdelivr.net/npm/voodoojs@1.1.0/dist/voodoo.min.js" defer></script>
 <script src="../assets/site.js?v=0b0714a694" defer></script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://kwy404.github.io/valkyr/"},{"@type":"ListItem","position":2,"name":"Docs","item":"https://kwy404.github.io/valkyr/docs/"},{"@type":"ListItem","position":3,"name":"Webhooks","item":"https://kwy404.github.io/valkyr/docs/webhooks.html"}]}</script>
@@ -122,7 +122,7 @@
 </figure>
 <p>Only <code>http://</code> URLs are delivered natively. For an https receiver, run a small local relay or reverse proxy and point <code>url</code> at it.</p>
 <h2 id="event-types">Event types<a class="anchor" href="#event-types" aria-hidden="true" tabindex="-1">#</a></h2>
-<p><code>verdict</code>, <code>action</code>, <code>review.<wbr>closed</code>, <code>kick</code>, <code>warning</code>, <code>ban.<wbr>created</code>, <code>ban.<wbr>activated</code>, <code>ban.<wbr>updated</code>, <code>ban.<wbr>revoked</code>, <code>ban.<wbr>expired</code>, <code>wave.<wbr>executed</code>, <code>appeal.<wbr>filed</code>, <code>appeal.<wbr>decided</code> and <code>guard.<wbr>signal</code>. Each has a JSON Schema in <code>docs/<wbr>schemas/</code> and an entry in the <a href="api.html">API reference</a>.</p>
+<p><code>verdict</code>, <code>action</code>, <code>review.<wbr>closed</code>, <code>kick</code>, <code>warning</code>, <code>ban.<wbr>created</code>, <code>ban.<wbr>activated</code>, <code>ban.<wbr>updated</code>, <code>ban.<wbr>revoked</code>, <code>ban.<wbr>expired</code>, <code>wave.<wbr>executed</code>, <code>appeal.filed</code>, <code>appeal.<wbr>decided</code> and <code>guard.<wbr>signal</code>. Each has a JSON Schema in <code>docs/<wbr>schemas/</code> and an entry in the <a href="api.html">API reference</a>.</p>
 <p>A <code>verdict</code> event looks like this:</p>
 <figure class="codewin">
 <div class="codewin-bar"><span class="lights" aria-hidden="true"><i></i><i></i><i></i></span><span class="codewin-title">verdict.json</span><span class="codewin-lang">JSON</span><button type="button" class="copybtn" v-data="copier()" @click="copy($event)" :class="{ 'is-done': done }" aria-label="Copy code"><span class="copy-idle"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.259" stroke-linecap="round" stroke-linejoin="round" class="glyphfox glyphfox-copy" aria-hidden="true"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/></svg></span><span class="copy-done"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.259" stroke-linecap="round" stroke-linejoin="round" class="glyphfox glyphfox-check" aria-hidden="true"><path d="M5 13l4 4L19 7"/></svg></span><span class="copy-text" aria-live="polite" v-text="done ? 'Copied' : ''"></span></button></div>

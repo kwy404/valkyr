@@ -4,7 +4,7 @@
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="assets/banner-dark.svg">
     <source media="(prefers-color-scheme: light)" srcset="assets/banner-light.svg">
-    <img src="assets/banner-light.svg" alt="valkyr: あらゆるゲームのためのオープンなアンチチート。サーバーが主役。クライアント層とカーネル層は任意です。" width="100%">
+    <img src="assets/banner-light.svg" alt="valkyr: すべての試合に、証人がいる。あらゆるゲームのための、サーバーファーストなオープンソースのアンチチート。" width="100%">
   </picture>
 </p>
 

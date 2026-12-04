@@ -1,8 +1,7 @@
 // Original vector art for the valkyr site: the winged V mark, banners,
 // the social card and the spot illustrations. Everything is hand written
-// SVG built from plain path data (absolute M, L, C, Q and Z only, so the PNG
-// rasterizer in png.mjs can draw the same shapes). Colors that must follow
-// the page theme use CSS custom properties with a fallback.
+// SVG built from plain path data. Colors that must follow the page theme
+// use CSS custom properties with a fallback.
 
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 // Rough rendered width of a label, so translated text can be squeezed to fit a mock.
@@ -69,49 +68,182 @@ export function faviconSvg() {
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="${BRAND.tile}"/><path fill="${BRAND.gold}" transform="translate(7.4 9.4) scale(.77)" d="${MARK.wings}"/></svg>\n`;
 }
 
-// --------------------------------------------------------------- banners
+// --------------------------------------------------- the hall of judgement
 
-const FONT = "'Chakra Petch','Bahnschrift','DIN Alternate','Segoe UI',system-ui,sans-serif";
+// Still frames of the landing hero (assets/hall.js, BRAND.md "Art
+// direction"): the mark as a witness whose wings are fans of blades, a gold
+// eclipse at night or a pale noon disc by day, and a polished floor that
+// mirrors it. Used by the README banners and the social card.
+
+const SERIF = "'Instrument Serif','Iowan Old Style','Palatino Linotype',Palatino,Georgia,'Times New Roman',serif";
+const SANS = "Sora,'Segoe UI',system-ui,-apple-system,'Helvetica Neue',Arial,sans-serif";
+const MONO = "'JetBrains Mono','Cascadia Mono',Consolas,'SFMono-Regular',Menlo,monospace";
+
+const HALL = {
+  dark: { sky0: '#020306', sky1: '#070a10', sky2: '#1d1508', floor0: '#0f0d09', floor1: '#05070b', sun: '#f5b83d', sunA: 0.5, disc: '#020306', ring: 'rgba(245,184,61,.7)', wing: BRAND.gold, blade: BRAND.cyan, iris: BRAND.cyan, line: 'rgba(245,184,61,.13)', fig: '#c9d2dd', shadow: '#000', shadowA: 0.55, mirror: 0.1, ink: BRAND.frost, accent: BRAND.gold, sub: '#a9b3c4', mono: '#c79a45' },
+  light: { sky0: '#ddd5c4', sky1: '#e9e3d6', sky2: '#f5f0e5', floor0: '#ece6d9', floor1: '#f2f0ea', sun: '#d18a0c', sunA: 0.3, disc: '#f8f4ea', ring: 'rgba(14,20,29,.5)', wing: BRAND.ink, blade: BRAND.amber, iris: BRAND.amber, line: 'rgba(14,20,29,.1)', fig: BRAND.ink, shadow: '#6b5434', shadowA: 0.32, mirror: 0.07, ink: BRAND.ink, accent: '#8f5c08', sub: '#4a5262', mono: '#7a5418' },
+};
+const WING_L = [[2, 4], [26, 15], [26, 35], [32, 47], [32, 60]];
+const BLADE = [[29, 4], [35, 4], [35, 34.5], [32, 40.5], [29, 34.5]];
+const n1 = (v) => +v.toFixed(1);
+function rng(seed) {
+  let s = seed >>> 0;
+  return () => {
+    s = (s + 0x6d2b79f5) >>> 0;
+    let t = s;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+/**
+ * The hall as SVG children for a W x H canvas. The witness stands with its
+ * point on the horizon at x `cx`; `u` is the size of one unit of the 64 grid.
+ * `figs` are players on the floor as [x, z] (x from -3 to 3, z depth).
+ */
+function hall(theme, { W, H, cx, horizon, u, id, figs = [], stars = 120, seed = 7 }) {
+  const P = HALL[theme];
+  const dark = theme === 'dark';
+  const ox = cx - 32 * u;
+  const oy = horizon + 4 - 60 * u;
+  const ex = cx;
+  const ey = oy + 22 * u;
+  const R = 31 * u;
+  const pt = (x, y, mirror) => `${n1(ox + (mirror ? 64 - x : x) * u)} ${n1(oy + y * u)}`;
+  const poly = (pts, mirror) => 'M' + pts.map(([x, y]) => pt(x, y, mirror)).join('L') + 'Z';
+  const rand = rng(seed);
+  const fh = H - horizon;
+  let s = `<defs>
+<linearGradient id="${id}-sky" x1="0" y1="0" x2="0" y2="${horizon}" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="${P.sky0}"/><stop offset=".7" stop-color="${P.sky1}"/><stop offset="1" stop-color="${P.sky2}"/></linearGradient>
+<linearGradient id="${id}-floor" x1="0" y1="${horizon}" x2="0" y2="${H}" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="${P.floor0}"/><stop offset="1" stop-color="${P.floor1}"/></linearGradient>
+<radialGradient id="${id}-sun" cx="${ex}" cy="${n1(ey)}" r="${n1(R * 2.4)}" gradientUnits="userSpaceOnUse"><stop offset=".08" stop-color="${P.sun}" stop-opacity="${P.sunA}"/><stop offset=".42" stop-color="${P.sun}" stop-opacity="${P.sunA * 0.55}"/><stop offset="1" stop-color="${P.sun}" stop-opacity="0"/></radialGradient>
+<clipPath id="${id}-skyc"><rect width="${W}" height="${horizon}"/></clipPath>
+<clipPath id="${id}-floorc"><rect y="${horizon}" width="${W}" height="${fh}"/></clipPath>
+<clipPath id="${id}-wl"><path d="${poly(WING_L)}"/></clipPath>
+<clipPath id="${id}-wr"><path d="${poly(WING_L, true)}"/></clipPath>
+<clipPath id="${id}-eye"><rect x="${n1(ox + 26 * u)}" y="${n1(oy + 2 * u)}" width="${n1(12 * u)}" height="${n1(46 * u)}"/></clipPath>
+</defs>
+<rect width="${W}" height="${horizon + 1}" fill="url(#${id}-sky)"/>
+<rect y="${horizon}" width="${W}" height="${fh}" fill="url(#${id}-floor)"/>\n`;
+  // Night: a fixed field of faint stars.
+  if (dark) {
+    let st = '';
+    for (let k = 0; k < stars; k++) {
+      const x = rand() * W;
+      const y = Math.pow(rand(), 1.4) * horizon * 0.92;
+      const a = 0.15 + rand() * 0.5;
+      st += `<rect x="${n1(x)}" y="${n1(y)}" width="1.3" height="1.3" opacity="${a.toFixed(2)}"/>`;
+    }
+    s += `<g fill="${P.ink}">${st}</g>\n`;
+  }
+  // The sun behind the witness, the rings and the echoes of the V.
+  let echo = '';
+  for (let k = 0; k < 5; k++) {
+    const sc = 1.25 + k * 0.62;
+    const a = 0.32 * (1 - (sc - 1.25) / 3.7);
+    echo += `<path d="M${n1(ex - 30 * u * sc)} ${n1(ey - 18 * u * sc)}L${ex} ${n1(ey + 38 * u * sc)}L${n1(ex + 30 * u * sc)} ${n1(ey - 18 * u * sc)}" opacity="${a.toFixed(2)}"/>`;
+  }
+  s += `<g clip-path="url(#${id}-skyc)"><circle cx="${ex}" cy="${n1(ey)}" r="${n1(R * 2.4)}" fill="url(#${id}-sun)"/>
+<circle cx="${ex}" cy="${n1(ey)}" r="${n1(R)}" fill="${P.disc}" stroke="${P.ring}" stroke-width="1.4"/>
+<circle cx="${ex}" cy="${n1(ey)}" r="${n1(R * 1.08)}" fill="none" stroke="${P.ring}" stroke-width="1.2" opacity=".4"/>
+<g fill="none" stroke="${P.ring}" stroke-width="1">${echo}</g></g>\n`;
+  // Floor: lines to the vanishing point, depth bands, the witness mirrored.
+  let fl = '';
+  for (let r = -24; r <= 24; r++) fl += `<path d="M${cx} ${horizon}L${n1(cx + r * W * 0.11)} ${H + 40}"/>`;
+  for (let z = 1; z < 40; z *= 1.32) {
+    const y = horizon + (fh * 0.92) / z;
+    fl += `<path d="M0 ${n1(y)}H${W}" opacity="${Math.min(1, Math.max(0.08, 1.4 / z)).toFixed(2)}"/>`;
+  }
+  s += `<g clip-path="url(#${id}-floorc)"><g fill="none" stroke="${P.line}" stroke-width="1">${fl}</g>
+<g transform="translate(0 ${horizon}) scale(1 -0.32) translate(0 ${-horizon})" fill="${P.wing}" opacity="${P.mirror}"><path d="${poly(WING_L)}"/><path d="${poly(WING_L, true)}"/></g>\n`;
+  // Players with long shadows, far to near.
+  for (const [x, z] of figs.slice().sort((a, b) => b[1] - a[1])) {
+    const sc = 1 / z;
+    const px = cx + x * W * 0.42 * sc;
+    const py = horizon + fh * 0.92 * sc;
+    const h = fh * 0.5 * sc;
+    const dx = px - cx;
+    const dy = py - (horizon - 30);
+    const dl = Math.hypot(dx, dy) || 1;
+    const sl = h * 2.6;
+    s += `<path d="M${n1(px - h * 0.12)} ${n1(py)}L${n1(px + h * 0.12)} ${n1(py)}L${n1(px + (dx / dl) * sl + h * 0.05)} ${n1(py + (dy / dl) * sl)}L${n1(px + (dx / dl) * sl - h * 0.05)} ${n1(py + (dy / dl) * sl)}Z" fill="${P.shadow}" opacity="${P.shadowA}"/>`;
+    s += `<path d="M${n1(px - h * 0.13)} ${n1(py)}Q${n1(px - h * 0.15)} ${n1(py - h * 0.62)} ${n1(px)} ${n1(py - h * 0.78)}Q${n1(px + h * 0.15)} ${n1(py - h * 0.62)} ${n1(px + h * 0.13)} ${n1(py)}Z" fill="${P.fig}"/><circle cx="${n1(px)}" cy="${n1(py - h * 0.9)}" r="${n1(h * 0.1)}" fill="${P.fig}"/>`;
+  }
+  s += `</g>\n`;
+  // The witness: each wing a fan of blades from the point of the V.
+  const fan = (mirror) => {
+    const e = (k) => (k < 0.72 ? [2 + 24 * (k / 0.72), 4 + 11 * (k / 0.72)] : [26, 15 + 20 * ((k - 0.72) / 0.28)]);
+    let out = '';
+    for (let i = 0; i < 19; i++) {
+      const a = e(i / 19);
+      const b = e((i + 0.78) / 19);
+      const op = 0.62 + 0.38 * Math.abs(Math.sin(i * 1.7 + 0.4));
+      out += `<path d="M${pt(32 - (mirror ? -0.2 : 0.2), 58.5, mirror)}L${pt(a[0], a[1], mirror)}L${pt(b[0], b[1], mirror)}Z" opacity="${op.toFixed(2)}"/>`;
+    }
+    return `<g clip-path="url(#${id}-${mirror ? 'wr' : 'wl'})" fill="${P.wing}">${out}</g>`;
+  };
+  let iris = '';
+  for (let q = 0; q < 12; q++) iris += `<circle cx="${ex}" cy="${n1(ey)}" r="${n1((2 + q * 0.62) * u)}" stroke-width="${q === 11 ? 1.8 : 0.9}" opacity="${(0.22 + q * 0.06).toFixed(2)}"/>`;
+  s += `${fan(false)}${fan(true)}
+<g clip-path="url(#${id}-eye)" fill="none" stroke="${P.iris}">${iris}</g>
+<path d="${poly(BLADE)}" fill="${P.blade}"/>\n`;
+  return s;
+}
 
 /** The wordmark at cap height `h`, top left at (x, y). */
 const wordmark = (x, y, h, fill) => `<path transform="translate(${x} ${y}) scale(${(h / 40).toFixed(4)})" d="${WORDMARK}" fill="${fill}"/>`;
 
-/** assets/banner-light.svg and banner-dark.svg (1280 x 400). */
-export function bannerSvg(theme, tagline) {
-  const dark = theme === 'dark';
-  const bg = dark ? BRAND.night : BRAND.bone;
-  const ink = dark ? BRAND.frost : BRAND.ink;
-  const sub = dark ? '#9aa6ba' : '#4a5568';
-  const accent = dark ? BRAND.gold : BRAND.amber;
-  const line = dark ? 'rgba(150,172,214,.07)' : 'rgba(30,42,64,.07)';
-  let grid = '';
-  for (let x = 0; x <= 1280; x += 40) grid += `<path d="M${x} 0 V400" stroke="${line}"/>`;
-  for (let y = 0; y <= 400; y += 40) grid += `<path d="M0 ${y} H1280" stroke="${line}"/>`;
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 400" width="1280" height="400" role="img" aria-label="valkyr: ${esc(tagline)}">
-<rect width="1280" height="400" fill="${bg}"/><g>${grid}</g>
-<path d="M96 72 H128 M96 72 V104 M384 328 H352 M384 328 V296" stroke="${accent}" stroke-width="3" fill="none"/>
-<g transform="translate(112 88) scale(3.5)">${emblem(theme)}</g>
-<g>${wordmark(464, 132, 80, ink)}</g>
-<text x="466" y="270" font-family="${FONT}" font-size="30" font-weight="500" fill="${sub}">${esc(tagline)}</text>
-<rect x="466" y="300" width="96" height="6" fill="${accent}"/>
+/** Mark plus wordmark, mark `m` px tall, top left at (x, y). */
+const lockup = (theme, x, y, m, ink) => `<g transform="translate(${x} ${y}) scale(${(m / 64).toFixed(4)})">${emblem(theme)}</g>${wordmark(n1(x + m * 1.22), n1(y + m * 0.3), n1(m * 0.41), ink)}`;
+
+/** Title with *word* set in italic in the accent color. */
+const title = (s, accent) => esc(s).replace(/\*([^*]+)\*/g, `<tspan font-style="italic" fill="${accent}">$1</tspan>`);
+
+/** Splits a title in two lines before its last two words. */
+function twoLines(s) {
+  const w = String(s).split(' ');
+  return w.length < 4 ? [s] : [w.slice(0, -2).join(' '), w.slice(-2).join(' ')];
+}
+
+/**
+ * assets/banner-light.svg and banner-dark.svg (1280 x 400). `T` holds the
+ * title (hall.title), the line below it and the accessible label.
+ */
+export function bannerSvg(theme, T) {
+  const P = HALL[theme];
+  const [l1, l2] = twoLines(T.title);
+  const figs = [[-0.9, 2.1], [-0.5, 3.6], [0.55, 2.5], [0.95, 4.2], [-1.5, 4.8], [1.4, 3.1]];
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 400" width="1280" height="400" role="img" aria-label="${esc(T.label)}">
+<title>${esc(T.label)}</title>
+${hall(theme, { W: 1280, H: 400, cx: 330, horizon: 306, u: 3.3, id: 'b' + theme[0], figs, stars: 150 })}<g>
+${lockup(theme, 618, 52, 34, P.ink)}
+<text x="616" y="168" font-family="${SERIF}" font-size="66" fill="${P.ink}" letter-spacing="-0.5">${title(l1, P.accent)}</text>
+<text x="616" y="236" font-family="${SERIF}" font-size="66" fill="${P.ink}" letter-spacing="-0.5">${title(l2, P.accent)}</text>
+<text x="618" y="282" font-family="${SANS}" font-size="21" fill="${P.sub}">${esc(T.sub)}</text>
+<text x="618" y="364" font-family="${MONO}" font-size="13" letter-spacing="2.6" fill="${P.mono}">${esc(T.kicker.toUpperCase())}</text>
+</g>
 </svg>\n`;
 }
 
-/** docs/og.svg (1200 x 630). The PNG twin is drawn by png.mjs. */
-export function ogSvg(tagA, tagB) {
-  let grid = '';
-  for (let x = 0; x <= 1200; x += 50) grid += `<path d="M${x} 0 V630" stroke="rgba(150,172,214,.06)"/>`;
-  for (let y = 0; y <= 630; y += 50) grid += `<path d="M0 ${y} H1200" stroke="rgba(150,172,214,.06)"/>`;
+/**
+ * docs/og.svg (1200 x 630), the social card. scripts/render-og.mjs turns
+ * it into docs/og.png with the site fonts.
+ */
+export function ogSvg(T) {
+  const P = HALL.dark;
+  const [l1, l2] = twoLines(T.title);
+  const figs = [[-2.6, 2.4], [-1.4, 4.6], [1.9, 3.1], [2.8, 1.8], [0.4, 6.2], [-0.4, 2.9]];
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630" width="1200" height="630">
-<rect width="1200" height="630" fill="${BRAND.night}"/><g>${grid}</g>
-<g transform="translate(${OG.mx} ${OG.my}) scale(${OG.ms})">${emblem('dark')}</g>
-<g>${wordmark(OG.wx, OG.wy, OG.wh, BRAND.frost)}</g>
-${[tagA, ...wrapWords(tagB)].map((s, k) => `<text x="${OG.wx}" y="${OG.ty + k * OG.lh}" font-family="${FONT}" font-size="28" font-weight="600" fill="${k ? BRAND.gold : BRAND.frost}">${esc(s)}</text>`).join('')}
-<rect x="${OG.wx}" y="${OG.ty + 2 * OG.lh + 40}" width="64" height="4" fill="${BRAND.gold}"/>
+${hall('dark', { W: 1200, H: 630, cx: 870, horizon: 482, u: 5.1, id: 'og', figs, stars: 170 })}<g>
+${lockup('dark', 80, 70, 46, P.ink)}
+<text x="76" y="252" font-family="${SERIF}" font-size="92" fill="${P.ink}" letter-spacing="-1">${title(l1, P.accent)}</text>
+<text x="76" y="344" font-family="${SERIF}" font-size="92" fill="${P.ink}" letter-spacing="-1">${title(l2, P.accent)}</text>
+${wrapWords(T.sub, 36).map((line, k) => `<text x="80" y="${404 + k * 38}" font-family="${SANS}" font-size="27" fill="${P.sub}">${esc(line)}</text>`).join('\n')}
+<text x="80" y="578" font-family="${MONO}" font-size="17" letter-spacing="3" fill="${P.mono}">${esc(T.url)}</text>
+</g>
 </svg>\n`;
 }
-/** Shared layout of the social card, so og.svg and og.png match. */
-export const OG = { mx: 96, my: 155, ms: 5, wx: 476, wy: 186, wh: 64, ty: 316, lh: 42 };
 /** Splits a tagline into lines of at most n characters. */
 export function wrapWords(s, n = 32) {
   const out = [];

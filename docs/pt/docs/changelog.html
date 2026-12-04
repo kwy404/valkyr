@@ -22,7 +22,7 @@
 <meta property="og:image" content="https://kwy404.github.io/valkyr/og.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="valkyr: anti-cheat aberto para todo jogo. Servidor primeiro, camadas de cliente e kernel opcionais.">
+<meta property="og:image:alt" content="valkyr: a marca alada como testemunha sob um eclipse dourado, sobre um piso polido. Toda partida tem uma testemunha. Anti-cheat de código aberto e server first para qualquer jogo.">
 <meta property="og:locale" content="pt_BR">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Changelog | valkyr docs">
@@ -72,7 +72,7 @@
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Sora:wght@300;400;500;600;700&family=Kaisei+Tokumin:wght@500;700&family=JetBrains+Mono:wght@400;500;700&display=swap">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/monsooncss@0.2.0/dist/monsoon.min.css">
-<link rel="stylesheet" href="../../assets/site.css?v=8b8e1e5c16">
+<link rel="stylesheet" href="../../assets/site.css?v=ee3ff1559a">
 <script src="https://cdn.jsdelivr.net/npm/voodoojs@1.1.0/dist/voodoo.min.js" defer></script>
 <script src="../../assets/site.js?v=0b0714a694" defer></script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Início","item":"https://kwy404.github.io/valkyr/pt/"},{"@type":"ListItem","position":2,"name":"Docs","item":"https://kwy404.github.io/valkyr/pt/docs/"},{"@type":"ListItem","position":3,"name":"Changelog","item":"https://kwy404.github.io/valkyr/pt/docs/changelog.html"}]}</script>
@@ -118,7 +118,7 @@
 <p>O valkyr ainda não marcou um release. Tudo abaixo está na <code>main</code> e fará parte da 0.1.0.</p>
 <h2 id="no-lanado">Não lançado<a class="anchor" href="#no-lanado" aria-hidden="true" tabindex="-1">#</a></h2>
 <h3 id="engine">Engine<a class="anchor" href="#engine" aria-hidden="true" tabindex="-1">#</a></h3>
-<ul><li>Detectores de movimento, visão, combate, mira, vantagem de informação, timing de rede, economia e checagens do estado verdadeiro do servidor.</li><li>Registro bayesiano de confiança com decaimento de evidências, saturação, regras correlacionadas agrupadas e explicações por veredito.</li><li>Modelo logístico de mira e o modelo de mira de sequência <code>aim.<wbr>seq</code>, uma pequena rede convolucional 1D com calibração e explicações por oclusão.</li><li>Auxiliares de culling, culling de som, embaralhamento de posição, iscas e posicionamento de honeypots.</li><li>Checagens de conta opt in: detecção de smurf, vínculos entre contas e evasão de banimento por impressões digitais de gameplay.</li><li>Gravação e replay determinísticos.</li></ul>
+<ul><li>Detectores de movimento, visão, combate, mira, vantagem de informação, timing de rede, economia e checagens do estado verdadeiro do servidor.</li><li>Registro bayesiano de confiança com decaimento de evidências, saturação, regras correlacionadas agrupadas e explicações por veredito.</li><li>Modelo logístico de mira e o modelo de mira de sequência <code>aim.seq</code>, uma pequena rede convolucional 1D com calibração e explicações por oclusão.</li><li>Auxiliares de culling, culling de som, embaralhamento de posição, iscas e posicionamento de honeypots.</li><li>Checagens de conta opt in: detecção de smurf, vínculos entre contas e evasão de banimento por impressões digitais de gameplay.</li><li>Gravação e replay determinísticos.</li></ul>
 <h3 id="servidor">Servidor<a class="anchor" href="#servidor" aria-hidden="true" tabindex="-1">#</a></h3>
 <ul><li><span class="nw">valkyr-server</span> com a API HTTP v1, API keys com papéis, rate limits e chaves de idempotência.</li><li>Webhooks assinados para vereditos, ações, revisões, moderação e sinais do guard.</li><li>Júri de revisão da comunidade com precisão dos jurados e detecção de conluio.</li><li>Avisos, kicks, banimentos com escopo, shadow bans, ondas de banimento e recursos.</li><li>Sinais assinados do <span class="nw">valkyr-guard</span>, um stream de eventos ao vivo, armazenamento em SQLite e PostgreSQL.</li></ul>
 <h3 id="bindings-integraes-e-ferramentas">Bindings, integrações e ferramentas<a class="anchor" href="#bindings-integraes-e-ferramentas" aria-hidden="true" tabindex="-1">#</a></h3>

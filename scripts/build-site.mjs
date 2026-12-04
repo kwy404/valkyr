@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // Builds the valkyr website into docs/ (GitHub Pages serves /docs on main):
 // the landing page and the documentation in four languages, search indexes,
-// favicon, social card (og.svg and og.png), banners, sitemap.xml,
+// favicon, social card (og.svg, and og.png from site/art, drawn by
+// scripts/render-og.mjs), banners, sitemap.xml,
 // robots.txt, 404.html and .nojekyll.
 //
 //   node scripts/build-site.mjs           write everything
@@ -23,7 +24,7 @@ import { fileURLToPath } from 'node:url';
 import { highlight, langOf, LANG_LABEL } from '../site/lib/highlight.mjs';
 import { escHtml } from '../site/lib/md.mjs';
 import * as art from '../site/lib/art.mjs';
-import { ogPng } from '../site/lib/png.mjs';
+import { ogStamp, readStamp } from '../site/lib/png.mjs';
 import { buildLanding } from '../site/lib/landing.mjs';
 import { buildDocs } from '../site/lib/docs.mjs';
 import { renderPage } from '../site/lib/page.mjs';
@@ -301,8 +302,20 @@ function main() {
     main: `<section class="wrap nf"><div><p class="nf-code">404</p><h1>${escHtml(en('notFound.title'))}</h1><p class="lead">${escHtml(en('notFound.body'))}</p><div class="hero-ctas"><a class="btn-vk btn-primary-vk" href="${new URL(SITE).pathname}">${escHtml(en('notFound.home'))}</a><a class="btn-vk btn-ghost-vk" href="${new URL(SITE).pathname}docs/">${escHtml(en('notFound.docs'))}</a></div></div><div class="nf-art" aria-hidden="true">${art.lostArt()}</div></section>`,
   });
   put('favicon.svg', art.faviconSvg());
-  put('og.svg', art.ogSvg(en('hero.titleA') + ' ' + en('hero.titleB'), en('hero.sub')));
-  put('og.png', ogPng(en('hero.titleA') + ' ' + en('hero.titleB'), en('hero.sub')));
+  // Social card: the hall at night with the landing title. The PNG is drawn
+  // from this SVG by scripts/render-og.mjs; its stamp must match.
+  const ogSource = art.ogSvg({ title: en('hall.title'), sub: en('hall.titleSub'), url: SITE.replace(/^https?:\/\//, '').replace(/\/$/, '') });
+  put('og.svg', ogSource);
+  const ogPng = existsSync(ROOT + 'site/art/og.png') ? readFileSync(ROOT + 'site/art/og.png') : null;
+  if (!ogPng || readStamp(ogPng) !== ogStamp(ogSource)) {
+    const msg = 'site/art/og.png does not match docs/og.svg: run node scripts/build-site.mjs, node scripts/render-og.mjs, then build again';
+    if (CHECK) {
+      console.error(msg);
+      process.exit(1);
+    }
+    console.warn('warning: ' + msg);
+  }
+  if (ogPng) put('og.png', ogPng);
   put('.nojekyll', '');
   put('robots.txt', `User-agent: *\nAllow: /\n\nSitemap: ${SITE}sitemap.xml\n`);
   const sm = shared.pages
@@ -314,10 +327,11 @@ function main() {
   put('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n${sm}\n</urlset>\n`);
 
   // Repository branding (assets/ at the repo root).
+  const banner = { title: en('hall.title'), sub: en('hall.titleSub'), kicker: en('hero.eyebrow'), label: 'valkyr: ' + en('hall.title').replace(/\*/g, '') + ' ' + en('hall.titleSub') };
   const extra = new Map([
     ['assets/logo.svg', art.logoSvg(128, 'valkyr')],
-    ['assets/banner-dark.svg', art.bannerSvg('dark', en('hero.titleA') + ' ' + en('hero.titleB') + ' ' + en('hero.sub'))],
-    ['assets/banner-light.svg', art.bannerSvg('light', en('hero.titleA') + ' ' + en('hero.titleB') + ' ' + en('hero.sub'))],
+    ['assets/banner-dark.svg', art.bannerSvg('dark', banner)],
+    ['assets/banner-light.svg', art.bannerSvg('light', banner)],
   ]);
 
   // Every locale has every key, and no template holds literal text.

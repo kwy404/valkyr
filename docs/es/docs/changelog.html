@@ -22,7 +22,7 @@
 <meta property="og:image" content="https://kwy404.github.io/valkyr/og.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="valkyr: anti-cheat abierto para todos los juegos. El servidor primero, capas de cliente y kernel opcionales.">
+<meta property="og:image:alt" content="valkyr: la marca alada como testigo bajo un eclipse dorado, sobre un suelo pulido. Cada partida tiene un testigo. Anti-cheat de código abierto y server first para cualquier juego.">
 <meta property="og:locale" content="es_ES">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Registro de cambios | valkyr docs">
@@ -72,7 +72,7 @@
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Sora:wght@300;400;500;600;700&family=Kaisei+Tokumin:wght@500;700&family=JetBrains+Mono:wght@400;500;700&display=swap">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/monsooncss@0.2.0/dist/monsoon.min.css">
-<link rel="stylesheet" href="../../assets/site.css?v=8b8e1e5c16">
+<link rel="stylesheet" href="../../assets/site.css?v=ee3ff1559a">
 <script src="https://cdn.jsdelivr.net/npm/voodoojs@1.1.0/dist/voodoo.min.js" defer></script>
 <script src="../../assets/site.js?v=0b0714a694" defer></script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Inicio","item":"https://kwy404.github.io/valkyr/es/"},{"@type":"ListItem","position":2,"name":"Documentación","item":"https://kwy404.github.io/valkyr/es/docs/"},{"@type":"ListItem","position":3,"name":"Registro de cambios","item":"https://kwy404.github.io/valkyr/es/docs/changelog.html"}]}</script>
@@ -118,7 +118,7 @@
 <p>valkyr todavía no tiene una versión etiquetada. Todo lo de abajo está en <code>main</code> y formará parte de la 0.1.0.</p>
 <h2 id="sin-publicar">Sin publicar<a class="anchor" href="#sin-publicar" aria-hidden="true" tabindex="-1">#</a></h2>
 <h3 id="motor">Motor<a class="anchor" href="#motor" aria-hidden="true" tabindex="-1">#</a></h3>
-<ul><li>Detectores de movimiento, vista, combate, puntería, ventaja de información, tiempos de red, economía y comprobaciones del estado real del servidor.</li><li>Registro de confianza bayesiano con decaimiento de la evidencia, saturación, agrupación de reglas correlacionadas y explicaciones por veredicto.</li><li>Modelo logístico de puntería y el modelo de secuencias <code>aim.<wbr>seq</code>, una pequeña red convolucional 1D con calibración y explicaciones por oclusión.</li><li>Ayudas de culling, culling de sonido, difuminado de posiciones, señuelos y colocación de honeypots.</li><li>Comprobaciones de cuentas opcionales: detección de smurfs, vínculos entre cuentas y evasión de bans a partir de huellas de juego.</li><li>Grabación y repetición deterministas.</li></ul>
+<ul><li>Detectores de movimiento, vista, combate, puntería, ventaja de información, tiempos de red, economía y comprobaciones del estado real del servidor.</li><li>Registro de confianza bayesiano con decaimiento de la evidencia, saturación, agrupación de reglas correlacionadas y explicaciones por veredicto.</li><li>Modelo logístico de puntería y el modelo de secuencias <code>aim.seq</code>, una pequeña red convolucional 1D con calibración y explicaciones por oclusión.</li><li>Ayudas de culling, culling de sonido, difuminado de posiciones, señuelos y colocación de honeypots.</li><li>Comprobaciones de cuentas opcionales: detección de smurfs, vínculos entre cuentas y evasión de bans a partir de huellas de juego.</li><li>Grabación y repetición deterministas.</li></ul>
 <h3 id="servidor">Servidor<a class="anchor" href="#servidor" aria-hidden="true" tabindex="-1">#</a></h3>
 <ul><li><span class="nw">valkyr-server</span> con la API HTTP v1, claves de API con roles, límites de solicitudes y claves de idempotencia.</li><li>Webhooks firmados para veredictos, acciones, revisiones, moderación y señales de guard.</li><li>Jurado de revisión comunitario con precisión de cada miembro y detección de colusión.</li><li>Advertencias, expulsiones, bans con alcance, shadow bans, oleadas de bans y apelaciones.</li><li>Señales firmadas de <span class="nw">valkyr-guard</span>, un flujo de eventos en vivo y almacenamiento en SQLite y PostgreSQL.</li></ul>
 <h3 id="bindings-integraciones-y-herramientas">Bindings, integraciones y herramientas<a class="anchor" href="#bindings-integraciones-y-herramientas" aria-hidden="true" tabindex="-1">#</a></h3>

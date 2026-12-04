@@ -22,7 +22,7 @@
 <meta property="og:image" content="https://kwy404.github.io/valkyr/og.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="valkyr: anti-cheat abierto para todos los juegos. El servidor primero, capas de cliente y kernel opcionales.">
+<meta property="og:image:alt" content="valkyr: la marca alada como testigo bajo un eclipse dorado, sobre un suelo pulido. Cada partida tiene un testigo. Anti-cheat de código abierto y server first para cualquier juego.">
 <meta property="og:locale" content="es_ES">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="C++ y Unreal Engine | valkyr docs">
@@ -72,7 +72,7 @@
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Sora:wght@300;400;500;600;700&family=Kaisei+Tokumin:wght@500;700&family=JetBrains+Mono:wght@400;500;700&display=swap">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/monsooncss@0.2.0/dist/monsoon.min.css">
-<link rel="stylesheet" href="../../assets/site.css?v=8b8e1e5c16">
+<link rel="stylesheet" href="../../assets/site.css?v=ee3ff1559a">
 <script src="https://cdn.jsdelivr.net/npm/voodoojs@1.1.0/dist/voodoo.min.js" defer></script>
 <script src="../../assets/site.js?v=0b0714a694" defer></script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Inicio","item":"https://kwy404.github.io/valkyr/es/"},{"@type":"ListItem","position":2,"name":"Documentación","item":"https://kwy404.github.io/valkyr/es/docs/"},{"@type":"ListItem","position":3,"name":"C++ y Unreal Engine","item":"https://kwy404.github.io/valkyr/es/docs/sdk-cpp.html"}]}</script>
@@ -115,7 +115,7 @@
 <header class="doc-head"><p class="eyebrow"><span class="eb-mark" aria-hidden="true"></span>SDK</p><h1 id="doc-title">C++ y Unreal Engine</h1><p class="doc-lead">valkyr.hpp, el wrapper de C++17 de solo encabezado sobre la ABI de C, con notas para llamarlo desde un servidor dedicado de Unreal Engine.</p></header>
 
 <div class="prose">
-<p><code>bindings/<wbr>cpp/<wbr>valkyr.<wbr>hpp</code> es un wrapper de C++17 de solo encabezado sobre <code>valkyr.h</code>:</p>
+<p><code>bindings/<wbr>cpp/<wbr>valkyr.hpp</code> es un wrapper de C++17 de solo encabezado sobre <code>valkyr.h</code>:</p>
 <ul><li><code>valkyr::<wbr>Engine</code>, <code>valkyr::<wbr>ClientSession</code>, <code>valkyr::<wbr>ProtectedI64</code> y <code>valkyr::<wbr>ProtectedF64</code> son dueños RAII, solo movibles, de los handles de C.</li><li>Las cadenas de entrada y salida son <code>std::<wbr>string</code>; las cadenas de la biblioteca se copian y se liberan por ti.</li><li>Sin excepciones: los fallos devuelven <code>std::<wbr>nullopt</code>, <code>false</code> o un código negativo <code>VALKYR_<wbr><span class="nw">ERR_*</span></code>, y <code>valkyr::<wbr>last_<wbr><span class="nw">error()</span></code> da el mensaje. Así se puede usar en Unreal, que compila con las excepciones desactivadas.</li></ul>
 <h2 id="ejemplo">Ejemplo<a class="anchor" href="#ejemplo" aria-hidden="true" tabindex="-1">#</a></h2>
 <figure class="codewin">

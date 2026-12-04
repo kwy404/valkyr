@@ -102,3 +102,8 @@ ledger with the default thresholds of `valkyr.toml`.
 - The illustration may break the mark into blades and echo it in the sky;
   the mark itself, wherever it is used as a logo, follows the rules above.
 - With reduced motion both canvases draw one still frame.
+- The README banners (`assets/banner-dark.svg`, `assets/banner-light.svg`)
+  and the social card (`docs/og.svg`, `docs/og.png`) are still frames of
+  the hall, drawn in `site/lib/art.mjs`. The card's PNG needs the site
+  fonts, so `scripts/render-og.mjs` renders it in a headless Chrome into
+  `site/art/og.png`; the build refuses a card that no longer matches its SVG.

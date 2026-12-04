@@ -4,7 +4,7 @@
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="assets/banner-dark.svg">
     <source media="(prefers-color-scheme: light)" srcset="assets/banner-light.svg">
-    <img src="assets/banner-light.svg" alt="valkyr: anti-cheat abierto para todos los juegos. Servidor primero; las capas de cliente y kernel son opcionales." width="100%">
+    <img src="assets/banner-light.svg" alt="valkyr: cada partida tiene un testigo. Anti-cheat de código abierto y server first para cualquier juego." width="100%">
   </picture>
 </p>
 
