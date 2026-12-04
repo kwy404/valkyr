@@ -1,0 +1,51 @@
+;
+; {{display_name}}
+; Primitive driver package generated from crates/valkyr-guard-kmdf.
+; Installed and removed by the valkyr agent only after the player opts in.
+;
+
+[Version]
+Signature   = "$WINDOWS NT$"
+Class       = System
+ClassGuid   = {4d36e97d-e325-11ce-bfc1-08002be10318}
+Provider    = %Company%
+DriverVer   = {{driver_ver}}
+CatalogFile = {{service_name}}.cat
+PnpLockdown = 1
+
+[DestinationDirs]
+DefaultDestDir = 13
+
+[SourceDisksNames]
+1 = %DiskName%,,,""
+
+[SourceDisksFiles]
+{{service_name}}.sys = 1,,
+
+[DefaultInstall.NTamd64]
+CopyFiles = Sensor.Files
+
+[DefaultInstall.NTamd64.Services]
+AddService = {{service_name}},,Sensor.Service
+
+[DefaultUninstall.NTamd64]
+LegacyUninstall = 1
+DelFiles = Sensor.Files
+
+[DefaultUninstall.NTamd64.Services]
+DelService = {{service_name}},0x200
+
+[Sensor.Files]
+{{service_name}}.sys
+
+[Sensor.Service]
+DisplayName    = %ServiceDesc%
+ServiceType    = 1
+StartType      = 3
+ErrorControl   = 1
+ServiceBinary  = %13%\{{service_name}}.sys
+
+[Strings]
+Company     = "{{company}}"
+DiskName    = "{{display_name}} disk"
+ServiceDesc = "{{display_name}}"

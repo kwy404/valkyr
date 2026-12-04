@@ -1,0 +1,59 @@
+# Standalone workspace for the valkyr guard crates (tiers, local agent,
+# tray companion and kernel sensors). Every crate under crates/ is laid out
+# to drop into valkyr/crates/ unchanged; see MERGE.md for the lines to add
+# to the main workspace manifest.
+[workspace]
+resolver = "2"
+members = [
+    "crates/valkyr-sensor-proto",
+    "crates/valkyr-driver-identity",
+    "crates/valkyr-tiers",
+    # "crates/valkyr-ipc",
+    # "crates/valkyr-agent",
+    # "crates/valkyr-tray",
+]
+# Built only by their own toolchains (WDK on Windows, bpf-linker on Linux).
+exclude = [
+    "crates/valkyr-guard-kmdf",
+    "crates/valkyr-guard-ebpf",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.81"
+license = "MIT OR Apache-2.0"
+authors = ["Alexandre Kohler (https://github.com/kwy404)"]
+repository = "https://github.com/kwy404/valkyr"
+homepage = "https://kwy404.github.io/valkyr/"
+keywords = ["anti-cheat", "gamedev", "multiplayer", "cheat-detection", "server-authoritative"]
+categories = ["game-development", "network-programming"]
+
+[workspace.dependencies]
+# Existing valkyr crates, read from the sibling checkout. After the merge
+# these entries already exist in the main workspace manifest.
+valkyr-core = { path = "../valkyr/crates/valkyr-core", version = "0.1.0" }
+valkyr-client = { path = "../valkyr/crates/valkyr-client", version = "0.1.0" }
+valkyr-sys = { path = "../valkyr/crates/valkyr-sys", version = "0.1.0" }
+# New crates from this repository.
+valkyr-sensor-proto = { path = "crates/valkyr-sensor-proto", version = "0.1.0", default-features = false }
+valkyr-driver-identity = { path = "crates/valkyr-driver-identity", version = "0.1.0" }
+valkyr-tiers = { path = "crates/valkyr-tiers", version = "0.1.0" }
+valkyr-ipc = { path = "crates/valkyr-ipc", version = "0.1.0" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = { version = "0.10", default-features = false }
+hmac = "0.12"
+ed25519-dalek = { version = "2", default-features = false }
+getrandom = "0.2"
+toml = { version = "0.8", default-features = false, features = ["parse"] }
+
+[profile.dev]
+debug = "line-tables-only"
+
+[profile.dev.package."*"]
+debug = false
+
+[profile.release]
+lto = "thin"
+codegen-units = 4

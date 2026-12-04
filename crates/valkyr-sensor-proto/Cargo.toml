@@ -1,0 +1,24 @@
+[package]
+name = "valkyr-sensor-proto"
+description = "no_std wire format, policy decisions and report signing shared by the valkyr kernel sensors and the local agent"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+homepage.workspace = true
+keywords.workspace = true
+categories.workspace = true
+
+[features]
+default = []
+# Host side helpers (std::error::Error impls). The driver builds without it.
+std = []
+
+[dependencies]
+sha2 = { workspace = true }
+ed25519-dalek = { workspace = true }
+
+[dev-dependencies]
+ed25519-dalek = { version = "2", default-features = false, features = ["rand_core"] }

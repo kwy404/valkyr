@@ -1,0 +1,28 @@
+# Build identity of the valkyr kernel sensor for one studio.
+#
+# Every studio that ships tier 3 builds and signs its own copy of the
+# driver with its own EV certificate and Microsoft attestation. Copy this
+# file, change every value, and point VALKYR_DRIVER_IDENTITY at it when
+# building crates/valkyr-guard-kmdf. See docs/sign-and-ship.md.
+
+[driver]
+# Service key name under HKLM\SYSTEM\CurrentControlSet\Services.
+# Letters, digits and underscore, 3 to 32 characters, must be unique.
+service_name = "ExampleStudioGuard"
+# Device object name: \Device\<name>, opened by the agent as \.\<name>.
+device_name = "ExampleStudioGuard"
+# Shown in Device Manager, the services list and the consent screen.
+display_name = "Example Studio game protection sensor"
+# Version resource fields.
+company = "Example Studio"
+product = "Example Game protection"
+version = "1.0.0.0"
+# ObRegisterCallbacks altitude. Must not collide with other drivers on the
+# machine; pick a value in the range Microsoft documents for your use.
+altitude = "321450.4021"
+# Ed25519 public key (hex) of the report channel. The matching 32 byte
+# seed is passed at build time through the VALKYR_REPORT_SEED secret and
+# never stored in the repository. The agent pins this key. The value below
+# is the public development key: test builds only, the release workflow
+# refuses it.
+report_public_key = "1a24fcafbab41d9bc875ebc6fbac9ec7e0f7ae05aff6712f0a2d553ea4bfa56b"
