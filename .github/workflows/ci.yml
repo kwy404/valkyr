@@ -78,3 +78,46 @@ jobs:
       - name: Docs site check
         if: ${{ runner.os == 'Linux' && !matrix.msrv && hashFiles('scripts/build-site.mjs') != '' }}
         run: node scripts/build-site.mjs --check
+
+  # Storage tests against a real PostgreSQL (the default test run covers
+  # SQLite and the file backend).
+  postgres:
+    name: postgres storage
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: valkyr
+          POSTGRES_PASSWORD: valkyr
+          POSTGRES_DB: valkyr_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U valkyr"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      VALKYR_TEST_PG_URL: postgres://valkyr:valkyr@localhost:5432/valkyr_test
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: stable
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: postgres
+
+      - name: Storage tests
+        run: cargo test -p valkyr-server --locked --test storage --test webhooks_and_state -- --nocapture
+
+      - name: valkyr migrate
+        env:
+          VALKYR_DATABASE_URL: postgres://valkyr:valkyr@localhost:5432/valkyr_test
+        run: |
+          printf '[storage]\nbackend = "postgres"\nschema = "valkyr_ci"\n' > migrate.toml
+          cargo run -q -p valkyr-server --bin valkyr --locked -- migrate --config migrate.toml
+          cargo run -q -p valkyr-server --bin valkyr --locked -- migrate --config migrate.toml --status

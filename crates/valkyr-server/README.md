@@ -32,7 +32,8 @@ curl -s -X POST http://127.0.0.1:7420/v1/matches/m1/events \
   low weight `client` evidence, never a verdict on their own.
 - Review jury with hidden votes, weighted by juror trust and accuracy, with an evidence snapshot
   per case and a review page at `GET /review`.
-- Prometheus metrics at `GET /metrics`, optional state persistence (`state_dir`).
+- Prometheus metrics at `GET /metrics` and a storage layer with SQLite, PostgreSQL and file
+  backends (see Storage below).
 - Server truth state checks: `state` events compare what the client claims with the
   authoritative value (`state.mismatch`) and declared bounds (`state.bounds`).
 
@@ -86,6 +87,30 @@ purpose (no OpenSSL or rustls dependency): for an `https://` receiver, such as a
 run a local relay or TLS reverse proxy and point the webhook at its `http://` address. In the
 same spirit, expose the API itself through a TLS reverse proxy when it leaves the host.
 
+## Storage
+
+`[storage] backend` picks where bans, appeals, trust and verdict history, the audit log, API
+keys, webhooks, rule weights and linked accounts live:
+
+| Backend | Use | Location |
+| --- | --- | --- |
+| `sqlite` (default) | zero config, one server | `<state_dir>/valkyr.db`, in memory without `state_dir` |
+| `postgres` | production, several servers on one database | `VALKYR_DATABASE_URL` (or `storage.url`), optional `storage.schema` |
+| `files` | the JSON files of earlier versions | `state_dir` |
+
+The schema is versioned; migrations are embedded in the binary and run on start, or explicitly
+with `valkyr migrate` (`--status` prints the version and exits non zero when behind). The
+in memory state is the working set: it is loaded on start and saved every
+`server.save_interval_secs` and on shutdown, writing only rows that changed; audit entries are
+written as they happen. Keys, webhooks and rule weights from the config file are mirrored into
+the database on start (keys as SHA-256 hashes); rows an operator adds with `source = 'db'` are
+used as well. Several servers can share one PostgreSQL database: each saves the rows it changed,
+and the others see them after their next restart.
+
+The postgres client has no TLS (no OpenSSL or rustls dependency): reach the database over a
+private network or a local tunnel. Build without the `postgres` cargo feature to leave the client
+out entirely.
+
 ## Clocks
 
 Match engines see the `server_time_ms` your game sends. The global ledger, verdict history,
@@ -97,6 +122,7 @@ decays the same way whichever game server reported the evidence.
 ```
 valkyr init [--path valkyr.toml] [--force]
 valkyr run [--config valkyr.toml]
+valkyr migrate [--config valkyr.toml] [--status]
 valkyr simulate [--seed N] [--matches N]
 valkyr verify-webhook --secret S --signature "t=..,v1=.." --body-file F [--now-ms N]
 valkyr review list|show <case>|vote <case> <cheating|clean|unsure>|close <case> --server URL --token KEY [--juror N]
