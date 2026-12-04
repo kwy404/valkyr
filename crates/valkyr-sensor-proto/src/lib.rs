@@ -146,3 +146,5 @@ impl<'a> Writer<'a> {
         self.pos
     }
 }
+
+pub mod linux_wire;

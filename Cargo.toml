@@ -9,7 +9,7 @@ members = [
     "crates/valkyr-driver-identity",
     "crates/valkyr-tiers",
     "crates/valkyr-ipc",
-    # "crates/valkyr-agent",
+    "crates/valkyr-agent",
     # "crates/valkyr-tray",
 ]
 # Built only by their own toolchains (WDK on Windows, bpf-linker on Linux).
