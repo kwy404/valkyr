@@ -137,7 +137,40 @@ export function renderPage(S, put, o) {
     },
     S.icon,
   );
-  put(relFile, html);
+  put(relFile, keepHyphenWords(html));
   if (!o.noindex) S.pages.push({ loc: urlOf(L), alternates });
   return relFile;
+}
+
+// Tags whose text is code, hidden or not markup at all: left untouched.
+const SKIP = new Set(['pre', 'code', 'script', 'style', 'svg', 'textarea', 'title', 'kbd', 'samp']);
+
+/**
+ * Keeps short hyphenated words whole ("anti-cheat", "Counter-Strike",
+ * "valkyr-server") by wrapping them in <span class="nw">, so a line never
+ * breaks at their hyphen. Only visible text nodes are touched; code, paths
+ * and tokens longer than 24 characters keep their normal wrapping.
+ */
+export function keepHyphenWords(html) {
+  // Quoted attribute values may hold '>' (island expressions), so tags are matched quote aware.
+  const parts = html.split(/(<(?:[^>"']|"[^"]*"|'[^']*')*>)/);
+  let skip = 0;
+  for (let i = 0; i < parts.length; i++) {
+    const p = parts[i];
+    if (p.startsWith('<')) {
+      const m = p.match(/^<(\/?)([a-zA-Z][\w-]*)/);
+      if (m && SKIP.has(m[2].toLowerCase()) && !p.endsWith('/>')) skip += m[1] ? -1 : 1;
+      if (skip < 0) skip = 0;
+      continue;
+    }
+    if (skip || !/[-:]/.test(p)) continue;
+    // Scope tokens such as game:<id> stay whole too.
+    parts[i] = p.replace(/[A-Za-z0-9][\w.']*(?:-[\w.']+)+|\b[a-z]+:&lt;\w+&gt;/g, (w, at, s) => {
+      const before = s[at - 1];
+      const after = s[at + w.length];
+      if (w.length > 24 || before === '/' || after === '/' || before === '&' || /^[\d.-]+$/.test(w)) return w;
+      return `<span class="nw">${w}</span>`;
+    });
+  }
+  return parts.join('');
 }

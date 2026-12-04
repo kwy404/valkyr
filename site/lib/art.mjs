@@ -5,6 +5,12 @@
 // the page theme use CSS custom properties with a fallback.
 
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+// Rough rendered width of a label, so translated text can be squeezed to fit a mock.
+const textWidth = (s, size, bold) => [...String(s)].reduce((w, c) => w + (c.charCodeAt(0) > 0x2e80 ? 1 : bold ? 0.62 : 0.56), 0) * size;
+export const fit = (s, size, max, bold) => (textWidth(s, size, bold) > max ? ` textLength="${max}" lengthAdjust="spacingAndGlyphs"` : '');
+// Splits a sentence pair into lines at sentence ends.
+const SENTENCE_END = new RegExp('(?<=[.' + String.fromCharCode(0x3002) + ']) *');
+const sentences = (s) => String(s).split(SENTENCE_END).filter(Boolean);
 
 // -------------------------------------------------------------------- mark
 
@@ -283,14 +289,14 @@ ${rows.map(([p, r, c, prob], k) => `<g transform="translate(16 ${46 + k * 28})">
 
 /** Tray companion popover mock. */
 export function trayMock(t) {
-  const tier = (y, title, state, on, color) => `<g transform="translate(20 ${y})"><rect width="280" height="58" rx="10" fill="var(--mock-card)" stroke="var(--line-hi)"/><rect x="14" y="15" width="28" height="28" rx="7" fill="${color}" opacity=".18"/><rect x="22" y="23" width="12" height="12" rx="3" fill="${color}"/><text x="54" y="26" font-family="var(--vk-text)" font-size="13" font-weight="700" fill="var(--ink)">${esc(title)}</text><text x="54" y="44" font-family="var(--vk-text)" font-size="11" fill="var(--muted-ink)">${esc(state)}</text><g transform="translate(222 19)"><rect width="40" height="20" rx="10" fill="${on ? 'var(--vk-gold)' : 'var(--mock-bg)'}" stroke="var(--line-hi)"/><circle cx="${on ? 30 : 10}" cy="10" r="7" fill="${on ? '#1b1203' : 'var(--muted-ink)'}"/></g></g>`;
+  const tier = (y, title, state, on, color) => `<g transform="translate(20 ${y})"><rect width="280" height="58" rx="10" fill="var(--mock-card)" stroke="var(--line-hi)"/><rect x="14" y="15" width="28" height="28" rx="7" fill="${color}" opacity=".18"/><rect x="22" y="23" width="12" height="12" rx="3" fill="${color}"/><text x="54" y="26" font-family="var(--vk-text)" font-size="13" font-weight="700" fill="var(--ink)"${fit(title, 13, 160, true)}>${esc(title)}</text><text x="54" y="44" font-family="var(--vk-text)" font-size="11" fill="var(--muted-ink)"${fit(state, 11, 160)}>${esc(state)}</text><g transform="translate(222 19)"><rect width="40" height="20" rx="10" fill="${on ? 'var(--vk-gold)' : 'var(--mock-bg)'}" stroke="var(--line-hi)"/><circle cx="${on ? 30 : 10}" cy="10" r="7" fill="${on ? '#1b1203' : 'var(--muted-ink)'}"/></g></g>`;
   return `<svg viewBox="0 0 320 420" width="320" height="420" role="img" aria-label="${esc(t('apps.trayAlt'))}" class="mock">
 <rect width="320" height="420" rx="16" fill="var(--mock-bg)" stroke="var(--line-hi)"/>
 <g transform="translate(20 20) scale(.6)">${emblem('auto')}</g>
 <text x="66" y="40" font-family="var(--vk-display)" font-size="16" font-weight="700" fill="var(--ink)">VALKYR</text>
-<text x="66" y="56" font-family="var(--vk-text)" font-size="11" fill="var(--muted-ink)">${esc(t('apps.tray.tagline'))}</text>
+<text x="66" y="56" font-family="var(--vk-text)" font-size="11" fill="var(--muted-ink)"${fit(t('apps.tray.tagline'), 11, 236)}>${esc(t('apps.tray.tagline'))}</text>
 <g transform="translate(20 80)"><rect width="280" height="96" rx="12" fill="var(--mock-active)"/><circle cx="40" cy="48" r="22" fill="none" stroke="var(--vk-green)" stroke-width="4"/><path d="M30 48 L37 55 L51 40" fill="none" stroke="var(--vk-green)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
-<text x="76" y="42" font-family="var(--vk-display)" font-size="18" font-weight="700" fill="var(--ink)">${esc(t('apps.tray.state'))}</text><text x="76" y="62" font-family="var(--vk-text)" font-size="11" fill="var(--muted-ink)">${esc(t('apps.tray.sub'))}</text></g>
+<text x="76" y="42" font-family="var(--vk-display)" font-size="18" font-weight="700" fill="var(--ink)">${esc(t('apps.tray.state'))}</text>${sentences(t('apps.tray.sub')).slice(0, 2).map((line, k) => `<text x="76" y="${60 + k * 14}" font-family="var(--vk-text)" font-size="11" fill="var(--muted-ink)"${fit(line, 11, 192)}>${esc(line)}</text>`).join('')}</g>
 ${tier(192, t('apps.tray.t1'), t('apps.tray.on'), true, 'var(--vk-gold)')}
 ${tier(258, t('apps.tray.t2'), t('apps.tray.on'), true, 'var(--vk-cyan)')}
 ${tier(324, t('apps.tray.t3'), t('apps.tray.off'), false, 'var(--vk-violet)')}
