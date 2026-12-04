@@ -1,0 +1,11 @@
+plugins { id 'java' }
+group = 'dev.valkyr'
+version = '0.1.0'
+repositories { mavenCentral() }
+sourceSets { main { java { srcDir "../../sdk/java/src/main/java" } } }
+java { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
+repositories { maven { url 'https://repo.papermc.io/repository/maven-public/' } }
+dependencies {
+  compileOnly 'com.velocitypowered:velocity-api:3.3.0-SNAPSHOT'
+  annotationProcessor 'com.velocitypowered:velocity-api:3.3.0-SNAPSHOT'
+}

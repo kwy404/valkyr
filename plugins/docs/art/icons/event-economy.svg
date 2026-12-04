@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" role="img" aria-label="event-economy"><style>
+.s{fill:none;stroke:#4c3fd1;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.a{fill:none;stroke:#0e8fa8;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.f{fill:#4c3fd1;stroke:none}
+@media (prefers-color-scheme: dark){.s{stroke:#a99cff}.a{stroke:#53d6ee}.f{fill:#a99cff}}
+</style><ellipse class="s" cx="12" cy="7" rx="7" ry="3"/><path class="s" d="M5 7v5c0 1.7 3 3 7 3s7-1.3 7-3V7"/><path class="a" d="M5 12v5c0 1.7 3 3 7 3s7-1.3 7-3v-5"/></svg>

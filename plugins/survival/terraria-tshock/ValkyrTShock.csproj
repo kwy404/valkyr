@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net6.0</TargetFramework>
+    <AssemblyName>ValkyrTShock</AssemblyName>
+    <LangVersion>7.3</LangVersion>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../shared/csharp/Valkyr.cs" Link="Valkyr.cs" />
+    <!-- Reference TShockAPI.dll and OTAPI.dll from your TShock install (not redistributed here). -->
+    <Reference Include="TShockAPI"><HintPath>lib/TShockAPI.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="OTAPI"><HintPath>lib/OTAPI.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="TerrariaServer"><HintPath>lib/TerrariaServer.dll</HintPath><Private>false</Private></Reference>
+  </ItemGroup>
+</Project>

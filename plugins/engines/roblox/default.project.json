@@ -1,0 +1,9 @@
+{
+  "name": "Valkyr",
+  "tree": {
+    "$className": "ServerScriptService",
+    "Valkyr": {
+      "$path": "src"
+    }
+  }
+}

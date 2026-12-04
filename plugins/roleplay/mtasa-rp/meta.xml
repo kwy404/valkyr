@@ -1,0 +1,13 @@
+<meta>
+    <info author="kwy404" name="Valkyr RP" version="0.1.0" type="script" description="Valkyr server side anti-cheat for MTA:SA roleplay servers" />
+    <oop>false</oop>
+    <script src="config.lua" type="server" />
+    <script src="locale.lua" type="server" />
+    <script src="server.lua" type="server" />
+    <file src="lib/valkyr_core.lua" download="false" />
+    <file src="lib/rp_firewall.lua" download="false" />
+    <file src="lib/rp_state.lua" download="false" />
+    <export function="guard" type="server" />
+    <export function="reportMoney" type="server" />
+    <export function="reportItem" type="server" />
+</meta>

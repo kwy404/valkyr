@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net48</TargetFramework>
+    <AssemblyName>ValkyrUnturned</AssemblyName>
+    <LangVersion>7.3</LangVersion>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../shared/csharp/Valkyr.cs" Link="Valkyr.cs" />
+    <PackageReference Include="OpenMod.Unturned" Version="3.*" PrivateAssets="all" />
+    <PackageReference Include="OpenMod.Core" Version="3.*" PrivateAssets="all" />
+  </ItemGroup>
+</Project>

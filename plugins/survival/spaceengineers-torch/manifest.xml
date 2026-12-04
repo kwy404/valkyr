@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<PluginManifest xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <Name>Valkyr</Name>
+  <Guid>5c1d6c34-8c3b-4d5e-9a0e-5b1a1c7d2a10</Guid>
+  <Repository>kwy404/valkyr</Repository>
+  <Version>v0.1.0</Version>
+</PluginManifest>

@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" role="img" aria-label="event-firewall"><style>
+.s{fill:none;stroke:#4c3fd1;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.a{fill:none;stroke:#0e8fa8;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.f{fill:#4c3fd1;stroke:none}
+@media (prefers-color-scheme: dark){.s{stroke:#a99cff}.a{stroke:#53d6ee}.f{fill:#a99cff}}
+</style><path class="s" d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path class="a" d="M4 12h16M12 3v18"/></svg>

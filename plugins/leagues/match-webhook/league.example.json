@@ -1,0 +1,9 @@
+{
+  "listen": { "host": "127.0.0.1", "port": 7430 },
+  "valkyr": { "base_url": "http://127.0.0.1:7420", "api_key": "change-me", "signing_secret": "", "min_action": "review", "enforce": false, "frame_hz": 4 },
+  "hook_secret": "",
+  "actions_webhook": "",
+  "discord_webhook": "",
+  "locale": "pt",
+  "tournament": { "enabled": true, "rosters": { "final-1": ["76561198000000001", "76561198000000002"] }, "lock_roster": true, "forfeit_on_ban": false }
+}

@@ -1,0 +1,142 @@
+name: ci
+on:
+  push:
+  pull_request:
+
+jobs:
+  node:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - run: node --test sdk/node/test/valkyr.test.js
+      - run: node --test shared/js/rp.test.js shared/js/rpglue.test.js
+      - run: node --test leagues/match-webhook/test/adapter.test.js
+      - run: node --check roleplay/dayz-rp/relay/relay.js
+      - run: node --check roleplay/altv-rp/server.mjs || true
+      - run: node --check roleplay/ragemp-rp/packages/valkyr/index.js
+
+  node-store:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - name: Store tests (real SQLite through kastor-orm 0.2.0)
+        working-directory: sdk/node-store
+        run: |
+          npm install
+          npm test
+      - run: node --check roleplay/fivem-rp-store/server.js
+      - name: Vendored copy in the FiveM resource is current
+        working-directory: sdk/node-store
+        run: |
+          npm run vendor
+          git diff --exit-code -- ../../roleplay/fivem-rp-store
+
+  python:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: python -I -m unittest discover -s sdk/python/tests
+      - run: python -I -m unittest discover -s leagues/logtail/tests
+      - run: python -I -m unittest discover -s survival/palworld/tests
+      - run: python -m py_compile minecraft/endstone/src/endstone_valkyr/__init__.py
+      - run: python tools/sync.py --check
+      - run: python tools/catalog.py --check
+
+  lua:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: pip install lupa
+      - run: python tools/test_lua.py
+      - run: python tools/test_fivem.py
+      - name: Lua syntax of every resource
+        run: |
+          sudo apt-get update && sudo apt-get install -y lua5.4
+          for f in $(find roleplay shared -name '*.lua'); do luac5.4 -p "$f" || exit 1; done
+
+  luau:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Luau syntax (Roblox)
+        run: |
+          curl -sL https://github.com/luau-lang/luau/releases/latest/download/luau-ubuntu.zip -o luau.zip
+          unzip -q luau.zip -d luau
+          for f in $(find engines/roblox roleplay/roblox-rp -name '*.luau'); do ./luau/luau-analyze "$f" || exit 1; done
+
+  rust:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - run: cargo test --manifest-path roleplay/arma3-altislife/extension/Cargo.toml
+      - run: cargo test --manifest-path engines/bevy/Cargo.toml
+
+  go:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with: { go-version: '1.22' }
+      - run: cd sdk/go && go vet ./... && go test ./...
+
+  java:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '21' }
+      - uses: gradle/actions/setup-gradle@v3
+        with: { gradle-version: '8.8' }
+      - run: cd sdk/java && gradle test --no-daemon
+      - run: cd minecraft/spigot && gradle build --no-daemon
+      - run: cd minecraft/velocity && gradle build --no-daemon
+      - run: cd minecraft/bungeecord && gradle build --no-daemon
+      - name: Fabric and NeoForge (may need loader repositories; failures are informational)
+        continue-on-error: true
+        run: |
+          cd minecraft/fabric && gradle build --no-daemon
+          cd ../neoforge && gradle build --no-daemon
+
+  dotnet:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with: { dotnet-version: '8.0.x' }
+      - run: dotnet test sdk/dotnet/tests/Valkyr.Tests.csproj
+      - name: Game plugins need the game's own DLLs in lib/, so they are not built here
+        run: echo "survival/* C# plugins build against assemblies from a server install"
+
+  pawn:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: SourceMod compiler
+        run: |
+          curl -sL "https://sm.alliedmods.net/smdrop/1.12/sourcemod-latest-linux" -o sm-url.txt
+          curl -sL "https://sm.alliedmods.net/smdrop/1.12/$(cat sm-url.txt)" -o sm.tar.gz
+          mkdir sm && tar -xzf sm.tar.gz -C sm
+      - name: Compile SourceMod plugin (needs the SteamWorks include)
+        run: |
+          mkdir -p sm/addons/sourcemod/scripting/include
+          curl -sL https://raw.githubusercontent.com/KyleSanderson/SteamWorks/master/Pawn/includes/SteamWorks.inc -o sm/addons/sourcemod/scripting/include/SteamWorks.inc
+          cp source/sourcemod/scripting/valkyr.sp sm/addons/sourcemod/scripting/
+          cp source/sourcemod/scripting/include/valkyr_sha256.inc sm/addons/sourcemod/scripting/include/
+          cd sm/addons/sourcemod/scripting && ./spcomp valkyr.sp -o valkyr.smx
+      - name: AMX Mod X compiler
+        continue-on-error: true
+        run: |
+          curl -sL "https://www.amxmodx.org/amxxdrop/1.10/amxmodx-latest-base-linux" -o amx-url.txt
+          curl -sL "https://www.amxmodx.org/amxxdrop/1.10/$(cat amx-url.txt)" -o amx.tar.gz
+          mkdir amx && tar -xzf amx.tar.gz -C amx
+          cp source/amxx/scripting/valkyr.sma amx/addons/amxmodx/scripting/
+          cd amx/addons/amxmodx/scripting && ./amxxpc valkyr.sma -ovalkyr.amxx

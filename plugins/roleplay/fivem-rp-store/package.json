@@ -1,0 +1,11 @@
+{
+  "name": "valkyr-fivem-store",
+  "version": "0.1.0",
+  "private": true,
+  "description": "FiveM resource that gives valkyr_rp a ban cache, trust cache and offline queue in the server's existing database, through the Kastor ORM",
+  "license": "MIT",
+  "dependencies": {
+    "kastor-orm": "0.2.0",
+    "mysql2": "^3.11.0"
+  }
+}

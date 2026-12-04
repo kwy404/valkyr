@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xml>
+  <Name value="Valkyr" />
+  <DisplayName value="Valkyr" />
+  <Description value="Streams server events to Valkyr and applies verdicts. Server side only." />
+  <Author value="kwy404" />
+  <Version value="0.1.0" />
+</xml>

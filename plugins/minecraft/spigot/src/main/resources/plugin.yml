@@ -1,0 +1,12 @@
+name: Valkyr
+main: dev.valkyr.mc.ValkyrSpigot
+version: 0.1.0
+api-version: '1.16'
+author: kwy404
+description: Streams server events to Valkyr and applies verdicts
+commands:
+  valkyr:
+    description: Valkyr status
+    permission: valkyr.admin
+permissions:
+  valkyr.admin: { default: op }
