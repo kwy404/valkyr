@@ -32,14 +32,16 @@ eval`; the rest is written by hand.
 * Cheats: blatant aimbot, humanized aimbot (smoothed, fake overshoot),
   low FOV assist, triggerbot (delay about 40% of the player's own, near
   100 ms), wallhack (follows the
-  nearest enemy through walls), radar (paths toward enemies), ESP that draws
+  nearest enemy through walls), closet wallhack (mostly plays like its
+  archetype, only now and then pre-aims or briefly tracks a hidden enemy
+  within 40 m), radar (paths toward enemies), ESP that draws
   every entity including decoys, speedhack 1.2 to 1.5x, fly, teleport, bhop
   script, fake lag, replayed frames, fire rate, item dupe, smurf.
 
 <!-- generated:start -->
 Command: `cargo run -p valkyr-sim --release -- eval`
 
-Machine: AMD Ryzen 7 7800X3D (8 cores, 16 threads), 16 GB RAM, Windows 10, release build, 8 worker threads. Runtime: 43.2 s. Base seed: 20261204. Matches last 120 s at 32 Hz with 10 players.
+Machine: AMD Ryzen 7 7800X3D (8 cores, 16 threads), 16 GB RAM, Windows 10, release build, 8 worker threads. Runtime: 59.2 s. Base seed: 20261204. Matches last 120 s at 32 Hz with 10 players.
 
 Runs: 40 honest warm up matches for the population baselines, 300 mixed matches (7 honest players and 3 cheaters each, cheats and archetypes cycled), 100 honest only matches, 12 smurf series of 8 matches. Mixed match m uses seed mix(20261204, 0x10000000 + m), honest match m mix(20261204, 0x20000000 + m), warm up mix(mix(20261204, 0x30000000), 0xB00 + m).
 
@@ -47,23 +49,24 @@ Runs: 40 honest warm up matches for the population baselines, 300 mixed matches 
 
 Detection means the trust ledger reached Review or a stronger action. TTD is measured from the moment the cheat was switched on.
 
-| cheat | player matches | detection (Review+) | any flag | median TTD s | main rules |
-|---|---:|---:|---:|---:|---|
-| blatant_aimbot | 60 | 100.0% | 100.0% | 30.3 | aim.snap (601), aim.model (408), stats.outlier (60) |
-| humanized_aimbot | 60 | 0.0% | 16.7% | - | stats.outlier (9), info.decoy (1) |
-| low_fov_assist | 60 | 0.0% | 5.0% | - | info.decoy (2), stats.outlier (1) |
-| triggerbot | 60 | 3.3% | 60.0% | 75.7 | aim.trigger (46), stats.outlier (4), info.decoy (2) |
-| wallhack | 60 | 0.0% | 5.0% | - | info.decoy (2), stats.outlier (1) |
-| radar | 60 | 0.0% | 3.3% | - | info.decoy (1), stats.outlier (1) |
-| esp_decoy | 60 | 5.0% | 21.7% | 84.6 | info.decoy (14), combat.hit_invalid (1), stats.outlier (1) |
-| speedhack | 60 | 100.0% | 100.0% | 15.1 | network.timescale (852), info.decoy (2), stats.outlier (2) |
-| fly | 60 | 100.0% | 100.0% | 25.4 | movement.jump (502), movement.fly (476), movement.ground_spoof (237) |
-| teleport | 60 | 100.0% | 100.0% | 32.5 | movement.teleport (465), stats.outlier (1) |
-| bhop_script | 60 | 93.3% | 100.0% | 49.1 | movement.bhop (381), stats.outlier (2), info.decoy (1) |
-| fake_lag | 60 | 8.3% | 66.7% | 75.6 | network.fake_lag (37), combat.hit_invalid (27), info.decoy (2) |
-| replay | 60 | 100.0% | 100.0% | 20.8 | network.replay (1100), network.clock_regress (31), movement.teleport (14) |
-| fire_rate | 60 | 100.0% | 100.0% | 24.6 | combat.fire_rate (643), info.decoy (1) |
-| dupe | 60 | 100.0% | 100.0% | 23.9 | economy.dupe (359), stats.outlier (2), info.decoy (1) |
+| cheat | player matches | detection (Review+) | any flag | aim.seq fired | median TTD s | main rules |
+|---|---:|---:|---:|---:|---:|---|
+| blatant_aimbot | 57 | 100.0% | 100.0% | 100.0% | 19.4 | aim.seq (905), aim.snap (598), aim.model (489) |
+| humanized_aimbot | 57 | 21.1% | 45.6% | 38.6% | 68.4 | aim.seq (98), stats.outlier (3), info.decoy (2) |
+| low_fov_assist | 57 | 1.8% | 21.1% | 14.0% | 70.9 | aim.seq (22), stats.outlier (3), info.decoy (2) |
+| triggerbot | 57 | 66.7% | 89.5% | 86.0% | 51.5 | aim.seq (269), aim.trigger (46), stats.outlier (3) |
+| wallhack | 56 | 0.0% | 5.4% | 0.0% | - | info.decoy (2), stats.outlier (1) |
+| closet_wallhack | 56 | 0.0% | 3.6% | 0.0% | - | info.decoy (2) |
+| radar | 56 | 0.0% | 0.0% | 0.0% | - |  |
+| esp_decoy | 56 | 3.6% | 28.6% | 0.0% | 58.4 | info.decoy (16), stats.outlier (3) |
+| speedhack | 56 | 100.0% | 100.0% | 0.0% | 17.0 | network.timescale (735), info.decoy (3), combat.hit_invalid (1) |
+| fly | 56 | 100.0% | 100.0% | 0.0% | 22.4 | movement.jump (480), movement.fly (455), movement.ground_spoof (276) |
+| teleport | 56 | 100.0% | 100.0% | 0.0% | 35.1 | movement.teleport (429), info.decoy (1), stats.outlier (1) |
+| bhop_script | 56 | 96.4% | 100.0% | 0.0% | 40.4 | movement.bhop (427), info.decoy (1), stats.outlier (1) |
+| fake_lag | 56 | 5.4% | 58.9% | 0.0% | 72.9 | network.fake_lag (36), combat.hit_invalid (28), info.decoy (1) |
+| replay | 56 | 100.0% | 100.0% | 0.0% | 20.1 | network.replay (1038), network.clock_regress (28), movement.teleport (9) |
+| fire_rate | 56 | 85.7% | 100.0% | 0.0% | 33.9 | combat.fire_rate (424), info.decoy (4), stats.outlier (1) |
+| dupe | 56 | 100.0% | 100.0% | 0.0% | 25.3 | economy.dupe (333), info.decoy (1), stats.outlier (1) |
 
 ### Honest players
 
@@ -72,12 +75,12 @@ Mixed and honest only matches together.
 | archetype | player matches | Review FP / 1000 | any flag / 1000 | rules that fired |
 |---|---:|---:|---:|---|
 | casual | 517 | 0.0 | 21.3 | info.decoy (11) |
-| average | 517 | 0.0 | 50.3 | combat.hit_invalid (1), info.decoy (11), stats.outlier (15) |
-| skilled | 517 | 0.0 | 29.0 | combat.hit_invalid (1), economy.dupe (1), info.decoy (8), stats.outlier (5) |
-| pro | 517 | 0.0 | 40.6 | combat.hit_invalid (1), info.decoy (15), stats.outlier (5) |
-| bad_connection | 516 | 0.0 | 56.2 | combat.hit_invalid (3), combat.through_wall (4), info.decoy (10), stats.outlier (14) |
-| scroll_hopper | 516 | 0.0 | 38.8 | info.decoy (14), stats.outlier (6) |
-| all | 3100 | 0.0 | 39.4 | combat.hit_invalid (6), combat.through_wall (4), economy.dupe (1), info.decoy (69), stats.outlier (45) |
+| average | 517 | 0.0 | 40.6 | info.decoy (10), stats.outlier (11) |
+| skilled | 517 | 0.0 | 30.9 | economy.dupe (1), info.decoy (12), stats.outlier (3) |
+| pro | 517 | 1.9 | 50.3 | combat.hit_invalid (1), info.decoy (18), stats.outlier (8) |
+| bad_connection | 516 | 0.0 | 52.3 | combat.fire_rate (1), combat.hit_invalid (2), combat.silent_aim (1), info.decoy (8), stats.outlier (15) |
+| scroll_hopper | 516 | 0.0 | 42.6 | economy.dupe (1), info.decoy (12), stats.outlier (9) |
+| all | 3100 | 0.3 | 39.7 | combat.fire_rate (1), combat.hit_invalid (3), combat.silent_aim (1), economy.dupe (2), info.decoy (71), stats.outlier (46) |
 
 ### Smurf (opt in, `accounts.smurf = true`)
 
@@ -88,7 +91,7 @@ Mixed and honest only matches together.
 
 ### Population baselines
 
-5 brackets after warm up. `stats.outlier` fired 31 times on 31 honest player matches and 84 times on 84 cheater player matches.
+5 brackets after warm up. `stats.outlier` fired 32 times on 32 honest player matches and 75 times on 75 cheater player matches.
 
 ### ROC per detector family
 
@@ -96,36 +99,43 @@ Positives are cheaters of the family, negatives every honest player. Scores are 
 
 | family | score | AUC | positives | negatives |
 |---|---|---:|---:|---:|
-| aim | aim model probability (end of match) | 0.897 | 240 | 3100 |
-| aim | evidence from aim.* rules (llr) | 0.694 | 240 | 3100 |
-| info | evidence from info.* rules (llr) | 0.528 | 180 | 3100 |
-| info | hidden_track_ratio feature | 0.523 | 180 | 3100 |
-| info | preaim_ratio feature | 0.536 | 180 | 3100 |
-| movement | evidence from movement.* rules (llr) | 0.875 | 240 | 3100 |
-| network | evidence from network.* rules (llr) | 0.908 | 180 | 3100 |
+| aim | aim model probability (end of match) | 0.885 | 228 | 3100 |
+| aim | evidence from aim.* rules (llr) | 0.800 | 228 | 3100 |
+| aim | sequence model aggregate (largest over checkpoints) | 0.998 | 228 | 3100 |
+| info | evidence from info.* rules (llr) | 0.527 | 224 | 3100 |
+| info | hidden_track_ratio feature | 0.514 | 224 | 3100 |
+| info | preaim_ratio feature | 0.503 | 224 | 3100 |
+| movement | evidence from movement.* rules (llr) | 0.875 | 224 | 3100 |
+| network | evidence from network.* rules (llr) | 0.908 | 168 | 3100 |
+
+### Sequence aim model (`aim.seq`)
+
+`crates/valkyr-core/models/aim-seq.json`, aim-seq v1, a 1D temporal convolution network with 3841 parameters over 15 input channels per tick, scored on windows of 64 ticks before and 16 after each shot or target acquisition. Window scores are Platt calibrated, the mean of the top 100% of a player's calibrated window log odds is the match aggregate, and `aim.seq` fires when it reaches 1.77 after at least 10 windows. Trained by `cargo run -p valkyr-train --release` on its own seeds (see `tools/valkyr-train/README.md`); on the trainer's held out split the window AUC is 0.959 and the player match AUC 0.8582, with 0 of 1408 honest player matches over the threshold (full tables in `docs/data/ml-eval.json`). The `aim.seq fired` column above is measured in this evaluation, on seeds the model never saw.
+
+Learned and statistical aim signals (`aim.model`, `aim.seq`, `stats.outlier`, `aim.outlier`, `aim.reaction`) form the `aim_learned` evidence group: the strongest plus half of the others, capped at 4.5 log odds, counted as one source for enforcement. `mean_log_odds_by_source` in `docs/data/eval.json` lists what every source contributed at match end.
 
 ### Aim model
 
 `crates/valkyr-core/models/aim.json`, aim v1, logistic regression on standardized features.
 
-Trained on 128 aim cheaters and 1120 honest players, tested on 128 and 1120 from disjoint seeds (train mix(20261204, 0x70000000 + m) for m < 160, test mix(20261204, 0x80000000 + m) for m < 160). Test AUC 0.892 (train 0.922); boosted stumps (60 rounds) reach 0.906 on the same split. The bias was shifted by 2.69 logits so the most aim-like honest training player sits two logits under the engine threshold 0.97; on the test set 30 aim cheaters and 1 honest players end the match above it.
+Trained on 120 aim cheaters and 1120 honest players, tested on 120 and 1120 from disjoint seeds (train mix(20261204, 0x70000000 + m) for m < 160, test mix(20261204, 0x80000000 + m) for m < 160). Test AUC 0.874 (train 0.876); boosted stumps (60 rounds) reach 0.885 on the same split. The bias was shifted by 0.35 logits so the most aim-like honest training player sits two logits under the engine threshold 0.97; on the test set 29 aim cheaters and 0 honest players end the match above it.
 
 | feature | importance | weight |
 |---|---:|---:|
-| reaction_ms | 1.998 | -1.998 |
-| fitts_r2 | 0.716 | -0.716 |
-| submovements | 0.542 | +0.542 |
-| fitts_slope | 0.494 | +0.494 |
-| vel_cv | 0.473 | -0.473 |
-| flick_ratio | 0.442 | +0.442 |
-| overshoot_ratio | 0.408 | -0.408 |
-| time_to_target_ms | 0.272 | +0.272 |
-| offgrid_ratio | 0.086 | +0.086 |
-| switch_ms | 0.080 | -0.080 |
-| trigger_delay_ms | 0.066 | +0.066 |
-| snap_rate | 0.033 | +0.033 |
-| headshot_ratio | 0.019 | -0.019 |
-| accuracy | 0.004 | -0.004 |
+| reaction_ms | 1.407 | -1.407 |
+| fitts_r2 | 0.576 | -0.576 |
+| vel_cv | 0.493 | -0.493 |
+| submovements | 0.423 | +0.423 |
+| accuracy | 0.267 | +0.267 |
+| offgrid_ratio | 0.202 | +0.202 |
+| overshoot_ratio | 0.172 | -0.172 |
+| time_to_target_ms | 0.160 | +0.160 |
+| trigger_delay_ms | 0.151 | +0.151 |
+| fitts_slope | 0.094 | +0.094 |
+| headshot_ratio | 0.074 | +0.074 |
+| snap_rate | 0.047 | +0.047 |
+| flick_ratio | 0.030 | +0.030 |
+| switch_ms | 0.002 | +0.002 |
 <!-- generated:end -->
 
 ## Benchmark
@@ -151,14 +161,16 @@ judge in release.
 
 ## What remains hard
 
-* Humanized aimbot and low FOV assist: never reached Review. Their aim
-  passes through the same motor pipeline as a human (smoothing, overshoot,
-  quantized mouse), so per match features overlap with skilled players. The
-  aim model ranks them above honest players (fitts_r2 is the clearest
-  signal), but at a threshold that keeps honest players clean most of them
-  stay below it. Catching them needs longer histories (several matches per
-  account) or richer input data than server frames.
-* Wallhack and radar: the information features (hidden tracking against a
+* Humanized aimbot and low FOV assist: their aim passes through the same
+  motor pipeline as a human (smoothing, overshoot, quantized mouse), so per
+  match features overlap with skilled players and the per match rules
+  rarely fire. The sequence model (`aim.seq`), which looks at the tick by
+  tick shape of each engagement, fires on about two in five humanized
+  aimbot matches and one in seven low FOV matches without firing on any
+  honest player, and lifts humanized aimbot from no Review to about one in
+  five. Low FOV assist still almost never reaches Review in one match; it
+  needs several matches per account or richer input data.
+* Wallhack, closet wallhack and radar: the information features (hidden tracking against a
   time shifted phantom, pre aim on appearance, path toward hidden enemies)
   have AUC close to 0.5 in this simulation. Honest players already aim at
   likely angles and at enemies they heard, and the bots use that knowledge
@@ -168,13 +180,17 @@ judge in release.
   reaches Review; honest players hit a decoy by chance at about 2 per 100
   matches. Evidence accumulates across matches for a persistent account.
 * Triggerbot: with a delay near 100 ms it overlaps the fastest honest
-  players (some honest match medians are under 100 ms). Flagged in 60% of
-  matches, rarely reaches Review in one match.
+  players (some honest match medians are under 100 ms). `aim.trigger`
+  alone rarely reaches Review; with `aim.seq` (shot timing against the
+  crosshair error is one of its channels) two in three matches do.
 * Fake lag: held packets look like a bad connection; flagged in two thirds
   of matches, rarely Review.
 * Honest any-flag rate is about 4 per 100 player matches, mostly
   info.decoy coincidences and stats.outlier on players far from their
-  bracket; none of them reached Review. Bad connections produce the rare
+  bracket. One honest pro player match in 3100 reached Review on
+  accumulated info.decoy and combat.hit_invalid evidence (no aim signal
+  fired for it); the evaluation before the closet wallhack was added had
+  none, so the decoy rule is close to its limit for very accurate players. Bad connections produce the rare
   combat.through_wall and combat.hit_invalid flags.
 * The smurf rule needs the opt in `accounts.smurf` and several matches; it
   flags the pro on a fresh account around its fifth match and no honest new
