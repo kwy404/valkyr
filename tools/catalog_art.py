@@ -110,7 +110,7 @@ def header_svg(title, subtitle, cat, chips, big=False):
         chip_svg.append('<g transform="translate(%d 214)"><rect class="chip" width="%d" height="30" rx="15"/>'
                         '<text class="ct" x="%d" y="20" text-anchor="middle">%s</text></g>' % (chip_x, w, w // 2, esc(c)))
         chip_x += w + 12
-    size = 50 if len(title) < 22 else 38 if len(title) < 34 else 30
+    size = 50 if len(title) < 20 else 40 if len(title) < 26 else 32 if len(title) < 34 else 25
     return ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 300" width="1200" height="300" role="img" aria-label="%s">'
             '<style>'
             '.bg0{stop-color:#f4f2ff}.bg1{stop-color:#e3f6fb}.t{fill:#17143f;font:700 %dpx -apple-system,Segoe UI,Helvetica,Arial,sans-serif}'
