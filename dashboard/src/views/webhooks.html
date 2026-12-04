@@ -1,0 +1,113 @@
+<section class="vk-view" v-if="A.route === 'webhooks'" aria-labelledby="wh-h">
+  <div class="vk-head">
+    <div>
+      <span class="vk-eyebrow">{ t('wh.eyebrow') }</span>
+      <h1 id="wh-h">{ t('wh.title') }</h1>
+      <p>{ t('wh.lead') }</p>
+    </div>
+    <div class="vk-head-actions">
+      <button type="button" class="vk-btn primary" @click="A.newHook()" :disabled="!A.can('configure')"><svg class="i sm"><use href="#gf-plus"/></svg>{ t('wh.new') }</button>
+    </div>
+  </div>
+
+  <div class="vk-notice warn" v-if="A.hooks.missing" style="margin-bottom:16px"><svg class="i"><use href="#gf-circle-alert"/></svg><span>{ t('common.needsEndpoint', { path: 'GET /v1/webhooks' }) }</span></div>
+
+  <div class="vk-grid vk-g-review">
+    <div class="vk-stack" style="align-self:start;gap:10px" role="list" :aria-label="t('wh.list')">
+      <button type="button" class="vk-case-card vk-rise" role="listitem" v-for="(h, i) in A.hooks.list" :key="h.id" :style="'--i:' + i" :aria-current="A.hooks.sel === h.id ? 'true' : 'false'" @click="A.hooks.sel = h.id">
+        <div class="vk-panel">
+          <div class="vk-row" style="gap:10px">
+            <span :class="'vk-tile sm ' + (h.kind === 'discord' ? 'violet' : h.kind === 'slack' ? 'green' : 'steel')"><svg class="i"><use :href="h.kind === 'http' ? '#gf-network' : '#gf-message'"/></svg></span>
+            <div class="vk-grow" style="min-width:0"><b class="vk-ellipsis" style="display:block">{ h.name }</b><span class="vk-sub">{ t('wh.k.' + h.kind) }</span></div>
+            <span :class="'vk-chip ' + (h.on ? 'ok' : '')"><i></i>{ h.on ? t('common.on') : t('common.off') }</span>
+          </div>
+          <div class="vk-row vk-between vk-sub" style="margin-top:10px;font-size:11.5px">
+            <span>{ t('wh.success', { p: A.fmt.pct(h.ok, 1) }) }</span>
+            <span>{ h.last_ms ? A.ago(h.last_ms) : t('common.never') }</span>
+          </div>
+        </div>
+      </button>
+    </div>
+
+    <div class="vk-stack" v-if="A.hook()">
+      <div class="vk-panel hl">
+        <div class="vk-ph">
+          <h2><svg class="i"><use href="#gf-send"/></svg>{ A.hook().name }</h2>
+          <div class="vk-ph-tools">
+            <button type="button" class="vk-switch" role="switch" :aria-checked="A.hook().on ? 'true' : 'false'" :aria-label="t('wh.enabled')" :disabled="!A.can('configure')" @click="A.toggleHook(A.hook())"></button>
+            <button type="button" class="vk-btn sm" @click="A.testHook(A.hook().id)" :disabled="A.hooks.testing === A.hook().id || !A.can('configure')"><svg class="i sm" :class="A.hooks.testing === A.hook().id ? 'vk-spin' : ''"><use :href="A.hooks.testing === A.hook().id ? '#gf-loader-circle' : '#gf-send'"/></svg>{ t('wh.test') }</button>
+          </div>
+        </div>
+        <dl class="vk-kv">
+          <dt>{ t('wh.url') }</dt><dd class="vk-mono">{ A.hook().url }</dd>
+          <dt>{ t('wh.format') }</dt><dd>{ t('wh.k.' + A.hook().kind) }</dd>
+          <dt>{ t('wh.secret') }</dt><dd><span class="vk-chip ok"><svg class="i sm"><use href="#gf-lock"/></svg>HMAC SHA256</span></dd>
+        </dl>
+        <hr class="vk-divider">
+        <div class="vk-grid vk-g-2">
+          <div class="vk-field">
+            <span class="vk-label">{ t('wh.events') }</span>
+            <div class="vk-stack" style="gap:8px">
+              <button type="button" class="vk-row vk-link" style="font-weight:600;font-size:13px" role="checkbox" v-for="ev in ['verdict', 'action', 'review.closed']" :key="ev" :aria-checked="A.hook().events.indexOf(ev) >= 0 ? 'true' : 'false'" :disabled="!A.can('configure')" @click="A.toggleHookEvent(A.hook(), ev)">
+                <span class="vk-check" :aria-checked="A.hook().events.indexOf(ev) >= 0 ? 'true' : 'false'" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12l5 5 9-11"/></svg></span>
+                <span class="vk-mono">{ ev }</span><span class="vk-sub" style="font-weight:500">{ t('wh.ev.' + ev) }</span>
+              </button>
+            </div>
+          </div>
+          <div class="vk-field">
+            <span class="vk-label">{ t('wh.minAction') }</span>
+            <div v-select="{ obj: A.hook(), key: 'min_action', block: true, label: t('wh.minAction'), options: ['none', 'log', 'review', 'shadow_queue', 'kick', 'restrict', 'ban'].map(a => ({ value: a, label: t('action.' + a) })) }"></div>
+            <span class="vk-help">{ t('wh.minActionHint') }</span>
+          </div>
+        </div>
+        <div style="margin-top:14px">
+          <div class="vk-code-bar"><i></i><i></i><i></i><span style="margin-left:8px">{ t('wh.headers') }</span><button type="button" class="vk-btn sm ghost" @click="A.copy(A.signatureExample())"><svg class="i sm"><use href="#gf-copy"/></svg>{ t('common.copy') }</button></div>
+          <div class="vk-code" style="white-space:pre-wrap;overflow-wrap:anywhere">{ A.signatureExample() }</div>
+          <p class="vk-sub" style="margin-top:8px">{ t('wh.verify') }</p>
+        </div>
+      </div>
+
+      <div class="vk-panel">
+        <div class="vk-ph">
+          <h2><svg class="i"><use href="#gf-history"/></svg>{ t('wh.log') }</h2>
+          <div class="vk-seg" role="radiogroup" v-roving :aria-label="t('wh.log')">
+            <button type="button" role="radio" v-for="f in ['all', 'ok', 'failed']" :key="f" :aria-checked="A.hooks.filter === f ? 'true' : 'false'" @click="A.hooks.filter = f">{ t('wh.f.' + f) }</button>
+          </div>
+        </div>
+        <div class="vk-table-wrap">
+          <table class="vk-table">
+            <thead><tr><th>{ t('wh.delivery') }</th><th>{ t('wh.event') }</th><th>{ t('common.status') }</th><th class="r">{ t('wh.attempts') }</th><th class="r">{ t('wh.latency') }</th><th class="r">{ t('common.when') }</th></tr></thead>
+            <tbody>
+              <tr v-for="d in A.hookDeliveries()" :key="d.id">
+                <td class="vk-mono vk-sub" style="font-size:11.5px">{ d.id.slice(0, 16) }</td>
+                <td><span class="vk-tag">{ d.event }</span></td>
+                <td><span :class="'vk-chip ' + (d.code < 300 ? 'ok' : d.code === 429 ? 'warn' : 'bad')"><i></i>HTTP { d.code }</span></td>
+                <td class="r vk-num">{ d.attempts }</td>
+                <td class="r vk-num">{ d.latency_ms } ms</td>
+                <td class="r vk-sub">{ A.ago(d.at_ms) }</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="vk-sub" v-if="!A.hookDeliveries().length" style="padding:12px 0">{ t('wh.noDeliveries') }</p>
+      </div>
+    </div>
+    <div class="vk-panel" v-else><div class="vk-empty"><!-- @art connect --><h3>{ t('wh.emptyTitle') }</h3><p>{ t('wh.empty') }</p></div></div>
+  </div>
+
+  <div class="vk-panel" style="margin-top:16px">
+    <div class="vk-ph"><h2><svg class="i"><use href="#gf-bell-ring"/></svg>{ t('wh.alerts') }</h2><span class="vk-sub">{ t('wh.alertsSub') }</span></div>
+    <div class="vk-rule" v-for="r in A.hooks.rules" :key="r.id" :class="r.on ? '' : 'off'" style="grid-template-columns:auto minmax(0, 1.2fr) minmax(200px, 1.4fr) 160px">
+      <span :class="'vk-tile ' + r.color"><svg class="i"><use :href="'#gf-' + r.icon"/></svg></span>
+      <div style="min-width:0"><h4 style="font-family:var(--vk-text)">{ t('wh.ar.' + r.id) }</h4><p>{ t('wh.ar.' + r.id + '.hint') }</p></div>
+      <div class="vk-slider-row">
+        <button type="button" class="vk-switch" role="switch" :aria-checked="r.on ? 'true' : 'false'" :aria-label="t('wh.ar.' + r.id)" :disabled="!A.can('configure')" @click="r.on = !r.on"></button>
+        <div v-slider="{ obj: r, key: 'thr', min: r.min, max: r.max, step: r.step, label: t('wh.ar.' + r.id), text: r.thr + ' ' + r.unit, disabled: !r.on || !A.can('configure') }"></div>
+        <output class="vk-mono">{ r.thr } { r.unit }</output>
+      </div>
+      <div style="text-align:right">
+        <div v-select="{ obj: r, key: 'to', small: true, label: t('wh.sendTo'), options: A.hooks.list.map(h => ({ value: h.id, label: h.name })) }"></div>
+      </div>
+    </div>
+  </div>
+</section>

@@ -1,0 +1,18 @@
+{
+  "name": "valkyr-dashboard",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Operator dashboard for valkyr-server: live matches, trust, review, rules, bans and integrations in one static page.",
+  "license": "MIT OR Apache-2.0",
+  "repository": "https://github.com/kwy404/valkyr",
+  "type": "module",
+  "scripts": {
+    "build": "node tools/build.mjs",
+    "serve": "node tools/serve.mjs",
+    "dev": "node tools/build.mjs && node tools/serve.mjs",
+    "shots": "node tools/shots.mjs"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

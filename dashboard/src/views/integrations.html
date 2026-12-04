@@ -1,0 +1,118 @@
+<section class="vk-view" v-if="A.route === 'integrations'" aria-labelledby="in-h">
+  <div class="vk-head">
+    <div>
+      <span class="vk-eyebrow">{ t('in.eyebrow') }</span>
+      <h1 id="in-h">{ t('in.title') }</h1>
+      <p>{ t('in.lead') }</p>
+    </div>
+    <div class="vk-head-actions">
+      <button type="button" class="vk-btn primary" @click="A.openWizard(A.integ.game === 'all' ? 'ironfall' : A.integ.game)" :disabled="!A.can('configure')"><svg class="i sm"><use href="#gf-plus"/></svg>{ t('in.connect') }</button>
+    </div>
+  </div>
+
+  <div class="vk-grid vk-g-kpi" style="margin-bottom:16px">
+    <div class="vk-panel vk-stat"><div class="vk-stat-top"><span class="vk-tile green"><svg class="i"><use href="#gf-server"/></svg></span><span class="vk-stat-label">{ t('in.k.healthy') }</span></div><div class="vk-stat-value">{ A.integ.servers.filter(s => s.status === 'healthy').length }<small class="vk-faint"> / { A.integ.servers.length }</small></div></div>
+    <div class="vk-panel vk-stat"><div class="vk-stat-top"><span class="vk-tile cyan"><svg class="i"><use href="#gf-activity"/></svg></span><span class="vk-stat-label">{ t('in.k.events') }</span></div><div class="vk-stat-value">{ A.fmt.compact(A.integ.servers.reduce((s, x) => s + x.events_s, 0)) }</div></div>
+    <div class="vk-panel vk-stat"><div class="vk-stat-top"><span class="vk-tile gold"><svg class="i"><use href="#gf-users"/></svg></span><span class="vk-stat-label">{ t('in.k.players') }</span></div><div class="vk-stat-value">{ A.fmt.num(A.integ.servers.reduce((s, x) => s + x.players, 0)) }</div></div>
+    <div class="vk-panel vk-stat"><div class="vk-stat-top"><span class="vk-tile violet"><svg class="i"><use href="#gf-key"/></svg></span><span class="vk-stat-label">{ t('in.k.keys') }</span></div><div class="vk-stat-value">{ A.integ.keys.filter(k => k.roles.indexOf('ingest') >= 0).length }</div></div>
+  </div>
+
+  <div class="vk-panel hl" id="wizard" v-if="A.integ.wizard.open" style="margin-bottom:16px">
+    <div class="vk-ph"><h2><svg class="i"><use href="#gf-workflow"/></svg>{ t('in.wizard') }</h2><button type="button" class="vk-btn sm ghost icon" @click="A.integ.wizard.open = false" :aria-label="t('common.close')"><svg class="i sm"><use href="#gf-x"/></svg></button></div>
+    <ol class="vk-steps" :aria-label="t('in.wizard')" style="list-style:none;padding:0">
+      <li v-for="(s, i) in ['game', 'key', 'code', 'test', 'done']" :key="s" :class="'vk-step ' + (A.integ.wizard.step === i ? 'on' : A.integ.wizard.step > i ? 'done' : '')" :aria-current="A.integ.wizard.step === i ? 'step' : null"><b><span>{ i + 1 }</span></b>{ t('in.s.' + s) }</li>
+    </ol>
+
+    <div v-if="A.integ.wizard.step === 0" class="vk-stack">
+      <div class="vk-grid vk-g-2">
+        <div class="vk-field"><span class="vk-label">{ t('common.game') }</span><div v-select="{ obj: A.integ.wizard, key: 'game', block: true, label: t('common.game'), options: A.games.map(g => ({ value: g.id, label: g.name })) }"></div></div>
+        <div class="vk-field"><span class="vk-label">{ t('in.region') }</span><div v-select="{ obj: A.integ.wizard, key: 'region', block: true, label: t('in.region'), options: ['eu-west', 'eu-north', 'us-east', 'us-west', 'sa-east', 'ap-tokyo', 'ap-sydney'].map(r => ({ value: r, label: r })) }"></div></div>
+      </div>
+      <span class="vk-label">{ t('in.plugin') }</span>
+      <div class="vk-grid vk-g-plugins" role="radiogroup" v-roving :aria-label="t('in.plugin')">
+        <button type="button" role="radio" class="vk-plugin" v-for="p in A.plugins()" :key="p.id" :aria-checked="A.integ.wizard.plugin === p.id ? 'true' : 'false'" @click="A.integ.wizard.plugin = p.id">
+          <span class="vk-tile sm steel"><svg class="i"><use :href="'#gf-' + p.icon"/></svg></span>
+          <span style="min-width:0"><b class="vk-ellipsis" style="display:block">{ p.name }</b><small class="vk-sub">{ p.lang }</small></span>
+        </button>
+      </div>
+    </div>
+
+    <div v-if="A.integ.wizard.step === 1" class="vk-stack">
+      <p class="vk-muted">{ t('in.keyLead') }</p>
+      <div class="vk-field" style="max-width:420px"><label class="vk-label" for="wz-key">{ t('in.keyName') }</label><input id="wz-key" class="vk-input mono" v-model="A.integ.wizard.keyName" spellcheck="false"></div>
+      <div class="vk-row" style="flex-wrap:wrap;gap:6px"><span class="vk-chip cyan">ingest</span><span class="vk-sub">{ t('in.keyRole') }</span></div>
+    </div>
+
+    <div v-if="A.integ.wizard.step === 2" class="vk-stack">
+      <div class="vk-notice warn"><svg class="i"><use href="#gf-key"/></svg><span>{ t('in.keyOnce') } <b class="vk-mono" style="overflow-wrap:anywhere">{ A.integ.wizard.key }</b></span></div>
+      <div>
+        <div class="vk-code-bar"><i></i><i></i><i></i><span style="margin-left:8px">{ A.pluginName(A.integ.wizard.plugin) }</span><button type="button" class="vk-btn sm ghost" @click="A.copy(A.snippet().replace(/<[^>]+>/g, '').replace(/&amp;/g, '&'))"><svg class="i sm"><use href="#gf-copy"/></svg>{ t('common.copy') }</button></div>
+        <pre class="vk-code" v-html="A.snippet()"></pre>
+      </div>
+      <p class="vk-sub">{ t('in.docs', { path: (A.plugins().find(p => p.id === A.integ.wizard.plugin) || {}).path }) }</p>
+    </div>
+
+    <div v-if="A.integ.wizard.step === 3" class="vk-stack">
+      <p class="vk-muted">{ t('in.testLead') }</p>
+      <div class="vk-row" style="gap:12px;flex-wrap:wrap">
+        <button type="button" class="vk-btn" @click="A.wizardTest()" :disabled="A.integ.wizard.test === 'wait'"><svg class="i sm" :class="A.integ.wizard.test === 'wait' ? 'vk-spin' : ''"><use :href="A.integ.wizard.test === 'wait' ? '#gf-loader-circle' : '#gf-radar'"/></svg>{ t('in.listen') }</button>
+        <span class="vk-chip ok" v-if="A.integ.wizard.test === 'ok'"><svg class="i sm"><use href="#gf-check"/></svg>{ t('in.testOk') }</span>
+        <span class="vk-sub" v-if="A.integ.wizard.test === 'wait'">{ t('in.waiting') }</span>
+      </div>
+    </div>
+
+    <div v-if="A.integ.wizard.step === 4" class="vk-empty">
+      <!-- @art connect -->
+      <h3>{ t('in.doneTitle') }</h3>
+      <p>{ t('in.doneLead', { game: A.gameName(A.integ.wizard.game) }) }</p>
+    </div>
+
+    <div class="vk-dialog-foot">
+      <button type="button" class="vk-btn ghost" @click="A.wizardBack()" v-if="A.integ.wizard.step > 0 && A.integ.wizard.step < 4"><svg class="i sm"><use href="#gf-chevron-left"/></svg>{ t('common.back') }</button>
+      <button type="button" class="vk-btn primary" @click="A.wizardNext()" v-if="A.integ.wizard.step < 3">{ A.integ.wizard.step === 1 ? t('in.createKey') : t('in.next') }<svg class="i sm"><use href="#gf-chevron-right"/></svg></button>
+      <button type="button" class="vk-btn primary" @click="A.wizardNext()" v-if="A.integ.wizard.step === 3" :disabled="A.integ.wizard.test !== 'ok'">{ t('in.next') }<svg class="i sm"><use href="#gf-chevron-right"/></svg></button>
+      <button type="button" class="vk-btn primary" @click="A.wizardFinish()" v-if="A.integ.wizard.step === 4"><svg class="i sm"><use href="#gf-check"/></svg>{ t('in.finish') }</button>
+    </div>
+  </div>
+
+  <div class="vk-notice warn" v-if="A.integ.missing" style="margin-bottom:16px"><svg class="i"><use href="#gf-circle-alert"/></svg><span>{ t('common.needsEndpoint', { path: 'GET /v1/integrations/servers' }) }</span></div>
+
+  <div class="vk-panel">
+    <div class="vk-ph">
+      <h2><svg class="i"><use href="#gf-router"/></svg>{ t('in.servers') }</h2>
+      <div class="vk-ph-tools">
+        <div class="vk-input-icon"><svg class="i sm"><use href="#gf-search"/></svg><input class="vk-input" type="search" v-model="A.integ.q" :placeholder="t('in.filterPh')" :aria-label="t('in.filterPh')" style="width:200px"></div>
+        <div v-select="{ obj: A.integ, key: 'game', small: true, label: t('common.game'), options: [{ value: 'all', label: t('common.all') }].concat(A.games.map(g => ({ value: g.id, label: g.name }))) }"></div>
+      </div>
+    </div>
+    <div class="vk-table-wrap">
+      <table class="vk-table">
+        <thead><tr><th>{ t('in.server') }</th><th>{ t('common.game') }</th><th>{ t('in.plugin') }</th><th class="r">{ t('in.eventsS') }</th><th class="r">p95</th><th class="r">{ t('in.playersCol') }</th><th>{ t('common.status') }</th><th class="r">{ t('in.seen') }</th></tr></thead>
+        <tbody>
+          <tr v-for="s in A.serversList()" :key="s.id">
+            <td><b class="vk-mono" style="font-size:12.5px">{ s.id }</b><div class="vk-sub vk-mono">v{ s.version } / { s.key }</div></td>
+            <td><span class="vk-dot" style="display:inline-block;margin-right:8px;box-shadow:none" :style="'background:var(--vk-' + A.gameColor(s.game) + ')'"></span>{ A.gameName(s.game) }</td>
+            <td>{ A.pluginName(s.plugin) }</td>
+            <td class="r vk-num">{ A.fmt.num(s.events_s) }</td>
+            <td class="r vk-num" :class="s.p95_ms > 30 ? 'vk-gold' : ''">{ s.p95_ms } ms</td>
+            <td class="r vk-num">{ A.fmt.num(s.players) }</td>
+            <td><span :class="'vk-chip ' + (s.status === 'healthy' ? 'ok' : s.status === 'degraded' ? 'warn' : 'bad')"><i></i>{ t('in.st.' + s.status) }</span></td>
+            <td class="r vk-sub">{ A.ago(s.last_seen_ms) }</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="vk-sub" v-if="!A.serversList().length" style="padding:12px 0">{ t('in.noServers') }</p>
+  </div>
+
+  <div class="vk-panel" style="margin-top:16px">
+    <div class="vk-ph"><h2><svg class="i"><use href="#gf-puzzle"/></svg>{ t('in.plugins') }</h2><span class="vk-sub">{ t('in.pluginsSub') }</span></div>
+    <div class="vk-grid vk-g-plugins">
+      <div class="vk-plugin static" v-for="p in A.plugins()" :key="p.id">
+        <span class="vk-tile sm steel"><svg class="i"><use :href="'#gf-' + p.icon"/></svg></span>
+        <span style="min-width:0" class="vk-grow"><b class="vk-ellipsis" style="display:block">{ p.name }</b><small class="vk-sub vk-mono">{ p.path }</small></span>
+        <span :class="'vk-chip ' + (p.status === 'tested' ? 'ok' : '')">{ t('in.ps.' + p.status) }</span>
+      </div>
+    </div>
+  </div>
+</section>

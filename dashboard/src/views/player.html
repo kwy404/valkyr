@@ -1,0 +1,220 @@
+<section class="vk-view" v-if="A.route === 'player'" aria-labelledby="pl-h">
+  <div class="vk-panel" v-if="A.prof.error"><div class="vk-empty"><!-- @art unplugged --><h3>{ t('player.notFound') }</h3><p>{ A.prof.error }</p><button type="button" class="vk-btn sm" @click="A.go('overview')">{ t('common.back') }</button></div></div>
+  <div class="vk-panel" v-if="!A.prof.data && !A.prof.error"><div class="vk-empty"><svg class="i xl vk-spin"><use href="#gf-loader-circle"/></svg><p>{ t('common.loading') }</p></div></div>
+
+  <div v-if="A.prof.data">
+    <div class="vk-panel vk-hero vk-hud" :style="'--hero:' + A.bandVar(A.trustBand(A.prof.data.report.trust)) + ';margin-bottom:16px;padding:22px 24px'">
+      <div class="vk-hero-bg"></div>
+      <div class="vk-row" style="gap:22px;flex-wrap:wrap;align-items:center">
+        <span class="vk-ava lg" :style="'--h:' + A.fmt.hue(A.prof.data.id)">{ A.fmt.initials(A.prof.data.name) }</span>
+        <div class="vk-grow" style="min-width:220px">
+          <span class="vk-eyebrow">{ t('player.eyebrow') }</span>
+          <h1 id="pl-h" style="font-size:30px;margin:4px 0 6px">{ A.prof.data.name }</h1>
+          <div class="vk-row" style="flex-wrap:wrap;gap:6px">
+            <button type="button" class="vk-tag vk-link" style="font-weight:500" @click="A.copy(String(A.prof.data.id))" :title="t('common.copy')"><svg class="i sm" style="margin-right:5px"><use href="#gf-copy"/></svg>{ A.prof.data.id }</button>
+            <span class="vk-tag" v-if="A.prof.data.game">{ A.gameName(A.prof.data.game) }</span>
+            <span class="vk-tag" v-if="A.prof.data.region">{ A.prof.data.region }</span>
+            <span class="vk-tag" v-if="A.prof.data.platform">{ t('platform.' + A.prof.data.platform) }</span>
+            <span :class="A.prof.data.status === 'restricted' ? 'vk-chip red' : 'vk-chip ok'"><i></i>{ t('player.status.' + A.prof.data.status) }</span>
+            <span class="vk-chip cyan" v-if="A.prof.data.online"><i class="vk-blink"></i>{ t('player.online') }</span>
+          </div>
+          <p class="vk-sub vk-mono" style="margin-top:10px;max-width:80ch">{ A.prof.data.report.reason }</p>
+        </div>
+        <div class="vk-row" style="gap:20px">
+          <div class="vk-score-ring">
+            <div v-chart="{ kind: 'ring', v: A.prof.data.report.trust / 100, color: A.trustBand(A.prof.data.report.trust), size: 120 }" style="width:120px;height:120px"></div>
+            <div class="val"><div><b>{ A.fmt.num(A.prof.data.report.trust, 1) }</b><small>{ t('common.trust') }</small></div></div>
+          </div>
+          <dl class="vk-kv" style="font-size:12.5px">
+            <dt>{ t('player.prob') }</dt><dd class="vk-num">{ A.fmt.pct(A.prof.data.report.probability, 1) }</dd>
+            <dt>{ t('player.action') }</dt><dd><span :class="'vk-chip ' + A.prof.data.report.action">{ A.actionLabel(A.prof.data.report.action) }</span></dd>
+            <dt>{ t('player.flags') }</dt><dd class="vk-num">{ A.prof.data.report.total_flags }</dd>
+            <dt v-if="A.prof.data.matches">{ t('player.matches') }</dt><dd class="vk-num" v-if="A.prof.data.matches">{ A.fmt.num(A.prof.data.matches) }</dd>
+          </dl>
+        </div>
+      </div>
+      <hr class="vk-divider" style="margin:18px 0 14px">
+      <div class="vk-row" style="flex-wrap:wrap;gap:8px">
+        <button type="button" class="vk-btn sm" @click="A.openAction('flag')" :disabled="!A.can('act')"><svg class="i sm"><use href="#gf-flag"/></svg>{ t('action.flag') }</button>
+        <button type="button" class="vk-btn sm" @click="A.openAction('review')" :disabled="!A.can('act')"><svg class="i sm"><use href="#gf-scan-face"/></svg>{ t('action.review') }</button>
+        <button type="button" class="vk-btn sm" @click="A.openAction('shadow_queue')" :disabled="!A.can('act')"><svg class="i sm"><use href="#gf-ghost"/></svg>{ t('action.shadow_queue') }</button>
+        <button type="button" class="vk-btn sm" @click="A.openAction('kick')" :disabled="!A.can('act')"><svg class="i sm"><use href="#gf-log-out"/></svg>{ t('action.kick') }</button>
+        <button type="button" class="vk-btn sm danger" @click="A.openAction('ban')" :disabled="!A.can('ban')"><svg class="i sm"><use href="#gf-ban"/></svg>{ t('action.ban') }</button>
+        <button type="button" class="vk-btn sm" @click="A.openAction('unban')" :disabled="!A.can('ban') || A.prof.data.status !== 'restricted'"><svg class="i sm"><use href="#gf-unlock"/></svg>{ t('action.unban') }</button>
+        <span class="vk-sub" style="margin-left:auto" v-if="!A.can('act')"><svg class="i sm"><use href="#gf-lock"/></svg> { t('player.readOnly', { role: t('role.' + A.user.role) }) }</span>
+      </div>
+    </div>
+
+    <div class="vk-tabs" role="tablist" v-roving :aria-label="t('player.sections')">
+      <button type="button" role="tab" v-for="tb in ['overview', 'signals', 'replays', 'linked', 'actions']" :key="tb" :aria-selected="A.prof.tab === tb ? 'true' : 'false'" @click="A.setTab(tb)" :id="'pt-' + tb" :aria-controls="'pp-' + tb">
+        <svg class="i sm"><use :href="'#gf-' + ({ overview: 'layout-dashboard', signals: 'flag', replays: 'film', linked: 'link', actions: 'history' })[tb]"/></svg>{ t('player.tab.' + tb) }
+      </button>
+    </div>
+
+    <div class="vk-notice warn" style="margin-bottom:16px" v-if="A.mode === 'live' && A.prof.missing"><svg class="i"><use href="#gf-plug"/></svg><span>{ t('player.partial') } <code class="vk-mono">{ A.prof.missing }</code></span></div>
+
+    <div v-if="A.prof.tab === 'overview'" role="tabpanel" id="pp-overview" aria-labelledby="pt-overview" class="vk-view">
+      <div class="vk-grid vk-g-2">
+        <div class="vk-panel">
+          <div class="vk-ph"><h2><svg class="i"><use href="#gf-chart-line"/></svg>{ t('player.trustHistory') } <small>30D</small></h2><span class="vk-sub">{ t('player.trustHistorySub') }</span></div>
+          <div v-chart="{ kind: 'area', h: 230, xfmt: 'day', yMax: 100, label: t('player.trustHistory'), band: [80, 100], bandColor: 'green', series: [{ name: 'trust', color: A.trustBand(A.prof.data.report.trust), values: A.prof.data.history, glow: true, fmt: v => A.fmt.num(v, 1) }] }" v-if="A.prof.data.history.length > 1"></div>
+          <p class="vk-sub" v-else>{ t('player.noHistory') }</p>
+        </div>
+        <div class="vk-panel">
+          <div class="vk-ph"><h2><svg class="i"><use href="#gf-brain"/></svg>{ t('player.aimModel') }</h2><span class="vk-chip violet">aim v3</span></div>
+          <div v-chart="{ kind: 'area', h: 230, xfmt: 'day', yMax: 1, label: t('player.aimModel'), marks: [], band: [0.92, 1], bandColor: 'red', yfmt: v => v.toFixed(1), series: [{ name: 'score', color: 'violet', values: A.prof.data.aim, dots: true, dotColor: v => v >= 0.92 ? 'red' : 'violet', fmt: v => v.toFixed(3) }] }" v-if="A.prof.data.aim.length"></div>
+          <div class="vk-empty" v-else><!-- @art unplugged --><p>{ t('common.needsEndpoint', { path: 'GET /v1/players/{player}/aim' }) }</p></div>
+          <p class="vk-sub" style="margin-top:6px">{ t('player.aimModelSub') }</p>
+        </div>
+      </div>
+      <div class="vk-grid vk-g-2" style="margin-top:16px">
+        <div class="vk-panel">
+          <div class="vk-ph"><h2><svg class="i"><use href="#gf-sliders"/></svg>{ t('player.factors') }</h2><span class="vk-sub">{ t('player.factorsSub') }</span></div>
+          <div class="vk-stack" style="gap:10px" v-if="A.prof.data.features.length">
+            <div v-for="f in A.prof.data.features" :key="f.name" class="vk-row" style="gap:12px">
+              <span class="vk-mono vk-ellipsis" style="width:140px;font-size:12px">{ f.name }</span>
+              <div class="vk-grow" style="position:relative;height:10px;background:var(--vk-panel3)">
+                <div :style="'position:absolute;top:0;bottom:0;left:' + (f.value >= 0 ? 30 : 30 + f.value / 2.5 * 70) + '%;width:' + Math.abs(f.value) / 2.5 * 70 + '%;background:' + (f.value >= 0 ? 'var(--vk-red)' : 'var(--vk-green)')"></div>
+                <div style="position:absolute;left:30%;top:-3px;bottom:-3px;width:1px;background:var(--vk-ink3)"></div>
+              </div>
+              <b class="vk-num" style="width:48px;text-align:right" :class="f.value >= 0 ? 'vk-red' : 'vk-green'">{ f.value >= 0 ? '+' : '' }{ f.value.toFixed(2) }</b>
+            </div>
+          </div>
+          <p class="vk-sub" v-else>{ t('player.noFactors') }</p>
+        </div>
+        <div class="vk-panel">
+          <div class="vk-ph"><h2><svg class="i"><use href="#gf-file-text"/></svg>{ t('player.recentFlags') }</h2><button type="button" class="vk-btn sm ghost" @click="A.setTab('signals')">{ t('common.viewAll') }<svg class="i sm"><use href="#gf-chevron-right"/></svg></button></div>
+          <ul class="vk-feed">
+            <li v-for="f in A.prof.data.flags.slice(0, 5)" :key="f.rule + f.server_time_ms">
+              <span :class="'vk-tile sm ' + A.catColor(f.category)"><svg class="i"><use :href="'#gf-' + A.ruleIcon(f.rule)"/></svg></span>
+              <div style="min-width:0"><b class="vk-mono" style="font-size:12.5px">{ f.rule }</b><p>{ f.summary }</p></div>
+              <span class="t">{ A.ago(f.server_time_ms) }</span>
+            </li>
+          </ul>
+          <div class="vk-empty" v-if="!A.prof.data.flags.length"><!-- @art all-clear --><p>{ t('player.noFlags') }</p></div>
+        </div>
+      </div>
+    </div>
+
+    <div v-if="A.prof.tab === 'signals'" role="tabpanel" id="pp-signals" aria-labelledby="pt-signals" class="vk-view">
+      <div class="vk-grid vk-g-side">
+        <div class="vk-panel">
+          <div class="vk-ph"><h2><svg class="i"><use href="#gf-flag"/></svg>{ t('player.signals') }</h2><span class="vk-sub">{ t('player.signalsSub') }</span></div>
+          <div class="vk-empty" v-if="!A.prof.data.report.rules.length"><!-- @art all-clear --><h3>{ t('player.cleanTitle') }</h3><p>{ t('player.noFlags') }</p></div>
+          <div class="vk-signal" v-for="r in A.prof.data.report.rules" :key="r[0]">
+            <span :class="'vk-tile ' + A.catColor(A.ruleCat(r[0]))"><svg class="i"><use :href="'#gf-' + A.ruleIcon(r[0])"/></svg></span>
+            <div style="min-width:0">
+              <h4>{ r[0] } <span class="vk-tag" style="margin-left:6px">{ t('cat.' + A.ruleCat(r[0])) }</span></h4>
+              <p>{ A.ruleDesc(r[0]) }</p>
+              <div class="vk-meter" style="margin-top:10px;max-width:360px" :style="'--v:' + Math.min(100, r[1].llr / 4 * 100) + '%;--f:' + Math.min(1, r[1].llr / 4)"><i></i></div>
+              <div class="vk-ev">
+                <span v-for="f in A.prof.data.flags.filter(x => x.rule === r[0]).slice(0, 3)" :key="f.server_time_ms" class="over" :title="f.summary"><b>{ f.evidence[0].observed }</b> { f.evidence[0].unit } / { t('player.limit') } { f.evidence[0].limit }</span>
+              </div>
+            </div>
+            <div style="text-align:right">
+              <div class="vk-stat-label">LLR</div>
+              <b class="vk-num" style="font-size:20px">{ r[1].llr.toFixed(2) }</b>
+              <div class="vk-sub">{ t('player.times', { n: r[1].count }) }</div>
+              <div class="vk-sub">{ A.ago(r[1].last_ms) }</div>
+            </div>
+          </div>
+        </div>
+        <div class="vk-panel">
+          <div class="vk-ph"><h2><svg class="i"><use href="#gf-circle-help"/></svg>{ t('player.howTitle') }</h2></div>
+          <div class="vk-stack" style="gap:12px;font-size:13px" class="vk-muted">
+            <p class="vk-muted">{ t('player.how1') }</p>
+            <p class="vk-muted">{ t('player.how2') }</p>
+            <div class="vk-code" style="white-space:pre-wrap" v-pre>posterior = prior x exp(sum of rule LLR)
+trust = 100 x (1 - posterior)</div>
+            <p class="vk-muted">{ t('player.how3') }</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div v-if="A.prof.tab === 'replays'" role="tabpanel" id="pp-replays" aria-labelledby="pt-replays" class="vk-view">
+      <div class="vk-panel" v-if="!A.prof.data.replays.length"><div class="vk-empty"><!-- @art unplugged --><h3>{ t('replay.none') }</h3><p>{ A.mode === 'live' ? t('common.needsEndpoint', { path: 'GET /v1/replays/{ref}' }) : t('replay.noneHint') }</p></div></div>
+      <div class="vk-grid vk-g-split" v-if="A.prof.data.replays.length">
+        <div class="vk-panel">
+          <div class="vk-ph"><h2><svg class="i"><use href="#gf-film"/></svg>{ t('replay.clips') }</h2></div>
+          <div class="vk-stack" style="gap:8px" role="radiogroup" v-roving :aria-label="t('replay.clips')">
+            <button type="button" role="radio" class="vk-case-card" v-for="(r, i) in A.prof.data.replays" :key="r.id" :aria-checked="A.prof.replayIdx === i ? 'true' : 'false'" :aria-current="A.prof.replayIdx === i ? 'true' : 'false'" @click="A.pickReplay(i)">
+              <div class="vk-panel flat" style="padding:12px 14px">
+                <div class="vk-row"><span :class="'vk-tile sm ' + A.catColor(A.ruleCat(r.rule))"><svg class="i"><use :href="'#gf-' + A.ruleIcon(r.rule)"/></svg></span><div class="vk-grow"><b class="vk-mono" style="font-size:12.5px">{ r.rule }</b><div class="vk-sub">{ A.mapName(r.map) } / { A.fmt.dur(r.dur_ms) }</div></div><span class="vk-sub">{ A.ago(r.at_ms) }</span></div>
+              </div>
+            </button>
+          </div>
+        </div>
+        <div class="vk-panel vk-hud">
+          <div class="vk-ph"><h2><svg class="i"><use href="#gf-scan"/></svg>{ t('replay.viewer') }</h2><span class="vk-sub vk-mono">{ A.prof.data.replays[A.prof.replayIdx].id } / { A.prof.data.replays[A.prof.replayIdx].match }</span></div>
+          <!-- @view replay-player -->
+        </div>
+      </div>
+    </div>
+
+    <div v-if="A.prof.tab === 'linked'" role="tabpanel" id="pp-linked" aria-labelledby="pt-linked" class="vk-view">
+      <div class="vk-grid vk-g-side">
+        <div class="vk-panel">
+          <div class="vk-ph"><h2><svg class="i"><use href="#gf-link"/></svg>{ t('linked.title') }</h2>
+            <button type="button" class="vk-btn sm" v-if="!A.prof.reveal && A.prof.data.linked.length" @click="A.revealLinked()" :disabled="!A.linkedVisible()"><svg class="i sm"><use href="#gf-eye"/></svg>{ t('linked.reveal') }</button>
+            <button type="button" class="vk-btn sm" v-if="A.prof.reveal" @click="A.prof.reveal = false"><svg class="i sm"><use href="#gf-eye-off"/></svg>{ t('linked.hide') }</button>
+          </div>
+          <div class="vk-empty" v-if="!A.prof.data.linked.length"><!-- @art all-clear --><p>{ A.mode === 'live' ? t('common.needsEndpoint', { path: 'GET /v1/players/{player}/links' }) : t('linked.none') }</p></div>
+          <div class="vk-table-wrap" v-if="A.prof.data.linked.length">
+            <table class="vk-table">
+              <thead><tr><th>{ t('linked.kind') }</th><th>{ t('linked.account') }</th><th>{ t('linked.identifier') }</th><th class="r">{ t('linked.confidence') }</th><th>{ t('common.status') }</th></tr></thead>
+              <tbody>
+                <tr v-for="l in A.prof.data.linked" :key="l.player + l.kind">
+                  <td><span class="vk-row" style="gap:8px"><svg class="i sm vk-faint"><use :href="'#gf-' + ({ hardware: 'cpu', payment: 'id-card', network: 'network', device: 'smartphone', friend_graph: 'share-nodes' })[l.kind]"/></svg>{ t('linked.k.' + l.kind) }</span></td>
+                  <td><button type="button" class="vk-link" v-if="A.prof.reveal" @click="A.openPlayer(l.player)">{ l.name }</button><span class="vk-mono vk-faint" v-else>{ A.fmt.mask(String(l.player), 3) }</span></td>
+                  <td class="vk-mono" style="font-size:12px">{ A.prof.reveal ? l.hash : 'sha256:' + '********' }</td>
+                  <td class="r vk-num">{ A.fmt.pct(l.confidence, 0) }</td>
+                  <td><span :class="l.status === 'restricted' ? 'vk-chip red' : 'vk-chip ok'">{ t('linked.s.' + l.status) }</span></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+        <div class="vk-panel">
+          <div class="vk-ph"><h2><svg class="i"><use href="#gf-lock"/></svg>{ t('linked.privacy') }</h2></div>
+          <ul class="vk-stack" style="gap:10px;list-style:none;margin:0;padding:0;font-size:13px">
+            <li class="vk-row" style="align-items:flex-start"><svg class="i sm vk-green"><use href="#gf-check"/></svg><span class="vk-muted">{ t('linked.p1') }</span></li>
+            <li class="vk-row" style="align-items:flex-start"><svg class="i sm vk-green"><use href="#gf-check"/></svg><span class="vk-muted">{ t('linked.p2') }</span></li>
+            <li class="vk-row" style="align-items:flex-start"><svg class="i sm vk-green"><use href="#gf-check"/></svg><span class="vk-muted">{ t('linked.p3', { role: t('role.' + A.settings.privacy.linked_visibility) }) }</span></li>
+          </ul>
+          <hr class="vk-divider">
+          <div class="vk-field"><span class="vk-label">{ t('linked.visibility') }</span>
+            <div v-select="{ obj: A.settings.privacy, key: 'linked_visibility', block: true, label: t('linked.visibility'), options: [{ value: 'owner', label: t('role.owner') }, { value: 'admin', label: t('role.admin') }, { value: 'moderator', label: t('role.moderator') }] }"></div>
+            <span class="vk-help">{ t('linked.visibilityHint') }</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div v-if="A.prof.tab === 'actions'" role="tabpanel" id="pp-actions" aria-labelledby="pt-actions" class="vk-view">
+      <div class="vk-grid vk-g-side">
+        <div class="vk-panel">
+          <div class="vk-ph"><h2><svg class="i"><use href="#gf-history"/></svg>{ t('player.trail') }</h2><span class="vk-sub">{ t('player.trailSub') }</span></div>
+          <ol class="vk-timeline">
+            <li v-for="e in A.prof.data.events" :key="e.at_ms + e.kind" :style="'--c:' + (e.kind === 'ban' || e.kind === 'kick' ? 'var(--vk-red)' : e.kind === 'unban' ? 'var(--vk-green)' : e.kind === 'review' ? 'var(--vk-violet)' : 'var(--vk-gold)')">
+              <div class="vk-row vk-between"><b>{ t('event.' + e.text, { action: A.actionLabel(e.action || 'none'), rule: e.rule || '' }) }</b><span class="t">{ A.fmt.date(e.at_ms) }</span></div>
+              <div class="vk-sub">{ t('player.by') } { e.actor }<span v-if="e.duration && (e.kind === 'ban' || e.kind === 'restrict' || e.kind === 'shadow_queue')"> / { t('dur.' + e.duration) }</span></div>
+              <p class="vk-muted" style="font-size:12.5px;margin-top:4px" v-if="e.reason">"{ e.reason }"</p>
+            </li>
+          </ol>
+        </div>
+        <div class="vk-panel">
+          <div class="vk-ph"><h2><svg class="i"><use href="#gf-ban"/></svg>{ t('player.sanctions') }</h2></div>
+          <div class="vk-stack" style="gap:10px" v-if="A.prof.data.bans.length">
+            <div v-for="b in A.prof.data.bans" :key="b.id" class="vk-panel flat" style="padding:12px 14px;--cut:10px">
+              <div class="vk-row vk-between"><span :class="'vk-chip ' + b.action">{ A.actionLabel(b.action) }</span><span :class="'vk-chip ' + (b.status === 'active' ? 'red' : b.status === 'revoked' ? 'ok' : '')">{ t('bans.s.' + b.status) }</span></div>
+              <p class="vk-sub vk-mono" style="margin-top:8px">{ b.reason }</p>
+              <div class="vk-sub" style="margin-top:4px">{ A.fmt.date(b.at_ms) } / { b.by }</div>
+            </div>
+          </div>
+          <div class="vk-empty" v-else><!-- @art all-clear --><p>{ t('player.noSanctions') }</p></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>

@@ -1,0 +1,172 @@
+<section class="vk-view" v-if="A.route === 'review'" aria-labelledby="rv-h">
+  <div class="vk-head">
+    <div>
+      <span class="vk-eyebrow">{ t('rv.eyebrow') }</span>
+      <h1 id="rv-h">{ t('rv.title') }</h1>
+      <p>{ t('rv.lead') }</p>
+    </div>
+    <div class="vk-head-actions">
+      <span class="vk-chip violet" style="height:30px"><svg class="i sm"><use href="#gf-scan-face"/></svg>{ t('rv.session', { n: A.review.session.voted }) }</span>
+    </div>
+  </div>
+
+  <div class="vk-notice bad" role="alert" v-if="A.review.error" style="margin-bottom:16px"><svg class="i"><use href="#gf-circle-alert"/></svg><span>{ A.review.error }</span></div>
+
+  <div class="vk-grid vk-g-review">
+    <div class="vk-stack" style="align-self:start">
+      <div class="vk-seg" role="radiogroup" v-roving :aria-label="t('rv.filter')" style="width:100%">
+        <button type="button" role="radio" v-for="f in ['open', 'voted', 'closed', 'all']" :key="f" :aria-checked="A.review.filter === f ? 'true' : 'false'" @click="A.review.filter = f" style="flex:1">{ t('rv.f.' + f) }</button>
+      </div>
+      <div class="vk-stack" style="gap:10px" role="list" :aria-label="t('rv.cases')">
+        <button type="button" class="vk-case-card vk-rise" role="listitem" v-for="(c, i) in A.reviewCases()" :key="c.id" :style="'--i:' + i" :aria-current="A.review.sel === c.id ? 'true' : 'false'" @click="A.pickCase(c.id)">
+          <div class="vk-panel">
+            <div class="vk-row" style="gap:10px">
+              <span class="vk-ava" :style="'--h:' + A.fmt.hue(c.suspect)">{ A.fmt.initials(c.name) }</span>
+              <div class="vk-grow" style="min-width:0">
+                <div class="vk-row" style="gap:6px"><b class="vk-ellipsis">{ c.name }</b><span class="vk-chip gold" v-if="c.gold" :title="t('rv.goldHint')">{ t('rv.gold') }</span></div>
+                <div class="vk-sub vk-mono">#{ c.id } / { A.ago(c.opened_ms) }</div>
+              </div>
+              <span :class="'vk-chip ' + (c.priority === 'high' ? 'red' : c.priority === 'medium' ? 'gold' : '')">{ t('rv.p.' + c.priority) }</span>
+            </div>
+            <div class="vk-row" style="flex-wrap:wrap;gap:5px;margin-top:10px">
+              <span class="vk-tag" v-for="r in c.rules.slice(0, 3)" :key="r">{ r }</span>
+            </div>
+            <div class="vk-row vk-between vk-sub" style="margin-top:10px;font-size:11.5px" v-if="c.votes">
+              <span>{ t('rv.votes', { n: c.votes.cheating + c.votes.clean + c.votes.unsure, min: c.min_votes }) }</span>
+              <span v-if="c.status === 'closed'" class="vk-chip">{ t('rv.closedChip') }</span>
+              <span v-else-if="c.voted" class="vk-chip ok"><svg class="i sm"><use href="#gf-check"/></svg>{ t('rv.votedChip') }</span>
+              <span v-else class="vk-chip cyan"><i class="vk-blink"></i>{ t('rv.waiting') }</span>
+            </div>
+          </div>
+        </button>
+        <div class="vk-panel" v-if="!A.reviewCases().length">
+          <div class="vk-empty"><!-- @art all-clear --><h3>{ t('rv.emptyTitle') }</h3><p>{ t('rv.empty') }</p></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="vk-stack" v-if="A.currentCase()">
+      <div class="vk-panel hl vk-hero" style="--hero:var(--vk-violet)">
+        <div class="vk-hero-bg"></div>
+        <div class="vk-row" style="align-items:flex-start;flex-wrap:wrap;gap:16px">
+          <span class="vk-ava" :style="'width:52px;height:52px;font-size:17px;--h:' + (A.review.blind ? 230 : A.fmt.hue(A.currentCase().suspect))">{ A.review.blind ? '??' : A.fmt.initials(A.currentCase().name) }</span>
+          <div class="vk-grow" style="min-width:180px">
+            <div class="vk-stat-label">{ t('rv.case') } #{ A.currentCase().id }</div>
+            <b style="font-family:var(--vk-display);font-size:22px">{ A.review.blind ? t('rv.anon') : A.currentCase().name }</b>
+            <div class="vk-sub vk-mono">{ A.gameName(A.currentCase().game) } / { t('rv.opened') } { A.ago(A.currentCase().opened_ms) }</div>
+          </div>
+          <div style="text-align:right" v-if="A.currentCase().probability !== null">
+            <div class="vk-stat-label">{ t('player.prob') }</div>
+            <div class="vk-num" :class="A.currentCase().probability >= 0.85 ? 'vk-red' : A.currentCase().probability >= 0.6 ? 'vk-gold' : 'vk-green'" style="font-size:30px;font-weight:700">{ A.fmt.pct(A.currentCase().probability, 1) }</div>
+          </div>
+        </div>
+        <div class="vk-row" style="flex-wrap:wrap;gap:8px;margin-top:14px">
+          <button type="button" class="vk-row vk-link" style="font-weight:600;font-size:13px" role="switch" :aria-checked="A.review.blind ? 'true' : 'false'" @click="A.review.blind = !A.review.blind">
+            <span class="vk-switch" :aria-checked="A.review.blind ? 'true' : 'false'" aria-hidden="true"></span>{ t('rv.blind') }
+          </button>
+          <span class="vk-grow"></span>
+          <button type="button" class="vk-btn sm" @click="A.openPlayer(A.currentCase().suspect)" v-if="!A.review.blind && A.can('act')"><svg class="i sm"><use href="#gf-user-circle"/></svg>{ t('mt.openProfile') }</button>
+        </div>
+      </div>
+
+      <div class="vk-panel vk-hud">
+        <div class="vk-ph"><h2><svg class="i"><use href="#gf-film"/></svg>{ t('replay.viewer') }</h2><span class="vk-sub">{ t('rv.replaySub') }</span></div>
+        <!-- @view replay-review -->
+        <div class="vk-empty" v-if="!A.review.frames.length"><!-- @art unplugged --><p>{ t('common.needsEndpoint', { path: 'GET /v1/replays/{ref}' }) }</p></div>
+      </div>
+
+      <div class="vk-grid vk-g-2">
+        <div class="vk-panel">
+          <div class="vk-ph"><h2><svg class="i"><use href="#gf-flag"/></svg>{ t('rv.evidence') }</h2><span class="vk-sub" v-if="A.review.evidence">{ t('rv.prior', { p: A.fmt.pct(A.review.evidence.prior, 0) }) }</span></div>
+          <div v-if="A.review.evidence">
+            <div class="vk-signal" v-for="r in A.review.evidence.report.rules" :key="r[0]">
+              <span :class="'vk-tile sm ' + A.catColor(A.ruleCat(r[0]))"><svg class="i"><use :href="'#gf-' + A.ruleIcon(r[0])"/></svg></span>
+              <div style="min-width:0">
+                <h4>{ r[0] }</h4>
+                <p>{ A.ruleDesc(r[0]) }</p>
+              </div>
+              <div style="text-align:right"><div class="vk-stat-label">LLR</div><b class="vk-num">{ r[1].llr.toFixed(2) }</b></div>
+            </div>
+          </div>
+        </div>
+        <div class="vk-panel">
+          <div class="vk-ph"><h2><svg class="i"><use href="#gf-file-text"/></svg>{ t('player.recentFlags') }</h2></div>
+          <ul class="vk-feed" v-if="A.review.evidence && A.review.evidence.flags.length">
+            <li v-for="f in A.review.evidence.flags" :key="f.rule + f.server_time_ms">
+              <span :class="'vk-tile sm ' + A.catColor(f.category)"><svg class="i"><use :href="'#gf-' + A.ruleIcon(f.rule)"/></svg></span>
+              <div style="min-width:0"><b class="vk-mono" style="font-size:12.5px">{ f.rule }</b><p>{ f.summary }</p></div>
+              <span class="t">{ A.ago(f.server_time_ms) }</span>
+            </li>
+          </ul>
+          <p class="vk-sub" v-else>{ t('player.noFlags') }</p>
+        </div>
+      </div>
+
+      <div class="vk-panel hl" v-if="A.currentCase().status === 'open'">
+        <div class="vk-ph"><h2><svg class="i"><use href="#gf-podium"/></svg>{ t('rv.yourVerdict') }</h2><span class="vk-sub">{ t('rv.verdictSub') }</span></div>
+        <div class="vk-notice" v-if="A.currentCase().voted" style="margin-bottom:12px"><svg class="i vk-green"><use href="#gf-circle-check"/></svg><span>{ t('rv.alreadyVoted') }</span></div>
+        <div class="vk-verdicts" role="radiogroup" v-roving :aria-label="t('rv.yourVerdict')" v-if="!A.currentCase().voted">
+          <button type="button" role="radio" class="vk-verdict cheat" :aria-checked="A.review.choice === 'cheating' ? 'true' : 'false'" @click="A.choose('cheating')" :disabled="!A.can('review')"><svg class="i lg"><use href="#gf-skull"/></svg>{ t('rv.cheating') }<small>{ t('rv.cheatingHint') }</small></button>
+          <button type="button" role="radio" class="vk-verdict clean" :aria-checked="A.review.choice === 'clean' ? 'true' : 'false'" @click="A.choose('clean')" :disabled="!A.can('review')"><svg class="i lg"><use href="#gf-shield-check"/></svg>{ t('rv.clean') }<small>{ t('rv.cleanHint') }</small></button>
+          <button type="button" role="radio" class="vk-verdict unsure" :aria-checked="A.review.choice === 'unsure' ? 'true' : 'false'" @click="A.choose('unsure')" :disabled="!A.can('review')"><svg class="i lg"><use href="#gf-circle-help"/></svg>{ t('rv.unsure') }<small>{ t('rv.unsureHint') }</small></button>
+        </div>
+        <div class="vk-field" style="margin-top:14px" v-if="!A.currentCase().voted">
+          <label class="vk-label" for="rv-note">{ t('rv.note') }</label>
+          <textarea id="rv-note" class="vk-input vk-textarea" v-model="A.review.note" :placeholder="t('rv.notePh')"></textarea>
+        </div>
+        <div class="vk-row" style="margin-top:14px;flex-wrap:wrap">
+          <button type="button" class="vk-btn primary" @click="A.submitVote()" :disabled="!A.review.choice || !A.can('review')" v-if="!A.currentCase().voted"><svg class="i sm"><use href="#gf-send"/></svg>{ t('rv.submit') }</button>
+          <span class="vk-sub" v-if="!A.can('review')">{ t('player.readOnly', { role: t('role.' + A.user.role) }) }</span>
+          <span class="vk-grow"></span>
+          <button type="button" class="vk-btn" @click="A.closeCase()" v-if="A.can('configure')"><svg class="i sm"><use href="#gf-archive"/></svg>{ t('rv.close') }</button>
+        </div>
+      </div>
+
+      <div class="vk-panel" v-if="A.currentCase().status === 'closed' && A.currentCase().outcome">
+        <div class="vk-ph"><h2><svg class="i"><use href="#gf-podium"/></svg>{ t('rv.outcome') }</h2><span class="vk-sub">{ A.fmt.date(A.currentCase().outcome.closed_ms) }</span></div>
+        <div class="vk-row" style="gap:16px;flex-wrap:wrap">
+          <span :class="'vk-tile ' + (A.currentCase().outcome.decision === 'Guilty' ? 'red' : A.currentCase().outcome.decision === 'NotGuilty' ? 'green' : 'steel')"><svg class="i"><use :href="A.currentCase().outcome.decision === 'Guilty' ? '#gf-skull' : A.currentCase().outcome.decision === 'NotGuilty' ? '#gf-shield-check' : '#gf-circle-help'"/></svg></span>
+          <div class="vk-grow">
+            <b style="font-family:var(--vk-display);font-size:20px">{ t('rv.d.' + A.currentCase().outcome.decision) }</b>
+            <div class="vk-sub">{ t('rv.weights', { a: A.currentCase().outcome.cheating_weight.toFixed(2), b: A.currentCase().outcome.clean_weight.toFixed(2), n: A.currentCase().outcome.votes }) }</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="vk-panel" v-else>
+      <div class="vk-empty"><!-- @art all-clear --><h3>{ t('rv.emptyTitle') }</h3><p>{ t('rv.pick') }</p></div>
+    </div>
+  </div>
+
+  <div class="vk-grid vk-g-side" style="margin-top:16px">
+    <div class="vk-panel">
+      <div class="vk-ph"><h2><svg class="i"><use href="#gf-medal"/></svg>{ t('rv.accuracy') }</h2><span class="vk-sub">{ t('rv.accuracySub') }</span></div>
+      <div class="vk-table-wrap" v-if="A.review.jurors.length">
+        <table class="vk-table">
+          <thead><tr><th>{ t('rv.juror') }</th><th>{ t('rv.acc') }</th><th class="r">{ t('rv.goldCol') }</th><th class="r">{ t('rv.votesCol') }</th><th class="r">{ t('rv.weight') }</th></tr></thead>
+          <tbody>
+            <tr v-for="j in A.review.jurors.slice().sort((a, b) => b.accuracy - a.accuracy)" :key="j.id">
+              <td><div class="vk-player-cell"><span class="vk-ava" :style="'width:28px;height:28px;font-size:10px;--h:' + A.fmt.hue(j.id * 97)">{ A.fmt.initials(j.name) }</span><b class="vk-ellipsis">{ j.name }</b></div></td>
+              <td style="min-width:150px"><div class="vk-row" style="gap:10px"><div class="vk-meter vk-grow" :style="'--v:' + j.accuracy * 100 + '%;--f:' + (1 - j.accuracy)"><i></i></div><b class="vk-num" style="width:44px;text-align:right">{ A.fmt.pct(j.accuracy, 0) }</b></div></td>
+              <td class="r vk-num">{ j.gold }</td>
+              <td class="r vk-num">{ A.fmt.num(j.votes) }</td>
+              <td class="r vk-num">{ j.weight.toFixed(2) }</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="vk-empty" v-else><!-- @art unplugged --><p>{ t('common.needsEndpoint', { path: 'GET /v1/review/jurors' }) }</p></div>
+    </div>
+    <div class="vk-panel">
+      <div class="vk-ph"><h2><svg class="i"><use href="#gf-circle-info"/></svg>{ t('rv.howTitle') }</h2></div>
+      <ul class="vk-stack" style="gap:10px;list-style:none;margin:0;padding:0;font-size:13px">
+        <li class="vk-row" style="align-items:flex-start"><svg class="i sm vk-violet"><use href="#gf-users"/></svg><span class="vk-muted">{ t('rv.how1') }</span></li>
+        <li class="vk-row" style="align-items:flex-start"><svg class="i sm vk-gold"><use href="#gf-medal"/></svg><span class="vk-muted">{ t('rv.how2') }</span></li>
+        <li class="vk-row" style="align-items:flex-start"><svg class="i sm vk-cyan"><use href="#gf-share-nodes"/></svg><span class="vk-muted">{ t('rv.how3') }</span></li>
+      </ul>
+      <hr class="vk-divider">
+      <div class="vk-row vk-between"><span class="vk-stat-label">{ t('rv.sessionAgree') }</span><b class="vk-num">{ A.review.session.voted ? A.fmt.pct(A.review.session.agreed / A.review.session.voted, 0) : 'n/a' }</b></div>
+    </div>
+  </div>
+</section>

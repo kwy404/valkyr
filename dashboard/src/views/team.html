@@ -1,0 +1,122 @@
+<section class="vk-view" v-if="A.route === 'team'" aria-labelledby="tm-h">
+  <div class="vk-head">
+    <div>
+      <span class="vk-eyebrow">{ t('tm.eyebrow') }</span>
+      <h1 id="tm-h">{ t('tm.title') }</h1>
+      <p>{ t('tm.lead') }</p>
+    </div>
+    <div class="vk-head-actions">
+      <button type="button" class="vk-btn" @click="A.newKey()" :disabled="!A.can('keys')"><svg class="i sm"><use href="#gf-key"/></svg>{ t('tm.newKey') }</button>
+      <button type="button" class="vk-btn primary" @click="A.invite()" :disabled="!A.can('team')"><svg class="i sm"><use href="#gf-plus"/></svg>{ t('tm.invite') }</button>
+    </div>
+  </div>
+
+  <div class="vk-tabs" role="tablist" v-roving :aria-label="t('tm.title')">
+    <button type="button" role="tab" v-for="tb in ['members', 'keys', 'roles', 'audit']" :key="tb" :id="'tt-' + tb" :aria-selected="A.team.tab === tb ? 'true' : 'false'" :aria-controls="'tp-' + tb" @click="A.team.tab = tb">{ t('tm.tab.' + tb) }</button>
+  </div>
+
+  <div v-if="A.team.tab === 'members'" role="tabpanel" id="tp-members" aria-labelledby="tt-members">
+    <div class="vk-notice warn" v-if="A.team.missing" style="margin-bottom:16px"><svg class="i"><use href="#gf-circle-alert"/></svg><span>{ t('common.needsEndpoint', { path: 'GET /v1/team' }) }</span></div>
+    <div class="vk-grid vk-g-side">
+      <div class="vk-panel">
+        <div class="vk-ph"><h2><svg class="i"><use href="#gf-users"/></svg>{ t('tm.members') }</h2><div class="vk-input-icon"><svg class="i sm"><use href="#gf-search"/></svg><input class="vk-input" type="search" v-model="A.team.q" :placeholder="t('tm.searchPh')" :aria-label="t('tm.searchPh')" style="width:200px"></div></div>
+        <div class="vk-table-wrap">
+          <table class="vk-table">
+            <thead><tr><th>{ t('tm.member') }</th><th>{ t('tm.role') }</th><th>{ t('tm.security') }</th><th class="r">{ t('tm.active') }</th></tr></thead>
+            <tbody>
+              <tr v-for="m in A.membersList()" :key="m.id">
+                <td><div class="vk-player-cell"><span class="vk-ava" :style="'width:30px;height:30px;font-size:11px;--h:' + A.fmt.hue(m.id.length * 53 + m.name.length * 31)">{ A.fmt.initials(m.name) }</span><span style="min-width:0"><b class="vk-ellipsis" style="display:block">{ m.name }<span class="vk-chip gold" style="margin-left:6px" v-if="m.invited">{ t('tm.invited') }</span></b><small class="vk-sub">{ m.email }</small></span></div></td>
+                <td><div v-select="{ obj: m, key: 'role', small: true, label: t('tm.roleOf', { name: m.name }), options: A.roleOptions(), change: () => A.changeRole(m) }" v-if="A.can('team') && m.role !== 'owner'"></div><span class="vk-chip gold" v-else>{ t('role.' + m.role) }</span></td>
+                <td><div class="vk-row" style="gap:6px;flex-wrap:wrap"><span :class="'vk-chip ' + (m.mfa ? 'ok' : 'bad')"><svg class="i sm"><use :href="m.mfa ? '#gf-shield-check' : '#gf-shield-alert'"/></svg>2FA</span><span class="vk-chip cyan" v-if="m.sso">SSO</span></div></td>
+                <td class="r vk-sub">{ m.last_active_ms ? A.ago(m.last_active_ms) : t('common.never') }</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <div class="vk-stack">
+        <div class="vk-panel">
+          <div class="vk-ph"><h2><svg class="i"><use href="#gf-fingerprint"/></svg>{ t('tm.signin') }</h2></div>
+          <div class="vk-stack" style="gap:12px">
+            <div class="vk-row vk-between"><span><b>{ t('tm.sso') }</b><br><small class="vk-sub">{ t('tm.ssoHint') }</small></span><span class="vk-chip cyan">OIDC</span></div>
+            <div class="vk-row vk-between"><span><b>{ t('tm.require2fa') }</b><br><small class="vk-sub">{ t('tm.require2faHint', { n: A.team.members.filter(m => !m.mfa).length }) }</small></span><button type="button" class="vk-switch" role="switch" :aria-checked="A.team.require2fa ? 'true' : 'false'" :aria-label="t('tm.require2fa')" :disabled="!A.can('team')" @click="A.team.require2fa = !A.team.require2fa"></button></div>
+            <a class="vk-btn sm" href="?login=2fa"><svg class="i sm"><use href="#gf-password"/></svg>{ t('tm.preview2fa') }</a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div v-if="A.team.tab === 'keys'" role="tabpanel" id="tp-keys" aria-labelledby="tt-keys">
+    <div class="vk-panel">
+      <div class="vk-ph"><h2><svg class="i"><use href="#gf-key"/></svg>{ t('tm.keys') }</h2><span class="vk-sub">{ t('tm.keysSub') }</span></div>
+      <div class="vk-table-wrap">
+        <table class="vk-table">
+          <thead><tr><th>{ t('tm.keyName') }</th><th>{ t('tm.roles') }</th><th>{ t('tm.prefix') }</th><th class="r">{ t('common.created') }</th><th class="r">{ t('common.lastUsed') }</th><th class="w0"><span class="vk-sr">{ t('common.actions') }</span></th></tr></thead>
+          <tbody>
+            <tr v-for="k in A.team.keys" :key="k.id">
+              <td><b class="vk-mono" style="font-size:12.5px">{ k.name }</b><div class="vk-sub">{ t('tm.by', { name: k.by }) }</div></td>
+              <td><div class="vk-row" style="gap:4px;flex-wrap:wrap"><span :class="'vk-chip ' + (r === 'admin' ? 'red' : r === 'ingest' ? 'cyan' : r === 'review' ? 'violet' : 'gold')" v-for="r in k.roles" :key="r">{ r }</span><span class="vk-tag" v-if="k.juror">{ t('tm.juror', { n: k.juror }) }</span></div></td>
+              <td class="vk-mono vk-sub">{ k.prefix }********</td>
+              <td class="r vk-sub">{ A.fmt.date(k.created_ms) }</td>
+              <td class="r vk-sub">{ k.last_used_ms ? A.ago(k.last_used_ms) : t('common.never') }</td>
+              <td class="w0"><button type="button" class="vk-btn sm ghost danger" @click="A.revokeKey(k)" :disabled="!A.can('keys')"><svg class="i sm"><use href="#gf-trash"/></svg>{ t('tm.revoke') }</button></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div v-if="A.team.tab === 'roles'" role="tabpanel" id="tp-roles" aria-labelledby="tt-roles">
+    <div class="vk-panel">
+      <div class="vk-ph">
+        <h2><svg class="i"><use href="#gf-shield"/></svg>{ t('tm.matrix') }</h2>
+        <div class="vk-ph-tools">
+          <div v-select="{ obj: A.team, key: 'preview', small: true, label: t('tm.previewAs'), options: A.roleOptions() }"></div>
+          <button type="button" class="vk-btn sm" @click="A.previewRole()"><svg class="i sm"><use href="#gf-eye"/></svg>{ t('tm.preview') }</button>
+        </div>
+      </div>
+      <div class="vk-table-wrap">
+        <table class="vk-table vk-matrix">
+          <thead><tr><th>{ t('tm.permission') }</th><th class="c" v-for="r in ['owner', 'admin', 'moderator', 'reviewer', 'viewer']" :key="r">{ t('role.' + r) }</th></tr></thead>
+          <tbody>
+            <tr v-for="p in A.perms()" :key="p">
+              <td><b>{ t('tm.perm.' + p) }</b><div class="vk-sub">{ t('tm.perm.' + p + '.hint') }</div></td>
+              <td class="c" v-for="r in ['owner', 'admin', 'moderator', 'reviewer', 'viewer']" :key="r"><svg class="i" :class="A.roleHas(r, p) ? 'vk-yes' : 'vk-no'" :aria-label="A.roleHas(r, p) ? t('tm.yes') : t('tm.no')" role="img"><use :href="A.roleHas(r, p) ? '#gf-circle-check' : '#gf-minus'"/></svg></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="vk-sub" style="margin-top:10px">{ t('tm.serverRoles') }</p>
+    </div>
+  </div>
+
+  <div v-if="A.team.tab === 'audit'" role="tabpanel" id="tp-audit" aria-labelledby="tt-audit">
+    <div class="vk-panel">
+      <div class="vk-ph">
+        <h2><svg class="i"><use href="#gf-history"/></svg>{ t('tm.audit') }</h2>
+        <div class="vk-ph-tools">
+          <div class="vk-input-icon"><svg class="i sm"><use href="#gf-search"/></svg><input class="vk-input" type="search" v-model="A.team.auditQ" :placeholder="t('tm.auditPh')" :aria-label="t('tm.auditPh')" style="width:220px"></div>
+          <button type="button" class="vk-btn sm" @click="A.exportAudit()" :disabled="!A.can('export')"><svg class="i sm"><use href="#gf-download"/></svg>CSV</button>
+        </div>
+      </div>
+      <div class="vk-notice bad" v-if="A.team.auditMissing" style="margin-bottom:12px"><svg class="i"><use href="#gf-circle-alert"/></svg><span>{ A.team.auditMissing }</span></div>
+      <div class="vk-table-wrap">
+        <table class="vk-table">
+          <thead><tr><th class="w0">{ t('common.when') }</th><th>{ t('tm.actor') }</th><th>{ t('tm.action') }</th><th>{ t('tm.target') }</th><th>{ t('tm.detail') }</th></tr></thead>
+          <tbody>
+            <tr v-for="e in A.auditList()" :key="e.at_ms + e.action + e.target">
+              <td class="w0 vk-mono vk-sub" style="font-size:11.5px">{ A.fmt.date(e.at_ms) } { A.fmt.time(e.at_ms) }</td>
+              <td><b>{ e.actor }</b></td>
+              <td><span class="vk-tag">{ e.action }</span></td>
+              <td class="vk-mono" style="font-size:12px">{ e.target }</td>
+              <td class="vk-sub">{ e.detail }</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="vk-sub" style="margin-top:10px">{ t('tm.auditFoot') }</p>
+    </div>
+  </div>
+</section>

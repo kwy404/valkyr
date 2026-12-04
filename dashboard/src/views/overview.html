@@ -1,0 +1,120 @@
+<section class="vk-view" v-if="A.route === 'overview'" aria-labelledby="ov-h">
+  <div class="vk-head">
+    <div>
+      <span class="vk-eyebrow">{ t('ov.eyebrow') }</span>
+      <h1 id="ov-h">{ t('ov.title') }</h1>
+      <p>{ t('ov.lead') }</p>
+    </div>
+    <div class="vk-head-actions">
+      <span class="vk-chip ok" style="height:30px"><i class="vk-blink"></i>{ t('ov.liveData') }</span>
+      <button type="button" class="vk-btn sm" @click="A.go('matches')"><svg class="i sm"><use href="#gf-radar"/></svg>{ t('ov.watchLive') }</button>
+    </div>
+  </div>
+
+  <div class="vk-notice warn" style="margin-bottom:16px" v-if="A.mode === 'live' && A.ov.missing"><svg class="i"><use href="#gf-plug"/></svg><span>{ t('common.partial') } <code class="vk-mono">{ A.ov.missing }</code></span></div>
+
+  <div class="vk-grid vk-g-kpi">
+    <div class="vk-panel vk-stat vk-rise" style="--i:0">
+      <div class="vk-stat-top"><span class="vk-tile cyan"><svg class="i"><use href="#gf-users"/></svg></span><div class="vk-grow"><div class="vk-stat-label">{ t('ov.kpi.players') }</div><div class="vk-stat-value" v-count="{ v: A.ov.kpi.players || 0 }">0</div></div></div>
+      <div class="vk-row vk-between"><span :class="(A.ov.kpi.playersDelta || 0) >= 0 ? 'vk-delta up' : 'vk-delta down'"><svg class="i sm"><use :href="(A.ov.kpi.playersDelta || 0) >= 0 ? '#gf-arrow-up-right' : '#gf-arrow-down-right'"/></svg>{ A.fmt.pct(Math.abs(A.ov.kpi.playersDelta || 0)) }</span><span class="vk-sub">{ t('ov.vsHour') }</span></div>
+      <div class="vk-spark" v-chart="{ kind: 'spark', values: A.ov.spark.players, color: 'cyan' }"></div>
+    </div>
+    <div class="vk-panel vk-stat vk-rise" style="--i:1">
+      <div class="vk-stat-top"><span class="vk-tile gold"><svg class="i"><use href="#gf-radar"/></svg></span><div class="vk-grow"><div class="vk-stat-label">{ t('ov.kpi.matches') }</div><div class="vk-stat-value" v-count="{ v: A.ov.kpi.matches || 0 }">0</div></div></div>
+      <div class="vk-row vk-between"><span class="vk-delta up"><svg class="i sm"><use href="#gf-arrow-up-right"/></svg>{ A.fmt.pct(A.ov.kpi.matchesDelta || 0) }</span><span class="vk-sub">{ t('ov.vsYesterday') }</span></div>
+      <div class="vk-row" style="gap:6px;flex-wrap:wrap"><span class="vk-tag" v-for="g in A.ov.games" :key="g.id"><i :style="'width:7px;height:7px;margin-right:6px;background:var(--vk-' + g.color + ')'"></i>{ g.name } { A.fmt.compact(g.matches) }</span></div>
+    </div>
+    <div class="vk-panel vk-stat vk-rise" style="--i:2">
+      <div class="vk-stat-top"><span class="vk-tile red"><svg class="i"><use href="#gf-target"/></svg></span><div class="vk-grow"><div class="vk-stat-label">{ t('ov.kpi.dpm') }</div><div class="vk-stat-value"><span v-count="{ v: A.ov.kpi.dpm || 0 }">0</span><small>/{ t('common.min') }</small></div></div></div>
+      <div class="vk-row vk-between"><span :class="(A.ov.kpi.dpmDelta || 0) <= 0 ? 'vk-delta up' : 'vk-delta down'"><svg class="i sm"><use :href="(A.ov.kpi.dpmDelta || 0) <= 0 ? '#gf-arrow-down-right' : '#gf-arrow-up-right'"/></svg>{ A.fmt.pct(Math.abs(A.ov.kpi.dpmDelta || 0)) }</span><span class="vk-sub">{ t('ov.vsMinute') }</span></div>
+      <div class="vk-spark" v-chart="{ kind: 'spark', values: A.ov.spark.dpm, color: 'red' }"></div>
+    </div>
+    <div class="vk-panel vk-stat vk-rise" style="--i:3">
+      <div class="vk-stat-top"><span class="vk-tile violet"><svg class="i"><use href="#gf-shield-alert"/></svg></span><div class="vk-grow"><div class="vk-stat-label">{ t('ov.kpi.actions') }</div><div class="vk-stat-value" v-count="{ v: A.ov.kpi.actions || 0 }">0</div></div></div>
+      <div class="vk-row vk-between"><span class="vk-delta up"><svg class="i sm"><use href="#gf-arrow-down-right"/></svg>{ A.fmt.pct(Math.abs(A.ov.kpi.actionsDelta || 0)) }</span><span class="vk-sub">{ t('ov.vsYesterday') }</span></div>
+      <div class="vk-meter seg" :style="'--v:' + (A.ov.kpi.trust || 0) + '%;--f:' + ((A.ov.kpi.trust || 0) / 100)" style="height:8px" :title="t('ov.avgTrust')"><i></i></div>
+      <div class="vk-row vk-between vk-sub"><span>{ t('ov.avgTrust') }</span><b class="vk-num" style="color:var(--vk-ink)">{ A.ov.kpi.trust ? A.fmt.num(A.ov.kpi.trust, 1) : '-' }</b></div>
+    </div>
+  </div>
+
+  <div class="vk-grid vk-g-main" style="margin-top:16px">
+    <div class="vk-panel vk-hud vk-rise" style="--i:4">
+      <div class="vk-ph">
+        <h2><svg class="i"><use href="#gf-chart-area"/></svg>{ t('ov.online') } <small>24H</small></h2>
+        <div class="vk-legend"><span v-for="g in A.ov.games" :key="g.id"><i :style="'background:var(--vk-' + g.color + ')'"></i>{ g.name } <b class="vk-num">{ A.fmt.compact(g.players) }</b></span></div>
+      </div>
+      <div v-chart="{ kind: 'area', id: 'online', h: 250, label: t('ov.online'), series: [{ name: 'online', color: 'cyan', values: A.ov.online, glow: true }] }" v-if="A.ov.online.length"></div>
+      <div class="vk-empty" v-else><!-- @art unplugged --><p>{ t('common.needsEndpoint', { path: 'GET /v1/stats/online' }) }</p></div>
+    </div>
+    <div class="vk-panel vk-rise" style="--i:5">
+      <div class="vk-ph"><h2><svg class="i"><use href="#gf-chart-bar"/></svg>{ t('ov.trustDist') }</h2><span class="vk-sub">{ t('ov.trustDistSub') }</span></div>
+      <div v-chart="{ kind: 'bars', h: 200, gap: 3, sqrt: true, label: t('ov.trustDist'), values: A.ov.hist }" v-if="A.ov.hist.length"></div>
+      <div class="vk-empty" v-else><!-- @art unplugged --><p>{ t('common.needsEndpoint', { path: 'GET /v1/stats/trust-histogram' }) }</p></div>
+      <div class="vk-bands"><i style="flex:20;background:var(--vk-red)"></i><i style="flex:30;background:var(--vk-orange)"></i><i style="flex:30;background:var(--vk-gold)"></i><i style="flex:20;background:var(--vk-green)"></i></div>
+      <div class="vk-row vk-between vk-sub vk-mono" style="font-size:11px;margin-top:6px"><span>0 { t('ov.band.cheat') }</span><span>50</span><span>{ t('ov.band.clean') } 100</span></div>
+    </div>
+  </div>
+
+  <div class="vk-grid vk-g-main" style="margin-top:16px">
+    <div class="vk-panel vk-rise" style="--i:6">
+      <div class="vk-ph">
+        <h2><svg class="i"><use href="#gf-activity"/></svg>{ t('ov.dpmChart') } <small>60 { t('common.min').toUpperCase() }</small></h2>
+        <div class="vk-legend"><span><i style="background:var(--vk-red)"></i>{ t('ov.flags') }</span><span><i style="background:var(--vk-violet)"></i>{ t('ov.verdicts') }</span></div>
+      </div>
+      <div v-chart="{ kind: 'area', id: 'dpm', h: 230, label: t('ov.dpmChart'), marks: A.mode === 'demo' && A.ov.dpm.length > 40 ? [{ t: A.ov.dpm[A.ov.dpm.length - 23].t, label: t('ov.spike'), color: 'red' }] : [], series: [{ name: 'flags', color: 'red', values: A.ov.dpm }, { name: 'verdicts', color: 'violet', values: A.ov.vpm.length ? A.ov.vpm : A.ov.dpm.map(p => ({ t: p.t, v: 0 })) }] }" v-if="A.ov.dpm.length > 1"></div>
+      <div class="vk-empty" v-else><svg class="i xl vk-spin"><use href="#gf-loader-circle"/></svg><p>{ t('ov.collecting') }</p></div>
+    </div>
+    <div class="vk-panel vk-rise" style="--i:7">
+      <div class="vk-ph"><h2><svg class="i"><use href="#gf-bell-ring"/></svg>{ t('ov.alerts') }</h2><button type="button" class="vk-btn sm ghost" @click="A.go('bans')">{ t('common.viewAll') }<svg class="i sm"><use href="#gf-chevron-right"/></svg></button></div>
+      <ul class="vk-feed" aria-live="polite">
+        <li v-for="a in A.ov.alerts" :key="a.id">
+          <span :class="'vk-tile sm ' + (a.kind === 'action' ? 'red' : a.kind === 'review' ? 'violet' : a.kind === 'system' ? 'steel' : 'orange')"><svg class="i"><use :href="'#gf-' + (a.kind === 'action' ? 'ban' : a.kind === 'review' ? 'scan-face' : a.kind === 'system' ? 'server' : 'flag')"/></svg></span>
+          <div style="min-width:0">
+            <p v-if="a.kind === 'system'">{ A.alertText(a) }</p>
+            <p v-else><button type="button" class="vk-link" @click="A.openPlayer(a.player)">{ a.name }</button> { A.alertText(a) }</p>
+            <div class="vk-row" style="gap:6px;margin-top:4px" v-if="a.kind !== 'system'"><span :class="'vk-chip ' + a.action">{ A.actionLabel(a.action) }</span><span class="vk-tag">{ a.rule }</span></div>
+          </div>
+          <span class="t">{ A.ago(a.at_ms) }</span>
+        </li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="vk-grid vk-g-main" style="margin-top:16px">
+    <div class="vk-panel vk-rise" style="--i:8">
+      <div class="vk-ph"><h2><svg class="i"><use href="#gf-flag"/></svg>{ t('ov.signals') } <small>24H</small></h2><button type="button" class="vk-btn sm ghost" @click="A.go('rules')">{ t('ov.tune') }<svg class="i sm"><use href="#gf-chevron-right"/></svg></button></div>
+      <div class="vk-stack" style="gap:12px">
+        <div v-for="(s, i) in A.ov.signals" :key="s.rule" class="vk-row" style="gap:12px">
+          <span :class="'vk-tile sm ' + A.catColor(s.cat)"><svg class="i"><use :href="'#gf-' + A.ruleIcon(s.rule)"/></svg></span>
+          <div class="vk-grow">
+            <div class="vk-row vk-between"><b class="vk-mono" style="font-size:12.5px">{ s.rule }</b><span class="vk-num" style="font-weight:700">{ A.fmt.num(s.count) }</span></div>
+            <div class="vk-meter" style="margin-top:6px;height:5px" :style="'--v:' + (s.count / A.ov.signals[0].count * 100) + '%;--f:' + (s.count / A.ov.signals[0].count)"><i :style="'background:var(--vk-' + (A.catColor(s.cat) === 'steel' ? 'ink3' : A.catColor(s.cat)) + ')'"></i></div>
+          </div>
+          <div class="vk-hide-sm" style="width:92px;text-align:right">
+            <span :class="s.trend >= 0 ? 'vk-delta down' : 'vk-delta up'" v-if="s.trend">{ s.trend >= 0 ? '+' : '' }{ A.fmt.pct(s.trend, 0) }</span>
+            <div class="vk-sub" v-if="s.confirmed !== null" :title="t('ov.confirmedHint')">{ A.fmt.pct(s.confirmed, 0) } { t('ov.confirmed') }</div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="vk-panel vk-rise" style="--i:9">
+      <div class="vk-ph"><h2><svg class="i"><use href="#gf-heart-pulse"/></svg>{ t('ov.health') }</h2><span class="vk-chip ok"><i></i>{ t('ov.operational') }</span></div>
+      <div class="vk-grid vk-g-2" style="gap:12px;margin-bottom:16px">
+        <div class="vk-panel flat" style="padding:12px 14px;--cut:10px"><div class="vk-stat-label">{ t('ov.h.p50') }</div><div class="vk-num" style="font-size:22px;font-weight:700">{ A.fmt.ms(A.ov.health.p50 || 0) }</div></div>
+        <div class="vk-panel flat" style="padding:12px 14px;--cut:10px"><div class="vk-stat-label">{ t('ov.h.p95') }</div><div class="vk-num" style="font-size:22px;font-weight:700">{ A.fmt.ms(A.ov.health.p95 || 0) }</div></div>
+        <div class="vk-panel flat" style="padding:12px 14px;--cut:10px"><div class="vk-stat-label">{ t('ov.h.events') }</div><div class="vk-num" style="font-size:22px;font-weight:700">{ A.fmt.compact(A.ov.health.events || 0) }<small class="vk-faint" style="font-size:12px">/s</small></div></div>
+        <div class="vk-panel flat" style="padding:12px 14px;--cut:10px"><div class="vk-stat-label">{ t('ov.h.sessions') }</div><div class="vk-num" style="font-size:22px;font-weight:700">{ A.fmt.compact(A.ov.health.sessions || 0) }</div></div>
+      </div>
+      <div class="vk-health">
+        <svg class="i sm vk-faint"><use href="#gf-network"/></svg><span>{ t('ov.h.http') }</span><b class="vk-num">{ A.fmt.pct(A.ov.health.ok || 0, 2) }</b>
+        <span></span><div class="vk-meter trust" :style="'--v:' + ((A.ov.health.ok || 0) * 100) + '%;--f:' + (A.ov.health.ok || 0)"><i></i></div><span></span>
+        <svg class="i sm vk-faint"><use href="#gf-share-nodes"/></svg><span>{ t('ov.h.webhooks') }</span><b class="vk-num">{ A.fmt.pct(A.ov.health.webhook || 0, 1) }</b>
+        <span></span><div class="vk-meter trust" :style="'--v:' + ((A.ov.health.webhook || 0) * 100) + '%;--f:' + (A.ov.health.webhook || 0)"><i></i></div><span></span>
+        <svg class="i sm vk-faint" v-if="A.ov.health.servers !== null"><use href="#gf-server"/></svg><span v-if="A.ov.health.servers !== null">{ t('ov.h.servers') }</span><b class="vk-num" v-if="A.ov.health.servers !== null">{ A.ov.health.servers }/{ A.ov.health.serversTotal }</b>
+        <svg class="i sm vk-faint" v-if="A.ov.health.queue !== null"><use href="#gf-inbox"/></svg><span v-if="A.ov.health.queue !== null">{ t('ov.h.queue') }</span><b class="vk-num" v-if="A.ov.health.queue !== null">{ A.ov.health.queue }</b>
+      </div>
+      <hr class="vk-divider">
+      <div class="vk-row vk-between vk-sub vk-mono" style="font-size:11.5px"><span>valkyr-server v{ A.ov.health.version }</span><span v-if="A.ov.health.uptime">{ t('ov.h.uptime') } { Math.floor(A.ov.health.uptime / 86400) }d { Math.floor(A.ov.health.uptime % 86400 / 3600) }h</span></div>
+    </div>
+  </div>
+</section>

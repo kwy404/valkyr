@@ -1,0 +1,104 @@
+<section class="vk-view" v-if="A.route === 'rules'" aria-labelledby="ru-h">
+  <div class="vk-head">
+    <div>
+      <span class="vk-eyebrow">{ t('ru.eyebrow') }</span>
+      <h1 id="ru-h">{ t('ru.title') }</h1>
+      <p>{ t('ru.lead') }</p>
+    </div>
+    <div class="vk-head-actions">
+      <div v-select="{ obj: A.rules, key: 'game', label: t('common.game'), options: A.games.map(g => ({ value: g.id, label: g.name })), change: () => { A.rules.mode = A.modesOf(A.rules.game)[0]; A.setRulesScope(); } }"></div>
+      <div class="vk-seg" role="radiogroup" v-roving :aria-label="t('common.mode')">
+        <button type="button" role="radio" v-for="m in A.modesOf(A.rules.game)" :key="m" :aria-checked="A.rules.mode === m ? 'true' : 'false'" @click="A.setRulesMode(m)">{ t('mode.' + m) }</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="vk-notice warn" v-if="A.rules.missing" style="margin-bottom:16px"><svg class="i"><use href="#gf-circle-alert"/></svg><span>{ t('common.needsEndpoint', { path: 'GET /v1/config/rules' }) }</span></div>
+
+  <div class="vk-grid vk-g-rules">
+    <div class="vk-stack">
+      <div class="vk-panel">
+        <div class="vk-ph">
+          <h2><svg class="i"><use href="#gf-radar"/></svg>{ t('ru.detectors') }</h2>
+          <span class="vk-sub">{ t('ru.detectorsSub', { n: VK.RULES.filter(r => A.ruleConf(r.id).on).length, total: VK.RULES.length }) }</span>
+        </div>
+        <div class="vk-row" style="flex-wrap:wrap;gap:6px;margin-bottom:6px" role="radiogroup" v-roving :aria-label="t('ru.category')">
+          <button type="button" role="radio" :class="'vk-chip ' + (A.rules.cat === 'all' ? 'gold' : '')" style="cursor:pointer;height:28px" :aria-checked="A.rules.cat === 'all' ? 'true' : 'false'" @click="A.rules.cat = 'all'">{ t('common.all') }</button>
+          <button type="button" role="radio" v-for="c in VK.CATEGORIES" :key="c" :class="'vk-chip ' + (A.rules.cat === c ? 'gold' : '')" style="cursor:pointer;height:28px" :aria-checked="A.rules.cat === c ? 'true' : 'false'" @click="A.rules.cat = c"><svg class="i sm"><use :href="'#gf-' + A.catIcon(c)"/></svg>{ t('cat.' + c) }</button>
+        </div>
+        <div class="vk-rule" v-for="r in A.rulesList()" :key="r.id" :class="A.ruleConf(r.id).on ? '' : 'off'">
+          <span :class="'vk-tile ' + A.catColor(r.cat)"><svg class="i"><use :href="'#gf-' + r.icon"/></svg></span>
+          <div style="min-width:0">
+            <h4><button type="button" class="vk-link" style="font:inherit" @click="A.rules.focus = r.id" :aria-pressed="A.rules.focus === r.id ? 'true' : 'false'">{ r.id }</button></h4>
+            <p>{ A.ruleDesc(r.id) }</p>
+          </div>
+          <div class="vk-slider-row">
+            <button type="button" class="vk-switch" role="switch" :aria-checked="A.ruleConf(r.id).on ? 'true' : 'false'" :aria-label="t('ru.enable', { rule: r.id })" :disabled="!A.can('configure')" @click="A.rules.conf[r.id].on = !A.rules.conf[r.id].on"></button>
+            <div v-slider="{ obj: A.rules.conf[r.id], key: 'thr', min: r.min, max: r.max, step: r.step, label: t('ru.threshold', { rule: r.id }), text: A.ruleVal(r.id, A.rules.conf[r.id].thr), marker: r.def, markerLabel: t('ru.default'), disabled: !A.ruleConf(r.id).on || !A.can('configure'), change: () => { A.rules.focus = r.id; } }"></div>
+            <output class="vk-mono">{ A.ruleVal(r.id, A.ruleConf(r.id).thr) }</output>
+          </div>
+          <div class="vk-fp" :title="t('ru.fpHint')">
+            <b :class="A.ruleConf(r.id).on ? A.fpClass(r.id) : 'vk-faint'">{ A.ruleConf(r.id).on ? A.fpText(r.id) : t('common.off') }</b>
+            <small>{ A.ruleConf(r.id).on ? t('ru.oneIn', { n: A.fpOneIn(r.id) }) : t('ru.disabled') }</small>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="vk-stack">
+      <div class="vk-panel hl">
+        <div class="vk-ph"><h2><svg class="i"><use href="#gf-chart-line"/></svg>{ A.rules.focus }</h2><span class="vk-sub">{ t('ru.curve') }</span></div>
+        <div v-chart="{ kind: 'fpcurve', h: 170, rule: A.ruleMeta(A.rules.focus), value: A.ruleConf(A.rules.focus).thr, label: t('ru.curveLabel', { rule: A.rules.focus }) }"></div>
+        <div class="vk-row vk-between" style="margin-top:8px;flex-wrap:wrap;gap:8px">
+          <span class="vk-sub">{ t('ru.current') } <b class="vk-mono">{ A.ruleVal(A.rules.focus, A.ruleConf(A.rules.focus).thr) }</b></span>
+          <button type="button" class="vk-btn sm ghost" @click="A.resetRule(A.rules.focus)" :disabled="!A.can('configure')"><svg class="i sm"><use href="#gf-rotate-ccw"/></svg>{ t('ru.resetRule') }</button>
+        </div>
+      </div>
+
+      <div class="vk-panel">
+        <div class="vk-ph"><h2><svg class="i"><use href="#gf-brain"/></svg>{ t('ru.aim') }</h2><span class="vk-chip violet">aim v3</span></div>
+        <div v-chart="{ kind: 'dist', h: 150, clean: A.rules.aim.clean, cheat: A.rules.aim.cheat, threshold: A.ruleConf('aim.model').thr, label: t('ru.aimLabel') }" v-if="A.rules.aim"></div>
+        <div class="vk-legend" style="margin:8px 0 4px"><span><i style="background:var(--vk-green)"></i>{ t('ru.honest') }</span><span><i style="background:var(--vk-red)"></i>{ t('ru.cheaters') }</span><span><i style="background:var(--vk-gold)"></i>{ t('ru.thr') }</span></div>
+        <div class="vk-slider-row" style="margin-top:6px">
+          <div v-slider="{ obj: A.rules.conf['aim.model'], key: 'thr', min: 0.5, max: 0.995, step: 0.005, label: t('ru.aimThr'), text: A.ruleConf('aim.model').thr.toFixed(3), disabled: !A.can('configure'), change: () => { A.rules.focus = 'aim.model'; } }" v-if="A.rules.conf['aim.model']"></div>
+          <output class="vk-mono">{ A.ruleConf('aim.model').thr.toFixed(3) }</output>
+        </div>
+        <div class="vk-grid" style="grid-template-columns:1fr 1fr;gap:10px;margin-top:12px">
+          <div><div class="vk-stat-label">{ t('ru.recall') }</div><b class="vk-num vk-green" style="font-size:20px">{ A.fmt.pct(A.aimRecall(), 0) }</b></div>
+          <div><div class="vk-stat-label">{ t('ru.fp') }</div><b class="vk-num" :class="A.fpClass('aim.model')" style="font-size:20px">{ A.fpText('aim.model') }</b></div>
+        </div>
+      </div>
+
+      <div class="vk-panel">
+        <div class="vk-ph"><h2><svg class="i"><use href="#gf-gauge"/></svg>{ t('ru.policy') }</h2><span class="vk-sub">{ t('ru.policySub') }</span></div>
+        <div class="vk-stack" style="gap:12px">
+          <div v-for="lvl in VK.POLICY_LEVELS" :key="lvl">
+            <div class="vk-row vk-between" style="margin-bottom:4px">
+              <span :class="'vk-chip ' + lvl">{ t('action.' + lvl) }</span>
+              <span class="vk-sub vk-mono" v-if="A.rules.policy[lvl] !== null">p &gt;= { A.rules.policy[lvl] }  / FP { A.fmt.smallPct(A.policyFp(lvl)) }</span>
+              <button type="button" class="vk-switch" role="switch" v-if="lvl === 'ban'" :aria-checked="A.rules.policy.ban !== null ? 'true' : 'false'" :aria-label="t('ru.autoBan')" :disabled="!A.can('configure')" @click="A.rules.policy.ban = A.rules.policy.ban === null ? 0.999 : null"></button>
+            </div>
+            <div v-slider="{ obj: A.rules.policy, key: lvl, min: 0.05, max: 0.9995, step: 0.0005, label: t('ru.level', { action: t('action.' + lvl) }), text: String(A.rules.policy[lvl]), disabled: !A.can('configure') }" v-if="A.rules.policy[lvl] !== null"></div>
+            <p class="vk-sub" v-else>{ t('ru.banOff') }</p>
+          </div>
+          <div class="vk-field">
+            <span class="vk-label">{ t('ru.minRules') }</span>
+            <div class="vk-seg" role="radiogroup" v-roving :aria-label="t('ru.minRules')">
+              <button type="button" role="radio" v-for="n in [1, 2, 3]" :key="n" :aria-checked="A.rules.policy.min_rules_for_enforcement === n ? 'true' : 'false'" @click="A.rules.policy.min_rules_for_enforcement = n" :disabled="!A.can('configure')">{ n }</button>
+            </div>
+            <span class="vk-help">{ t('ru.minRulesHint') }</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="vk-bulk" v-if="A.rulesDirty()" role="region" :aria-label="t('common.unsaved')">
+    <svg class="i vk-gold"><use href="#gf-pencil"/></svg>
+    <b>{ t('common.unsaved') }</b>
+    <span class="vk-sub">{ A.gameName(A.rules.game) } / { t('mode.' + A.rules.mode) }</span>
+    <span class="vk-grow"></span>
+    <button type="button" class="vk-btn sm ghost" @click="A.resetRules()">{ t('common.reset') }</button>
+    <button type="button" class="vk-btn sm primary" @click="A.saveRules()" :disabled="!A.can('configure')"><svg class="i sm"><use href="#gf-check"/></svg>{ t('common.save') }</button>
+  </div>
+</section>

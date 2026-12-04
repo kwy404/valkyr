@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark" id="vk-scheme">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex, nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' http: https:; base-uri 'none'; form-action 'none'">
+<title>Valkyr</title>
+<meta name="description" content="Valkyr operator dashboard: live matches, trust scores, review queue, detection rules, bans and integrations for the valkyr server side anti-cheat.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap">
+<link rel="stylesheet" href="vendor/monsoon-0.2.0.min.css">
+<link rel="stylesheet" href="css/app.css">
+<script src="js/boot.js"></script>
+<script src="js/strings.js" defer></script>
+<script src="js/util.js" defer></script>
+<script src="js/catalog.js" defer></script>
+<script src="js/demo.js" defer></script>
+<script src="js/api.js" defer></script>
+<script src="js/charts.js" defer></script>
+<script src="js/controls.js" defer></script>
+<script src="js/scene.js" defer></script>
+<script src="js/app.js" defer></script>
+<script src="vendor/voodoo-1.1.0.full.min.js" defer></script>
+<script src="js/main.js" defer></script>
+</head>
+<body class="vk-body">
+<!-- @sprite -->
+<div class="vk-atmo" aria-hidden="true"></div>
+<div class="vk-grain" aria-hidden="true"></div>
+<noscript><p style="padding:24px">The Valkyr dashboard needs JavaScript.</p></noscript>
+
+<div id="vk-root" v-data="{}" v-cloak>
+
+<a class="vk-skip" href="#main" v-if="A.stage === 'app'">{ t('common.skip') }</a>
+
+<!-- @view login -->
+
+<div class="vk-shell" v-if="A.stage === 'app'">
+  <aside class="vk-side" :class="A.navOpen ? 'vk-side open' : 'vk-side'" :aria-label="t('nav.label')">
+    <a class="vk-brand" href="#/overview">
+      <!-- @art emblem -->
+      <div><b>Valkyr</b><small>{ t('brand.sub') }</small></div>
+    </a>
+    <nav class="vk-nav" :aria-label="t('nav.label')">
+      <div class="vk-nav-group">{ t('nav.g.monitor') }</div>
+      <a href="#/overview" :aria-current="A.route === 'overview' ? 'page' : null" :title="t('nav.overview')"><svg class="i"><use href="#gf-layout-dashboard"/></svg><span>{ t('nav.overview') }</span></a>
+      <a href="#/matches" :aria-current="A.route === 'matches' ? 'page' : null" :title="t('nav.matches')"><svg class="i"><use href="#gf-radar"/></svg><span>{ t('nav.matches') }</span><span class="vk-count" v-if="A.mode === 'demo'" style="background:color-mix(in oklab,var(--vk-green) 16%,transparent);color:var(--vk-green-text)">6</span></a>
+      <a href="#/review" :aria-current="A.route === 'review' ? 'page' : null" :title="t('nav.review')"><svg class="i"><use href="#gf-scan-face"/></svg><span>{ t('nav.review') }</span><span class="vk-count" v-if="A.mode === 'demo'">9</span></a>
+      <a :href="'#/player/' + (A.prof.id || 'featured')" :aria-current="A.route === 'player' ? 'page' : null" :title="t('nav.player')"><svg class="i"><use href="#gf-user-circle"/></svg><span>{ t('nav.player') }</span></a>
+      <div class="vk-nav-group">{ t('nav.g.enforce') }</div>
+      <a href="#/bans" :aria-current="A.route === 'bans' ? 'page' : null" :title="t('nav.bans')"><svg class="i"><use href="#gf-ban"/></svg><span>{ t('nav.bans') }</span><span class="vk-count" v-if="A.pendingAppeals()">{ A.pendingAppeals() }</span></a>
+      <a href="#/rules" :aria-current="A.route === 'rules' ? 'page' : null" :title="t('nav.rules')"><svg class="i"><use href="#gf-sliders"/></svg><span>{ t('nav.rules') }</span></a>
+      <a href="#/tiers" :aria-current="A.route === 'tiers' ? 'page' : null" :title="t('nav.tiers')"><svg class="i"><use href="#gf-layers"/></svg><span>{ t('nav.tiers') }</span></a>
+      <div class="vk-nav-group">{ t('nav.g.platform') }</div>
+      <a href="#/integrations" :aria-current="A.route === 'integrations' ? 'page' : null" :title="t('nav.integrations')"><svg class="i"><use href="#gf-plug"/></svg><span>{ t('nav.integrations') }</span></a>
+      <a href="#/webhooks" :aria-current="A.route === 'webhooks' ? 'page' : null" :title="t('nav.webhooks')"><svg class="i"><use href="#gf-share-nodes"/></svg><span>{ t('nav.webhooks') }</span></a>
+      <a href="#/team" :aria-current="A.route === 'team' ? 'page' : null" :title="t('nav.team')"><svg class="i"><use href="#gf-users"/></svg><span>{ t('nav.team') }</span></a>
+      <a href="#/settings" :aria-current="A.route === 'settings' ? 'page' : null" :title="t('nav.settings')"><svg class="i"><use href="#gf-settings"/></svg><span>{ t('nav.settings') }</span></a>
+    </nav>
+    <div class="vk-side-foot">
+      <div class="vk-mode" :title="A.mode === 'demo' ? t('mode.demoHint') : A.conn.version">
+        <i :class="A.mode === 'demo' ? 'vk-dot demo' : A.conn.status === 'ok' ? 'vk-dot live' : 'vk-dot off'"></i>
+        <span><b>{ A.mode === 'demo' ? t('mode.demo') : t('mode.live') }</b> <span class="vk-faint vk-mono">v{ A.conn.version }</span></span>
+      </div>
+    </div>
+  </aside>
+  <div class="vk-scrim" @click="A.navOpen = false" aria-hidden="true"></div>
+
+  <div class="vk-main">
+    <header class="vk-top">
+      <button type="button" class="vk-btn ghost icon vk-menu-btn" @click="A.navOpen = !A.navOpen" :aria-expanded="A.navOpen ? 'true' : 'false'" :aria-label="t('nav.menu')"><svg class="i"><use href="#gf-menu"/></svg></button>
+      <div class="vk-crumbs">
+        <span class="vk-hide-sm">Valkyr</span><svg class="i sm vk-hide-sm"><use href="#gf-chevron-right"/></svg>
+        <b>{ t('nav.' + A.route) }</b>
+      </div>
+      <div class="vk-top-tools">
+        <div class="vk-search" style="position:relative">
+          <svg class="i sm"><use href="#gf-search"/></svg>
+          <input id="vk-search" type="search" autocomplete="off" spellcheck="false" :placeholder="t('search.placeholder')" :aria-label="t('search.placeholder')" v-model="A.search" @input="A.doSearch()" @keydown.down.prevent="$refs.results && $refs.results.querySelector('button') && $refs.results.querySelector('button').focus()" aria-controls="vk-results" :aria-expanded="A.results.length ? 'true' : 'false'">
+          <span class="vk-kbd">/</span>
+        </div>
+        <div id="vk-results" v-ref="results" class="vk-listbox right" style="top:54px;right:150px;width:320px" v-if="A.results.length" role="listbox" v-roving :aria-label="t('search.results')">
+          <button type="button" role="option" class="vk-link" style="display:flex;gap:10px;align-items:center;padding:8px 10px;width:100%;box-sizing:border-box" v-for="r in A.results" :key="r.id" @click="A.openPlayer(r.id)" aria-selected="false">
+            <span class="vk-ava" :style="'--h:' + A.fmt.hue(r.id)">{ A.fmt.initials(r.name) }</span>
+            <span class="vk-grow" style="text-align:left"><b>{ r.name }</b><br><small class="vk-faint vk-mono">{ r.id }</small></span>
+            <span class="vk-chip" :class="'vk-chip ' + (r.action || 'none')" v-if="r.action">{ A.actionLabel(r.action) }</span>
+          </button>
+        </div>
+        <div class="vk-hide-sm" v-select="{ obj: A, key: 'lang', small: true, label: t('common.language'), options: [{ value: 'en', label: 'English' }, { value: 'pt', label: 'Português' }, { value: 'es', label: 'Español' }, { value: 'ja', label: '日本語' }] }" style="min-width:122px"></div>
+        <button type="button" class="vk-btn ghost icon" @click="A.toggleTheme()" :aria-label="A.theme === 'dark' ? t('common.lightTheme') : t('common.darkTheme')" :title="A.theme === 'dark' ? t('common.lightTheme') : t('common.darkTheme')">
+          <svg class="i" v-if="A.theme === 'dark'"><use href="#gf-sun"/></svg>
+          <svg class="i" v-else><use href="#gf-moon"/></svg>
+        </button>
+        <button type="button" class="vk-btn ghost" style="padding:0 6px 0 4px" @click="A.dialog = { kind: 'me' }" :aria-label="t('me.title')">
+          <span class="vk-ava" style="width:28px;height:28px;font-size:11px;--h:38">MQ</span>
+          <span class="vk-hide-sm" style="text-align:left;line-height:1.15"><b style="font-size:12.5px">{ A.user.name }</b><br><small class="vk-faint" style="font-size:11px">{ t('role.' + A.user.role) }</small></span>
+        </button>
+      </div>
+    </header>
+
+    <main id="main" class="vk-content" tabindex="-1">
+      <!-- @view overview -->
+      <!-- @view matches -->
+      <!-- @view player -->
+      <!-- @view review -->
+      <!-- @view rules -->
+      <!-- @view tiers -->
+      <!-- @view integrations -->
+      <!-- @view webhooks -->
+      <!-- @view bans -->
+      <!-- @view team -->
+      <!-- @view settings -->
+      <footer class="vk-faint" style="margin-top:40px;font-size:12px;display:flex;gap:12px;flex-wrap:wrap;justify-content:space-between;border-top:1px solid var(--vk-line);padding-top:16px">
+        <span>Valkyr { t('footer.tag') }</span>
+        <span>{ t('footer.built') } <a href="https://github.com/kwy404/monsoon" rel="noopener" target="_blank">Monsoon</a>, <a href="https://github.com/kwy404/Voodoo.js" rel="noopener" target="_blank">Voodoo.js</a> { t('footer.and') } <a href="https://github.com/kwy404/glyphfox" rel="noopener" target="_blank">glyphfox</a></span>
+      </footer>
+    </main>
+  </div>
+</div>
+
+<!-- @view dialogs -->
+
+<div class="vk-toasts" role="status" aria-live="polite">
+  <div v-for="x in A.toasts" :key="x.id" :class="'vk-toast ' + x.kind">
+    <svg class="i" v-if="x.kind === 'ok'" style="color:var(--vk-green-text)"><use href="#gf-circle-check"/></svg>
+    <svg class="i" v-else-if="x.kind === 'bad'" style="color:var(--vk-red-text)"><use href="#gf-circle-alert"/></svg>
+    <svg class="i" v-else style="color:var(--vk-gold-text)"><use href="#gf-circle-info"/></svg>
+    <span>{ x.msg }</span>
+  </div>
+</div>
+
+</div>
+</body>
+</html>
