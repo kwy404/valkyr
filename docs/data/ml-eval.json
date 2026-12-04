@@ -1,0 +1,1640 @@
+{
+  "aggregate_selection": {
+    "candidates": [
+      {
+        "threshold": 4.9099,
+        "top_fraction": 0.5,
+        "validation_tpr": 0.5417
+      },
+      {
+        "threshold": 5.3398,
+        "top_fraction": 0.25,
+        "validation_tpr": 0.5917
+      },
+      {
+        "threshold": 1.7724,
+        "top_fraction": 1.0,
+        "validation_tpr": 0.6667
+      }
+    ],
+    "rule": "threshold = most suspicious honest validation player + 0.25 log odds; top fraction with the best validation TPR",
+    "suggested_rule_llr": 5.538,
+    "validation_fp": 0,
+    "validation_honest_player_matches": 380,
+    "validation_tpr": 0.6667
+  },
+  "command": "cargo run -p valkyr-train --release -- --seed 20261204",
+  "data": {
+    "reviewed_labels": null,
+    "test": {
+      "matches": 184,
+      "player_matches_by_kind": {
+        "bhop_script": 12,
+        "blatant_aimbot": 72,
+        "closet_wallhack": 12,
+        "dupe": 12,
+        "esp_decoy": 12,
+        "fake_lag": 12,
+        "fire_rate": 12,
+        "fly": 12,
+        "honest": 1408,
+        "humanized_aimbot": 72,
+        "low_fov_assist": 72,
+        "radar": 12,
+        "replay": 12,
+        "speedhack": 12,
+        "teleport": 12,
+        "triggerbot": 72,
+        "wallhack": 12
+      },
+      "windows": 48571,
+      "windows_by_kind": {
+        "bhop_script": 346,
+        "blatant_aimbot": 3455,
+        "closet_wallhack": 394,
+        "dupe": 232,
+        "esp_decoy": 339,
+        "fake_lag": 255,
+        "fire_rate": 210,
+        "fly": 368,
+        "honest": 37908,
+        "humanized_aimbot": 1261,
+        "low_fov_assist": 1042,
+        "radar": 360,
+        "replay": 353,
+        "speedhack": 320,
+        "teleport": 302,
+        "triggerbot": 1145,
+        "wallhack": 281
+      }
+    },
+    "train": {
+      "matches": 120,
+      "player_matches_by_kind": {
+        "blatant_aimbot": 120,
+        "honest": 720,
+        "humanized_aimbot": 120,
+        "low_fov_assist": 120,
+        "triggerbot": 120
+      },
+      "windows": 25169,
+      "windows_by_kind": {
+        "blatant_aimbot": 5762,
+        "honest": 13834,
+        "humanized_aimbot": 2072,
+        "low_fov_assist": 1682,
+        "triggerbot": 1819
+      }
+    },
+    "validation": {
+      "matches": 50,
+      "player_matches_by_kind": {
+        "blatant_aimbot": 30,
+        "honest": 380,
+        "humanized_aimbot": 30,
+        "low_fov_assist": 30,
+        "triggerbot": 30
+      },
+      "windows": 12206,
+      "windows_by_kind": {
+        "blatant_aimbot": 1456,
+        "honest": 9465,
+        "humanized_aimbot": 436,
+        "low_fov_assist": 367,
+        "triggerbot": 482
+      }
+    }
+  },
+  "generator": "valkyr-train",
+  "held_out": {
+    "attribution": {
+      "by_kind": [
+        {
+          "channels": [
+            {
+              "channel": "on_target",
+              "mean_logit_drop": 2.71
+            },
+            {
+              "channel": "err",
+              "mean_logit_drop": 2.6904
+            },
+            {
+              "channel": "err_norm",
+              "mean_logit_drop": 0.7801
+            },
+            {
+              "channel": "hit",
+              "mean_logit_drop": 0.7656
+            },
+            {
+              "channel": "err_pitch",
+              "mean_logit_drop": 0.6039
+            },
+            {
+              "channel": "err_rate",
+              "mean_logit_drop": 0.3898
+            },
+            {
+              "channel": "err_yaw",
+              "mean_logit_drop": 0.3558
+            },
+            {
+              "channel": "yaw_rate",
+              "mean_logit_drop": 0.3133
+            },
+            {
+              "channel": "since_appear",
+              "mean_logit_drop": 0.1291
+            },
+            {
+              "channel": "pitch_rate",
+              "mean_logit_drop": 0.0734
+            },
+            {
+              "channel": "visible",
+              "mean_logit_drop": -0.0888
+            },
+            {
+              "channel": "offgrid",
+              "mean_logit_drop": -0.1533
+            },
+            {
+              "channel": "accel",
+              "mean_logit_drop": -1.0883
+            },
+            {
+              "channel": "shot",
+              "mean_logit_drop": -1.3601
+            },
+            {
+              "channel": "speed",
+              "mean_logit_drop": -3.0691
+            }
+          ],
+          "kind": "honest",
+          "windows": 150
+        },
+        {
+          "channels": [
+            {
+              "channel": "offgrid",
+              "mean_logit_drop": 25.154
+            },
+            {
+              "channel": "shot",
+              "mean_logit_drop": 6.5407
+            },
+            {
+              "channel": "err",
+              "mean_logit_drop": 2.4115
+            },
+            {
+              "channel": "hit",
+              "mean_logit_drop": 0.8361
+            },
+            {
+              "channel": "err_rate",
+              "mean_logit_drop": 0.7585
+            },
+            {
+              "channel": "accel",
+              "mean_logit_drop": 0.5056
+            },
+            {
+              "channel": "since_appear",
+              "mean_logit_drop": 0.2589
+            },
+            {
+              "channel": "err_norm",
+              "mean_logit_drop": 0.2339
+            },
+            {
+              "channel": "visible",
+              "mean_logit_drop": 0.0473
+            },
+            {
+              "channel": "yaw_rate",
+              "mean_logit_drop": 0.0411
+            },
+            {
+              "channel": "pitch_rate",
+              "mean_logit_drop": 0.0092
+            },
+            {
+              "channel": "err_yaw",
+              "mean_logit_drop": -0.1376
+            },
+            {
+              "channel": "err_pitch",
+              "mean_logit_drop": -0.2695
+            },
+            {
+              "channel": "speed",
+              "mean_logit_drop": -1.6144
+            },
+            {
+              "channel": "on_target",
+              "mean_logit_drop": -3.5234
+            }
+          ],
+          "kind": "blatant_aimbot",
+          "windows": 150
+        },
+        {
+          "channels": [
+            {
+              "channel": "accel",
+              "mean_logit_drop": 2.5551
+            },
+            {
+              "channel": "err_rate",
+              "mean_logit_drop": 2.3055
+            },
+            {
+              "channel": "on_target",
+              "mean_logit_drop": 2.2494
+            },
+            {
+              "channel": "err",
+              "mean_logit_drop": 1.9658
+            },
+            {
+              "channel": "err_pitch",
+              "mean_logit_drop": 1.3303
+            },
+            {
+              "channel": "speed",
+              "mean_logit_drop": 0.5008
+            },
+            {
+              "channel": "hit",
+              "mean_logit_drop": 0.3467
+            },
+            {
+              "channel": "yaw_rate",
+              "mean_logit_drop": 0.1365
+            },
+            {
+              "channel": "err_yaw",
+              "mean_logit_drop": 0.0847
+            },
+            {
+              "channel": "since_appear",
+              "mean_logit_drop": 0.0203
+            },
+            {
+              "channel": "pitch_rate",
+              "mean_logit_drop": 0.0188
+            },
+            {
+              "channel": "visible",
+              "mean_logit_drop": -0.1471
+            },
+            {
+              "channel": "err_norm",
+              "mean_logit_drop": -0.162
+            },
+            {
+              "channel": "shot",
+              "mean_logit_drop": -0.8087
+            },
+            {
+              "channel": "offgrid",
+              "mean_logit_drop": -0.9294
+            }
+          ],
+          "kind": "humanized_aimbot",
+          "windows": 150
+        },
+        {
+          "channels": [
+            {
+              "channel": "err",
+              "mean_logit_drop": 4.4365
+            },
+            {
+              "channel": "on_target",
+              "mean_logit_drop": 4.3531
+            },
+            {
+              "channel": "err_norm",
+              "mean_logit_drop": 1.1137
+            },
+            {
+              "channel": "err_pitch",
+              "mean_logit_drop": 0.9329
+            },
+            {
+              "channel": "hit",
+              "mean_logit_drop": 0.4341
+            },
+            {
+              "channel": "yaw_rate",
+              "mean_logit_drop": 0.1982
+            },
+            {
+              "channel": "since_appear",
+              "mean_logit_drop": 0.1919
+            },
+            {
+              "channel": "err_yaw",
+              "mean_logit_drop": 0.1861
+            },
+            {
+              "channel": "offgrid",
+              "mean_logit_drop": 0.012
+            },
+            {
+              "channel": "err_rate",
+              "mean_logit_drop": -0.0013
+            },
+            {
+              "channel": "pitch_rate",
+              "mean_logit_drop": -0.0292
+            },
+            {
+              "channel": "visible",
+              "mean_logit_drop": -0.4038
+            },
+            {
+              "channel": "accel",
+              "mean_logit_drop": -1.5352
+            },
+            {
+              "channel": "shot",
+              "mean_logit_drop": -1.9494
+            },
+            {
+              "channel": "speed",
+              "mean_logit_drop": -2.1455
+            }
+          ],
+          "kind": "low_fov_assist",
+          "windows": 150
+        },
+        {
+          "channels": [
+            {
+              "channel": "shot",
+              "mean_logit_drop": 6.3893
+            },
+            {
+              "channel": "err",
+              "mean_logit_drop": 2.4327
+            },
+            {
+              "channel": "err_rate",
+              "mean_logit_drop": 2.363
+            },
+            {
+              "channel": "on_target",
+              "mean_logit_drop": 1.9041
+            },
+            {
+              "channel": "hit",
+              "mean_logit_drop": 1.2952
+            },
+            {
+              "channel": "err_norm",
+              "mean_logit_drop": 0.7389
+            },
+            {
+              "channel": "accel",
+              "mean_logit_drop": 0.6724
+            },
+            {
+              "channel": "visible",
+              "mean_logit_drop": 0.248
+            },
+            {
+              "channel": "yaw_rate",
+              "mean_logit_drop": 0.1986
+            },
+            {
+              "channel": "err_yaw",
+              "mean_logit_drop": 0.1758
+            },
+            {
+              "channel": "err_pitch",
+              "mean_logit_drop": 0.1591
+            },
+            {
+              "channel": "pitch_rate",
+              "mean_logit_drop": -0.0694
+            },
+            {
+              "channel": "since_appear",
+              "mean_logit_drop": -0.167
+            },
+            {
+              "channel": "offgrid",
+              "mean_logit_drop": -1.6096
+            },
+            {
+              "channel": "speed",
+              "mean_logit_drop": -2.2684
+            }
+          ],
+          "kind": "triggerbot",
+          "windows": 150
+        }
+      ],
+      "method": "occlusion: drop of the calibrated log odds when one channel is replaced by its training mean, averaged over the 150 highest scoring test windows of each kind"
+    },
+    "note": "test split: seeds disjoint from training and validation; scores computed by valkyr-core after a JSON round trip of the model",
+    "player_match": {
+      "auc_aim_vs_honest": 0.8582,
+      "auc_by_kind": {
+        "bhop_script": 0.395,
+        "blatant_aimbot": 1.0,
+        "closet_wallhack": 0.6749,
+        "dupe": 0.4718,
+        "esp_decoy": 0.7649,
+        "fake_lag": 0.7902,
+        "fire_rate": 0.5083,
+        "fly": 0.5217,
+        "humanized_aimbot": 0.811,
+        "low_fov_assist": 0.7837,
+        "radar": 0.7198,
+        "replay": 0.6209,
+        "speedhack": 0.6961,
+        "teleport": 0.8963,
+        "triggerbot": 0.8381,
+        "wallhack": 0.7742
+      },
+      "fp_table": [
+        {
+          "aggregate_threshold": 0.0,
+          "chosen": false,
+          "fp_per_1000_player_matches": 2.13,
+          "fp_per_1000_upper_95": 5.32,
+          "honest_player_matches_over": 3,
+          "tpr_by_kind": {
+            "bhop_script": 0.0,
+            "blatant_aimbot": 1.0,
+            "closet_wallhack": 0.0,
+            "dupe": 0.0,
+            "esp_decoy": 0.0,
+            "fake_lag": 0.0,
+            "fire_rate": 0.0,
+            "fly": 0.0,
+            "humanized_aimbot": 0.7778,
+            "low_fov_assist": 0.75,
+            "radar": 0.0,
+            "replay": 0.0,
+            "speedhack": 0.0,
+            "teleport": 0.0,
+            "triggerbot": 0.8333,
+            "wallhack": 0.0
+          }
+        },
+        {
+          "aggregate_threshold": 0.7724,
+          "chosen": false,
+          "fp_per_1000_player_matches": 0.0,
+          "fp_per_1000_upper_95": 1.92,
+          "honest_player_matches_over": 0,
+          "tpr_by_kind": {
+            "bhop_script": 0.0,
+            "blatant_aimbot": 1.0,
+            "closet_wallhack": 0.0,
+            "dupe": 0.0,
+            "esp_decoy": 0.0,
+            "fake_lag": 0.0,
+            "fire_rate": 0.0,
+            "fly": 0.0,
+            "humanized_aimbot": 0.7222,
+            "low_fov_assist": 0.5694,
+            "radar": 0.0,
+            "replay": 0.0,
+            "speedhack": 0.0,
+            "teleport": 0.0,
+            "triggerbot": 0.8194,
+            "wallhack": 0.0
+          }
+        },
+        {
+          "aggregate_threshold": 1.0,
+          "chosen": false,
+          "fp_per_1000_player_matches": 0.0,
+          "fp_per_1000_upper_95": 1.92,
+          "honest_player_matches_over": 0,
+          "tpr_by_kind": {
+            "bhop_script": 0.0,
+            "blatant_aimbot": 1.0,
+            "closet_wallhack": 0.0,
+            "dupe": 0.0,
+            "esp_decoy": 0.0,
+            "fake_lag": 0.0,
+            "fire_rate": 0.0,
+            "fly": 0.0,
+            "humanized_aimbot": 0.6944,
+            "low_fov_assist": 0.4583,
+            "radar": 0.0,
+            "replay": 0.0,
+            "speedhack": 0.0,
+            "teleport": 0.0,
+            "triggerbot": 0.8056,
+            "wallhack": 0.0
+          }
+        },
+        {
+          "aggregate_threshold": 1.2724,
+          "chosen": false,
+          "fp_per_1000_player_matches": 0.0,
+          "fp_per_1000_upper_95": 1.92,
+          "honest_player_matches_over": 0,
+          "tpr_by_kind": {
+            "bhop_script": 0.0,
+            "blatant_aimbot": 1.0,
+            "closet_wallhack": 0.0,
+            "dupe": 0.0,
+            "esp_decoy": 0.0,
+            "fake_lag": 0.0,
+            "fire_rate": 0.0,
+            "fly": 0.0,
+            "humanized_aimbot": 0.625,
+            "low_fov_assist": 0.3889,
+            "radar": 0.0,
+            "replay": 0.0,
+            "speedhack": 0.0,
+            "teleport": 0.0,
+            "triggerbot": 0.7917,
+            "wallhack": 0.0
+          }
+        },
+        {
+          "aggregate_threshold": 1.7724,
+          "chosen": true,
+          "fp_per_1000_player_matches": 0.0,
+          "fp_per_1000_upper_95": 1.92,
+          "honest_player_matches_over": 0,
+          "tpr_by_kind": {
+            "bhop_script": 0.0,
+            "blatant_aimbot": 1.0,
+            "closet_wallhack": 0.0,
+            "dupe": 0.0,
+            "esp_decoy": 0.0,
+            "fake_lag": 0.0,
+            "fire_rate": 0.0,
+            "fly": 0.0,
+            "humanized_aimbot": 0.4583,
+            "low_fov_assist": 0.25,
+            "radar": 0.0,
+            "replay": 0.0,
+            "speedhack": 0.0,
+            "teleport": 0.0,
+            "triggerbot": 0.7778,
+            "wallhack": 0.0
+          }
+        },
+        {
+          "aggregate_threshold": 2.0,
+          "chosen": false,
+          "fp_per_1000_player_matches": 0.0,
+          "fp_per_1000_upper_95": 1.92,
+          "honest_player_matches_over": 0,
+          "tpr_by_kind": {
+            "bhop_script": 0.0,
+            "blatant_aimbot": 1.0,
+            "closet_wallhack": 0.0,
+            "dupe": 0.0,
+            "esp_decoy": 0.0,
+            "fake_lag": 0.0,
+            "fire_rate": 0.0,
+            "fly": 0.0,
+            "humanized_aimbot": 0.4444,
+            "low_fov_assist": 0.2083,
+            "radar": 0.0,
+            "replay": 0.0,
+            "speedhack": 0.0,
+            "teleport": 0.0,
+            "triggerbot": 0.7639,
+            "wallhack": 0.0
+          }
+        },
+        {
+          "aggregate_threshold": 2.2724,
+          "chosen": false,
+          "fp_per_1000_player_matches": 0.0,
+          "fp_per_1000_upper_95": 1.92,
+          "honest_player_matches_over": 0,
+          "tpr_by_kind": {
+            "bhop_script": 0.0,
+            "blatant_aimbot": 1.0,
+            "closet_wallhack": 0.0,
+            "dupe": 0.0,
+            "esp_decoy": 0.0,
+            "fake_lag": 0.0,
+            "fire_rate": 0.0,
+            "fly": 0.0,
+            "humanized_aimbot": 0.4167,
+            "low_fov_assist": 0.1806,
+            "radar": 0.0,
+            "replay": 0.0,
+            "speedhack": 0.0,
+            "teleport": 0.0,
+            "triggerbot": 0.7222,
+            "wallhack": 0.0
+          }
+        },
+        {
+          "aggregate_threshold": 2.7724,
+          "chosen": false,
+          "fp_per_1000_player_matches": 0.0,
+          "fp_per_1000_upper_95": 1.92,
+          "honest_player_matches_over": 0,
+          "tpr_by_kind": {
+            "bhop_script": 0.0,
+            "blatant_aimbot": 1.0,
+            "closet_wallhack": 0.0,
+            "dupe": 0.0,
+            "esp_decoy": 0.0,
+            "fake_lag": 0.0,
+            "fire_rate": 0.0,
+            "fly": 0.0,
+            "humanized_aimbot": 0.3056,
+            "low_fov_assist": 0.0556,
+            "radar": 0.0,
+            "replay": 0.0,
+            "speedhack": 0.0,
+            "teleport": 0.0,
+            "triggerbot": 0.6667,
+            "wallhack": 0.0
+          }
+        },
+        {
+          "aggregate_threshold": 3.0,
+          "chosen": false,
+          "fp_per_1000_player_matches": 0.0,
+          "fp_per_1000_upper_95": 1.92,
+          "honest_player_matches_over": 0,
+          "tpr_by_kind": {
+            "bhop_script": 0.0,
+            "blatant_aimbot": 1.0,
+            "closet_wallhack": 0.0,
+            "dupe": 0.0,
+            "esp_decoy": 0.0,
+            "fake_lag": 0.0,
+            "fire_rate": 0.0,
+            "fly": 0.0,
+            "humanized_aimbot": 0.2639,
+            "low_fov_assist": 0.0278,
+            "radar": 0.0,
+            "replay": 0.0,
+            "speedhack": 0.0,
+            "teleport": 0.0,
+            "triggerbot": 0.6389,
+            "wallhack": 0.0
+          }
+        }
+      ],
+      "honest_player_matches": 1408,
+      "median_windows_per_player_match": 25.0,
+      "player_matches_below_min_windows": 129,
+      "roc_fpr_tpr_threshold": [
+        [
+          0.0,
+          0.191,
+          6.0
+        ],
+        [
+          0.0,
+          0.2778,
+          4.903
+        ],
+        [
+          0.0,
+          0.3646,
+          3.961
+        ],
+        [
+          0.0,
+          0.4514,
+          3.221
+        ],
+        [
+          0.0,
+          0.5382,
+          2.698
+        ],
+        [
+          0.0,
+          0.625,
+          1.728
+        ],
+        [
+          0.0,
+          0.7118,
+          1.144
+        ],
+        [
+          0.0,
+          0.7986,
+          0.677
+        ],
+        [
+          0.0071,
+          0.8507,
+          -0.507
+        ],
+        [
+          0.02415,
+          0.8542,
+          -1.073
+        ],
+        [
+          0.0419,
+          0.8542,
+          -1.22
+        ],
+        [
+          0.05966,
+          0.8542,
+          -1.312
+        ],
+        [
+          0.07741,
+          0.8542,
+          -1.431
+        ],
+        [
+          0.09517,
+          0.8542,
+          -1.501
+        ],
+        [
+          0.11293,
+          0.8542,
+          -1.547
+        ],
+        [
+          0.13068,
+          0.8542,
+          -1.613
+        ],
+        [
+          0.14844,
+          0.8542,
+          -1.668
+        ],
+        [
+          0.16619,
+          0.8542,
+          -1.715
+        ],
+        [
+          0.18395,
+          0.8542,
+          -1.769
+        ],
+        [
+          0.2017,
+          0.8542,
+          -1.824
+        ],
+        [
+          0.21946,
+          0.8542,
+          -1.856
+        ],
+        [
+          0.23722,
+          0.8542,
+          -1.89
+        ],
+        [
+          0.25497,
+          0.8542,
+          -1.923
+        ],
+        [
+          0.27273,
+          0.8542,
+          -1.956
+        ],
+        [
+          0.29048,
+          0.8542,
+          -1.984
+        ],
+        [
+          0.30824,
+          0.8542,
+          -2.011
+        ],
+        [
+          0.32599,
+          0.8542,
+          -2.048
+        ],
+        [
+          0.34375,
+          0.8542,
+          -2.068
+        ],
+        [
+          0.36151,
+          0.8542,
+          -2.105
+        ],
+        [
+          0.37926,
+          0.8542,
+          -2.131
+        ],
+        [
+          0.39702,
+          0.8542,
+          -2.147
+        ],
+        [
+          0.41477,
+          0.8542,
+          -2.17
+        ],
+        [
+          0.43253,
+          0.8542,
+          -2.201
+        ],
+        [
+          0.45028,
+          0.8542,
+          -2.228
+        ],
+        [
+          0.46804,
+          0.8542,
+          -2.248
+        ],
+        [
+          0.4858,
+          0.8542,
+          -2.272
+        ],
+        [
+          0.50355,
+          0.8542,
+          -2.301
+        ],
+        [
+          0.52131,
+          0.8542,
+          -2.324
+        ],
+        [
+          0.53906,
+          0.8542,
+          -2.359
+        ],
+        [
+          0.55682,
+          0.8542,
+          -2.382
+        ],
+        [
+          0.57457,
+          0.8542,
+          -2.402
+        ],
+        [
+          0.59233,
+          0.8542,
+          -2.43
+        ],
+        [
+          0.61009,
+          0.8542,
+          -2.452
+        ],
+        [
+          0.62784,
+          0.8542,
+          -2.478
+        ],
+        [
+          0.6456,
+          0.8542,
+          -2.498
+        ],
+        [
+          0.66335,
+          0.8542,
+          -2.519
+        ],
+        [
+          0.68111,
+          0.8542,
+          -2.545
+        ],
+        [
+          0.69886,
+          0.8542,
+          -2.577
+        ],
+        [
+          0.71662,
+          0.8542,
+          -2.604
+        ],
+        [
+          0.73438,
+          0.8542,
+          -2.639
+        ],
+        [
+          0.75213,
+          0.8542,
+          -2.673
+        ],
+        [
+          0.76989,
+          0.8542,
+          -2.7
+        ],
+        [
+          0.78764,
+          0.8542,
+          -2.756
+        ],
+        [
+          0.8054,
+          0.8542,
+          -2.791
+        ],
+        [
+          0.82315,
+          0.8542,
+          -2.826
+        ],
+        [
+          0.84091,
+          0.8542,
+          -2.87
+        ],
+        [
+          0.85866,
+          0.8542,
+          -2.914
+        ],
+        [
+          0.87642,
+          0.8542,
+          -2.954
+        ],
+        [
+          0.89418,
+          0.8542,
+          -3.028
+        ],
+        [
+          0.91193,
+          0.8542,
+          -3.112
+        ],
+        [
+          0.92969,
+          0.8542,
+          -3.302
+        ],
+        [
+          1.0,
+          1.0,
+          -7.0
+        ]
+      ],
+      "score": "largest per match aggregate over the engine checkpoints (after 10 windows, then every 4)",
+      "tpr_at_chosen_threshold": {
+        "bhop_script": 0.0,
+        "blatant_aimbot": 1.0,
+        "closet_wallhack": 0.0,
+        "dupe": 0.0,
+        "esp_decoy": 0.0,
+        "fake_lag": 0.0,
+        "fire_rate": 0.0,
+        "fly": 0.0,
+        "humanized_aimbot": 0.4583,
+        "low_fov_assist": 0.25,
+        "radar": 0.0,
+        "replay": 0.0,
+        "speedhack": 0.0,
+        "teleport": 0.0,
+        "triggerbot": 0.7778,
+        "wallhack": 0.0
+      }
+    },
+    "window": {
+      "auc_aim_vs_honest": 0.959,
+      "auc_by_kind": {
+        "bhop_script": 0.4124,
+        "blatant_aimbot": 0.9981,
+        "closet_wallhack": 0.5438,
+        "dupe": 0.5089,
+        "esp_decoy": 0.6125,
+        "fake_lag": 0.625,
+        "fire_rate": 0.5153,
+        "fly": 0.5182,
+        "humanized_aimbot": 0.8895,
+        "low_fov_assist": 0.9252,
+        "radar": 0.5602,
+        "replay": 0.534,
+        "speedhack": 0.6313,
+        "teleport": 0.6454,
+        "triggerbot": 0.948,
+        "wallhack": 0.5996
+      },
+      "calibration": {
+        "bins": [
+          {
+            "bin": [
+              0.0,
+              0.1
+            ],
+            "mean_predicted": 0.0451,
+            "observed_rate": 0.0501,
+            "windows": 23041
+          },
+          {
+            "bin": [
+              0.1,
+              0.2
+            ],
+            "mean_predicted": 0.1435,
+            "observed_rate": 0.1659,
+            "windows": 7869
+          },
+          {
+            "bin": [
+              0.2,
+              0.3
+            ],
+            "mean_predicted": 0.2453,
+            "observed_rate": 0.289,
+            "windows": 3483
+          },
+          {
+            "bin": [
+              0.3,
+              0.4
+            ],
+            "mean_predicted": 0.3462,
+            "observed_rate": 0.3791,
+            "windows": 1869
+          },
+          {
+            "bin": [
+              0.4,
+              0.5
+            ],
+            "mean_predicted": 0.4456,
+            "observed_rate": 0.4597,
+            "windows": 1066
+          },
+          {
+            "bin": [
+              0.5,
+              0.6
+            ],
+            "mean_predicted": 0.5487,
+            "observed_rate": 0.5643,
+            "windows": 676
+          },
+          {
+            "bin": [
+              0.6,
+              0.7
+            ],
+            "mean_predicted": 0.6494,
+            "observed_rate": 0.621,
+            "windows": 544
+          },
+          {
+            "bin": [
+              0.7,
+              0.8
+            ],
+            "mean_predicted": 0.7511,
+            "observed_rate": 0.7614,
+            "windows": 468
+          },
+          {
+            "bin": [
+              0.8,
+              0.9
+            ],
+            "mean_predicted": 0.8562,
+            "observed_rate": 0.8762,
+            "windows": 460
+          },
+          {
+            "bin": [
+              0.9,
+              1.0
+            ],
+            "mean_predicted": 0.9919,
+            "observed_rate": 0.9936,
+            "windows": 5335
+          }
+        ],
+        "brier": 0.0728,
+        "log_loss": 0.2384,
+        "weighting": "class balanced (each class half of the weight), the target of the calibration"
+      },
+      "fp_table": [
+        {
+          "fp_per_1000_windows": 43.37,
+          "honest_windows_over": 1644,
+          "tpr_by_kind": {
+            "bhop_script": 0.0376,
+            "blatant_aimbot": 0.9945,
+            "closet_wallhack": 0.0355,
+            "dupe": 0.0302,
+            "esp_decoy": 0.0531,
+            "fake_lag": 0.1137,
+            "fire_rate": 0.0524,
+            "fly": 0.0217,
+            "humanized_aimbot": 0.6273,
+            "low_fov_assist": 0.6449,
+            "radar": 0.0528,
+            "replay": 0.0708,
+            "speedhack": 0.0844,
+            "teleport": 0.0927,
+            "triggerbot": 0.821,
+            "wallhack": 0.0534
+          },
+          "window_probability": 0.5
+        },
+        {
+          "fp_per_1000_windows": 10.08,
+          "honest_windows_over": 382,
+          "tpr_by_kind": {
+            "bhop_script": 0.0058,
+            "blatant_aimbot": 0.9904,
+            "closet_wallhack": 0.0051,
+            "dupe": 0.0043,
+            "esp_decoy": 0.0118,
+            "fake_lag": 0.0353,
+            "fire_rate": 0.019,
+            "fly": 0.0027,
+            "humanized_aimbot": 0.5282,
+            "low_fov_assist": 0.4578,
+            "radar": 0.0111,
+            "replay": 0.017,
+            "speedhack": 0.0188,
+            "teleport": 0.0199,
+            "triggerbot": 0.7406,
+            "wallhack": 0.0249
+          },
+          "window_probability": 0.8
+        },
+        {
+          "fp_per_1000_windows": 4.77,
+          "honest_windows_over": 181,
+          "tpr_by_kind": {
+            "bhop_script": 0.0,
+            "blatant_aimbot": 0.9887,
+            "closet_wallhack": 0.0051,
+            "dupe": 0.0043,
+            "esp_decoy": 0.0029,
+            "fake_lag": 0.0157,
+            "fire_rate": 0.0095,
+            "fly": 0.0,
+            "humanized_aimbot": 0.4758,
+            "low_fov_assist": 0.3369,
+            "radar": 0.0,
+            "replay": 0.0028,
+            "speedhack": 0.0094,
+            "teleport": 0.0066,
+            "triggerbot": 0.6873,
+            "wallhack": 0.0178
+          },
+          "window_probability": 0.9
+        },
+        {
+          "fp_per_1000_windows": 2.45,
+          "honest_windows_over": 93,
+          "tpr_by_kind": {
+            "bhop_script": 0.0,
+            "blatant_aimbot": 0.9873,
+            "closet_wallhack": 0.0025,
+            "dupe": 0.0,
+            "esp_decoy": 0.0,
+            "fake_lag": 0.0078,
+            "fire_rate": 0.0048,
+            "fly": 0.0,
+            "humanized_aimbot": 0.4298,
+            "low_fov_assist": 0.2294,
+            "radar": 0.0,
+            "replay": 0.0,
+            "speedhack": 0.0,
+            "teleport": 0.0,
+            "triggerbot": 0.6402,
+            "wallhack": 0.0
+          },
+          "window_probability": 0.95
+        },
+        {
+          "fp_per_1000_windows": 0.4,
+          "honest_windows_over": 15,
+          "tpr_by_kind": {
+            "bhop_script": 0.0,
+            "blatant_aimbot": 0.9841,
+            "closet_wallhack": 0.0,
+            "dupe": 0.0,
+            "esp_decoy": 0.0,
+            "fake_lag": 0.0078,
+            "fire_rate": 0.0,
+            "fly": 0.0,
+            "humanized_aimbot": 0.3077,
+            "low_fov_assist": 0.0873,
+            "radar": 0.0,
+            "replay": 0.0,
+            "speedhack": 0.0,
+            "teleport": 0.0,
+            "triggerbot": 0.5022,
+            "wallhack": 0.0
+          },
+          "window_probability": 0.99
+        }
+      ],
+      "honest_windows": 37908,
+      "roc_fpr_tpr_threshold": [
+        [
+          0.00008,
+          0.5937,
+          6.0
+        ],
+        [
+          0.00145,
+          0.6843,
+          3.633
+        ],
+        [
+          0.00586,
+          0.7584,
+          1.972
+        ],
+        [
+          0.01559,
+          0.8031,
+          0.989
+        ],
+        [
+          0.02912,
+          0.8272,
+          0.397
+        ],
+        [
+          0.04358,
+          0.846,
+          -0.004
+        ],
+        [
+          0.05912,
+          0.8589,
+          -0.288
+        ],
+        [
+          0.07465,
+          0.8718,
+          -0.491
+        ],
+        [
+          0.09059,
+          0.8825,
+          -0.662
+        ],
+        [
+          0.10684,
+          0.8915,
+          -0.807
+        ],
+        [
+          0.12332,
+          0.8992,
+          -0.936
+        ],
+        [
+          0.13984,
+          0.9067,
+          -1.048
+        ],
+        [
+          0.1563,
+          0.9145,
+          -1.158
+        ],
+        [
+          0.17318,
+          0.92,
+          -1.259
+        ],
+        [
+          0.18991,
+          0.9264,
+          -1.348
+        ],
+        [
+          0.207,
+          0.9308,
+          -1.434
+        ],
+        [
+          0.22415,
+          0.9348,
+          -1.513
+        ],
+        [
+          0.24108,
+          0.94,
+          -1.589
+        ],
+        [
+          0.25831,
+          0.9439,
+          -1.66
+        ],
+        [
+          0.2754,
+          0.9484,
+          -1.738
+        ],
+        [
+          0.29271,
+          0.9518,
+          -1.808
+        ],
+        [
+          0.3098,
+          0.9561,
+          -1.876
+        ],
+        [
+          0.32721,
+          0.9589,
+          -1.94
+        ],
+        [
+          0.3447,
+          0.961,
+          -2.005
+        ],
+        [
+          0.36211,
+          0.9636,
+          -2.069
+        ],
+        [
+          0.37968,
+          0.9655,
+          -2.131
+        ],
+        [
+          0.39712,
+          0.9681,
+          -2.194
+        ],
+        [
+          0.41466,
+          0.97,
+          -2.258
+        ],
+        [
+          0.43234,
+          0.9715,
+          -2.317
+        ],
+        [
+          0.4498,
+          0.9741,
+          -2.378
+        ],
+        [
+          0.46742,
+          0.9755,
+          -2.436
+        ],
+        [
+          0.48483,
+          0.9781,
+          -2.495
+        ],
+        [
+          0.50269,
+          0.9786,
+          -2.553
+        ],
+        [
+          0.52039,
+          0.9797,
+          -2.61
+        ],
+        [
+          0.53804,
+          0.9812,
+          -2.667
+        ],
+        [
+          0.55561,
+          0.9829,
+          -2.721
+        ],
+        [
+          0.5732,
+          0.9845,
+          -2.775
+        ],
+        [
+          0.5909,
+          0.9855,
+          -2.832
+        ],
+        [
+          0.60863,
+          0.9865,
+          -2.887
+        ],
+        [
+          0.62633,
+          0.9877,
+          -2.942
+        ],
+        [
+          0.64406,
+          0.9886,
+          -3.0
+        ],
+        [
+          0.66179,
+          0.9894,
+          -3.054
+        ],
+        [
+          0.67936,
+          0.9912,
+          -3.11
+        ],
+        [
+          0.69716,
+          0.9917,
+          -3.167
+        ],
+        [
+          0.71476,
+          0.9935,
+          -3.229
+        ],
+        [
+          0.73256,
+          0.9939,
+          -3.288
+        ],
+        [
+          0.75042,
+          0.9942,
+          -3.347
+        ],
+        [
+          0.76818,
+          0.9949,
+          -3.407
+        ],
+        [
+          0.78603,
+          0.9951,
+          -3.473
+        ],
+        [
+          0.80381,
+          0.9957,
+          -3.543
+        ],
+        [
+          0.82159,
+          0.9962,
+          -3.607
+        ],
+        [
+          0.83937,
+          0.9971,
+          -3.68
+        ],
+        [
+          0.85729,
+          0.9972,
+          -3.763
+        ],
+        [
+          0.87501,
+          0.9981,
+          -3.849
+        ],
+        [
+          0.89282,
+          0.9986,
+          -3.943
+        ],
+        [
+          0.9106,
+          0.9991,
+          -4.04
+        ],
+        [
+          0.92843,
+          0.9994,
+          -4.162
+        ],
+        [
+          0.94629,
+          0.9996,
+          -4.289
+        ],
+        [
+          0.96412,
+          0.9999,
+          -4.462
+        ],
+        [
+          0.98204,
+          0.9999,
+          -4.718
+        ],
+        [
+          1.0,
+          1.0,
+          -6.0
+        ]
+      ]
+    }
+  },
+  "inference": {
+    "note": "single thread, release build, the valkyr-core inference code; attribution runs one extra pass per channel and only for evidence windows",
+    "ns_per_window": 37565.0,
+    "ns_per_window_with_attribution": 484149.0
+  },
+  "machine": "AMD64 Family 25 Model 97 Stepping 2, AuthenticAMD, 16 hardware threads, windows",
+  "model": {
+    "aggregate": {
+      "check_every": 4,
+      "match_calibration": {
+        "a": 4.25763,
+        "b": 2.79401
+      },
+      "min_windows": 10,
+      "suggested_rule_llr": 5.538,
+      "threshold_log_odds": 1.7724,
+      "top_fraction": 1.0
+    },
+    "architecture": "conv1d(15->16,k5) relu avgpool2, conv1d(16->16,k5,d2) relu avgpool2, conv1d(16->16,k3,d2) relu, global mean+max, dense(32->16) relu, dense(16->1)",
+    "calibration": {
+      "a": 0.81348,
+      "b": -0.61304
+    },
+    "channels": [
+      "yaw_rate",
+      "pitch_rate",
+      "speed",
+      "accel",
+      "offgrid",
+      "err_yaw",
+      "err_pitch",
+      "err",
+      "err_rate",
+      "err_norm",
+      "visible",
+      "on_target",
+      "since_appear",
+      "shot",
+      "hit"
+    ],
+    "format": "valkyr-seq-v1",
+    "name": "aim-seq",
+    "parameters": 3841,
+    "version": 1,
+    "window_ticks": {
+      "after": 16,
+      "before": 64,
+      "tick_hz": 32.0
+    }
+  },
+  "runtime_s": {
+    "data": 11.6,
+    "total": 35.4,
+    "training": 22.3
+  },
+  "seed": 20261204,
+  "training": {
+    "batch": 128,
+    "best_epoch": 12,
+    "best_validation_loss": 0.29002,
+    "class_weighting": "classes half each, aim cheat types equal shares of the positive half",
+    "epochs_run": 18,
+    "learning_rate": 0.0020000000949949026,
+    "max_epochs": 40,
+    "optimizer": "adam",
+    "patience": 6,
+    "weight_decay": 0.00009999999747378752
+  }
+}
