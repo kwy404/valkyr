@@ -1,0 +1,3 @@
+// Windows resources for valkyr-installer: the application icon (id 1),
+// shown by Explorer, the taskbar and the window title bar.
+1 ICON "../packaging/icons/valkyr.ico"

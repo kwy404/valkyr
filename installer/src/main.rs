@@ -12,7 +12,8 @@
 //! valkyr-installer sign --key FILE manifest.json
 //! ```
 
-#![forbid(unsafe_code)]
+// The only unsafe code is the Windows icon call in `win_icon`.
+#![deny(unsafe_code)]
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 use std::cell::RefCell;
@@ -389,6 +390,24 @@ fn window(mut app: App) -> Result<(), String> {
         minifb::WindowOptions::default(),
     )
     .map_err(|e| e.to_string())?;
+    #[cfg(windows)]
+    win_icon::apply(win.get_window_handle());
+    #[cfg(target_os = "linux")]
+    {
+        // _NET_WM_ICON: width, height, then ARGB pixels, one per long.
+        let size = 64u32;
+        let rgba = icon(size).to_rgba();
+        let mut argb: Vec<u64> = vec![u64::from(size), u64::from(size)];
+        argb.extend(rgba.chunks_exact(4).map(|p| {
+            (u64::from(p[3]) << 24)
+                | (u64::from(p[0]) << 16)
+                | (u64::from(p[1]) << 8)
+                | u64::from(p[2])
+        }));
+        if let Ok(i) = minifb::Icon::try_from(&argb[..]) {
+            win.set_icon(i);
+        }
+    }
     win.set_target_fps(60);
     let chars = Rc::new(RefCell::new(Vec::new()));
     win.set_input_callback(Box::new(Chars(chars.clone())));
@@ -725,4 +744,69 @@ fn msi_art(dir: &Path) -> Result<(), String> {
     std::fs::write(&p, png::bmp(493, 58, &cv.to_rgb())).map_err(|e| e.to_string())?;
     println!("wrote {}", p.display());
     Ok(())
+}
+
+/// Sets the window icon from the icon resource that build.rs embeds, so the
+/// title bar and the taskbar show the valkyr mark instead of a blank window.
+#[cfg(windows)]
+#[allow(unsafe_code)]
+mod win_icon {
+    use std::ffi::c_void;
+
+    const IMAGE_ICON: u32 = 1;
+    const WM_SETICON: u32 = 0x0080;
+    const ICON_SMALL: usize = 0;
+    const ICON_BIG: usize = 1;
+    const SM_CXICON: i32 = 11;
+    const SM_CYICON: i32 = 12;
+    const SM_CXSMICON: i32 = 49;
+    const SM_CYSMICON: i32 = 50;
+
+    #[link(name = "kernel32")]
+    extern "system" {
+        fn GetModuleHandleW(name: *const u16) -> *mut c_void;
+    }
+
+    #[link(name = "user32")]
+    extern "system" {
+        fn LoadImageW(
+            inst: *mut c_void,
+            name: *const u16,
+            kind: u32,
+            cx: i32,
+            cy: i32,
+            flags: u32,
+        ) -> *mut c_void;
+        fn SendMessageW(hwnd: *mut c_void, msg: u32, wparam: usize, lparam: isize) -> isize;
+        fn GetSystemMetrics(index: i32) -> i32;
+    }
+
+    pub fn apply(hwnd: *mut c_void) {
+        if hwnd.is_null() {
+            return;
+        }
+        // SAFETY: plain Win32 calls with a live window handle from minifb.
+        // Resource id 1 is passed as MAKEINTRESOURCEW(1). A missing icon
+        // returns null and is skipped.
+        unsafe {
+            let inst = GetModuleHandleW(std::ptr::null());
+            let id = std::ptr::without_provenance::<u16>(1);
+            for (which, cx, cy) in [
+                (ICON_SMALL, SM_CXSMICON, SM_CYSMICON),
+                (ICON_BIG, SM_CXICON, SM_CYICON),
+            ] {
+                let icon = LoadImageW(
+                    inst,
+                    id,
+                    IMAGE_ICON,
+                    GetSystemMetrics(cx),
+                    GetSystemMetrics(cy),
+                    0,
+                );
+                if !icon.is_null() {
+                    SendMessageW(hwnd, WM_SETICON, which, icon as isize);
+                }
+            }
+        }
+    }
 }
