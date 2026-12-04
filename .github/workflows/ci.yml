@@ -1,0 +1,80 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: 0
+
+jobs:
+  test:
+    name: ${{ matrix.os }} / ${{ matrix.toolchain }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+        toolchain: [stable]
+        include:
+          # Minimum supported Rust version: build and test only.
+          - os: ubuntu-latest
+            toolchain: "1.81"
+            msrv: true
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: ${{ matrix.toolchain }}
+          components: rustfmt, clippy
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: ${{ matrix.toolchain }}
+
+      - name: Format
+        if: ${{ !matrix.msrv }}
+        run: cargo fmt --all -- --check
+
+      - name: Clippy
+        if: ${{ !matrix.msrv }}
+        run: cargo clippy --workspace --all-targets --locked -- -D warnings
+
+      - name: Build
+        run: cargo build --workspace --all-targets --locked
+
+      - name: Test
+        run: cargo test --workspace --locked
+
+      - name: Docs
+        if: ${{ !matrix.msrv }}
+        env:
+          RUSTDOCFLAGS: -D warnings
+        run: cargo doc --no-deps --workspace --locked
+
+      # Compiles bindings/c against the cdylib and runs it (driven by the
+      # valkyr-ffi test suite).
+      - name: C example (valkyr-ffi)
+        if: ${{ runner.os == 'Linux' && !matrix.msrv }}
+        run: cargo test -p valkyr-ffi --locked -- --nocapture
+
+      - name: Set up Node
+        if: ${{ runner.os == 'Linux' && !matrix.msrv && hashFiles('scripts/build-site.mjs') != '' }}
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Docs site check
+        if: ${{ runner.os == 'Linux' && !matrix.msrv && hashFiles('scripts/build-site.mjs') != '' }}
+        run: node scripts/build-site.mjs --check

@@ -1,0 +1,139 @@
+name: Release
+
+# Builds valkyr-server, the valkyr CLI and the valkyr-ffi libraries for every
+# supported target when a version tag is pushed, then publishes one GitHub
+# release with stable asset names (no version in the file name) so that
+# https://github.com/kwy404/valkyr/releases/latest/download/<asset> always
+# points at the newest build. Every archive holds a top level folder named
+# valkyr-<version>-<target>.
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: 0
+
+jobs:
+  build:
+    name: build ${{ matrix.target }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: x86_64-pc-windows-msvc
+            os: windows-latest
+            archive: zip
+          - target: x86_64-unknown-linux-gnu
+            os: ubuntu-latest
+            archive: tar.gz
+          - target: aarch64-unknown-linux-gnu
+            os: ubuntu-24.04-arm
+            archive: tar.gz
+          - target: aarch64-apple-darwin
+            os: macos-latest
+            archive: tar.gz
+          - target: x86_64-apple-darwin
+            os: macos-latest
+            archive: tar.gz
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: release-${{ matrix.target }}
+
+      - name: Build binaries
+        run: cargo build --release --locked --target ${{ matrix.target }} -p valkyr-server --bins
+
+      - name: Build FFI libraries
+        run: cargo build --release --locked --target ${{ matrix.target }} -p valkyr-ffi
+
+      - name: Package (Unix)
+        if: ${{ runner.os != 'Windows' }}
+        shell: bash
+        env:
+          TARGET: ${{ matrix.target }}
+        run: |
+          set -euo pipefail
+          version="${GITHUB_REF_NAME#v}"
+          dir="valkyr-${version}-${TARGET}"
+          out="target/${TARGET}/release"
+          mkdir -p "dist/${dir}/lib" "dist/${dir}/include"
+          cp "${out}/valkyr-server" "${out}/valkyr" "dist/${dir}/"
+          if [ "${RUNNER_OS}" = "macOS" ]; then dylib=libvalkyr_ffi.dylib; else dylib=libvalkyr_ffi.so; fi
+          cp "${out}/${dylib}" "${out}/libvalkyr_ffi.a" "dist/${dir}/lib/"
+          cp crates/valkyr-ffi/include/valkyr.h "dist/${dir}/include/"
+          cp README.md LICENSE-MIT LICENSE-APACHE "dist/${dir}/"
+          tar -C dist -czf "dist/valkyr-${TARGET}.tar.gz" "${dir}"
+          ls -l dist
+
+      - name: Package (Windows)
+        if: ${{ runner.os == 'Windows' }}
+        shell: pwsh
+        env:
+          TARGET: ${{ matrix.target }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $version = $env:GITHUB_REF_NAME -replace '^v', ''
+          $dir = "valkyr-$version-$env:TARGET"
+          $out = "target/$env:TARGET/release"
+          New-Item -ItemType Directory -Force "dist/$dir/lib", "dist/$dir/include" | Out-Null
+          Copy-Item "$out/valkyr-server.exe", "$out/valkyr.exe" "dist/$dir/"
+          Copy-Item "$out/valkyr_ffi.dll", "$out/valkyr_ffi.dll.lib", "$out/valkyr_ffi.lib" "dist/$dir/lib/"
+          Copy-Item crates/valkyr-ffi/include/valkyr.h "dist/$dir/include/"
+          Copy-Item README.md, LICENSE-MIT, LICENSE-APACHE "dist/$dir/"
+          Compress-Archive -Path "dist/$dir" -DestinationPath "dist/valkyr-$env:TARGET.zip"
+          Get-ChildItem dist
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: valkyr-${{ matrix.target }}
+          path: dist/valkyr-${{ matrix.target }}.${{ matrix.archive }}
+          if-no-files-found: error
+
+  release:
+    name: publish release
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          pattern: valkyr-*
+          merge-multiple: true
+
+      - name: Checksums
+        working-directory: dist
+        run: |
+          set -euo pipefail
+          sha256sum valkyr-* > SHA256SUMS
+          cat SHA256SUMS
+
+      - uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: |
+            dist/valkyr-*
+            dist/SHA256SUMS
+
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            dist/valkyr-*
+            dist/SHA256SUMS
+          generate_release_notes: true
+          prerelease: ${{ contains(github.ref_name, '-') }}
+          fail_on_unmatched_files: true
