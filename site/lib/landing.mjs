@@ -8,6 +8,7 @@ import { createApi } from './openapi.mjs';
 import { realtime, aimScope, seqExplainer, storage, banRail, screens, mlReplay, seqFpTable, installerShots } from './landing2.mjs';
 import { integrationList, localized, categoryNames, statusNames } from './integrations.mjs';
 import { fit } from './art.mjs';
+import { hallHero, trial, roman } from './hall.mjs';
 
 const pct = (x) => `${(x * 100).toFixed(x === 1 || x === 0 ? 0 : 1)}%`;
 const num = (x, d = 1) => (Number.isInteger(x) ? String(x) : x.toFixed(d));
@@ -15,8 +16,8 @@ const num = (x, d = 1) => (Number.isInteger(x) ? String(x) : x.toFixed(d));
 export function buildLanding(S, put) {
   for (const L of S.LANGS) {
     const t = S.translator(L.code);
-    const ctx = { S, t, L, base: L.dir ? '../' : '', home: '', docs: 'docs/' };
-    const main = [hero(ctx), radar(ctx), how(ctx), tiers(ctx), realtime(ctx, sec), detect(ctx), ml(ctx), evaluation(ctx), why(ctx), enforce(ctx), storage(ctx, sec), integrations(ctx), downloads(ctx), apps(ctx), code(ctx), faq(ctx), cta(ctx)].join('\n');
+    const ctx = { S, t, L, base: L.dir ? '../' : '', home: '', docs: 'docs/', act: 0 };
+    const main = [hero(ctx), trial(ctx, sec), radar(ctx), how(ctx), tiers(ctx), realtime(ctx, sec), detect(ctx), ml(ctx), evaluation(ctx), why(ctx), enforce(ctx), storage(ctx, sec), integrations(ctx), downloads(ctx), apps(ctx), code(ctx), faq(ctx), cta(ctx), `<script src="${S.hallHref(ctx.base)}" defer></script>`].join('\n');
     const faqItems = faqKeys(t).map((k) => ({ '@type': 'Question', name: t(`faq.q${k}`), acceptedAnswer: { '@type': 'Answer', text: t(`faq.a${k}`) } }));
     renderPage(S, put, {
       lang: L.code,
@@ -45,11 +46,13 @@ export function buildLanding(S, put) {
   }
 }
 
+// Every section is a chamber of the hall, numbered in order down the page.
 function sec(ctx, id, prefix, body, cls = '') {
   const { t } = ctx;
+  const n = roman(++ctx.act);
   return `<section id="${id}" class="sec ${cls}" aria-labelledby="${id}-title">
 <div class="wrap">
-<header class="sec-head reveal"><p class="eyebrow"><span class="eb-mark" aria-hidden="true"></span>${t(prefix + '.eyebrow')}</p><h2 id="${id}-title" class="sec-title">${t(prefix + '.title')}</h2><p class="sec-lead">${t(prefix + '.lead', undefined, ctx.leadVars)}</p></header>
+<header class="sec-head reveal"><span class="sec-num" aria-hidden="true">${n}</span><div class="sec-words"><p class="eyebrow"><span class="eb-mark" aria-hidden="true"></span>${t(prefix + '.eyebrow')}</p><h2 id="${id}-title" class="sec-title">${t(prefix + '.title')}</h2><p class="sec-lead">${t(prefix + '.lead', undefined, ctx.leadVars)}</p></div></header>
 ${body}
 </div>
 </section>`;
@@ -99,33 +102,8 @@ ${e ? `<div class="fc-ev"><span>${esc(e.name)}</span><b>${num(e.observed, 2)} ${
   }
   if (ev) stats.push([ev.cheats.length, t('hero.stat2')]);
   stats.push([3, t('hero.stat3')]);
-  return `<section class="vk-hero" aria-labelledby="hero-title">
-<div class="hero-bg" aria-hidden="true"><div class="aurora"></div><div class="hud-grid"></div><div class="scan"></div><div class="grain"></div></div>
-<div class="wrap hero-grid">
-<div class="hero-copy">
-<p class="eyebrow hero-eyebrow"><span class="eb-mark" aria-hidden="true"></span>${esc(t('hero.eyebrow'))}</p>
-<h1 id="hero-title" class="hero-title"><span class="h1a">${esc(t('hero.titleA'))}</span> <span class="h1b">${esc(t('hero.titleB'))}</span></h1>
-<p class="hero-sub">${esc(t('hero.sub'))}</p>
-<p class="hero-lead">${t('hero.lead')}</p>
-<div class="hero-ctas">
-<a class="btn-vk btn-primary-vk" href="${ctx.docs}quick-start.html">${esc(t('hero.ctaPrimary'))}${icon('arrow-right', 18)}</a>
-<a class="btn-vk btn-ghost-vk" href="#download">${icon('download', 18)}${esc(t('hero.ctaSecondary'))}</a>
-</div>
-<div class="install-pill" v-data="copier()">
-<span class="ip-label">${esc(t('hero.installLabel'))}</span>
-<code><span class="ip-prompt" aria-hidden="true">$</span> cargo add valkyr-core</code>
-<button type="button" class="copybtn" data-text="cargo add valkyr-core" @click="copy($event)" :class="{ 'is-done': done }" aria-label="${esc(t('copy.copy'))}: cargo add valkyr-core"><span class="copy-idle">${icon('copy', 16)}</span><span class="copy-done">${icon('check', 16)}</span><span class="copy-text" aria-live="polite" v-text="done ? '${esc(t('copy.copied'))}' : ''"></span></button>
-</div>
-</div>
-<div class="hero-visual">
-${S.art.heroScene({ server: t('hero.hudServer'), serverSub: t('hero.hudServerSub'), client: t('hero.hudClient'), clientSub: t('hero.hudClientSub'), kernel: t('hero.hudKernel'), kernelSub: t('hero.hudKernelSub') })}
-${card}
-</div>
-</div>
-<div class="wrap hero-stats">
-${stats.map(([n, label]) => `<div class="vk-stat reveal"><b data-count="${n}">${n}</b><span>${esc(label)}</span></div>`).join('')}
-</div>
-</section>`;
+  void card;
+  return hallHero(ctx, stats);
 }
 
 // ---------------------------------------------------------------- radar
@@ -416,7 +394,7 @@ function evaluation(ctx) {
 <div class="eval-split">
 <div class="panel reveal"><h3>${icon('users', 18)}${esc(t('eval.honestTitle'))}</h3><div class="tbl-wrap" tabindex="0" role="region" aria-label="${esc(t('eval.honestTitle'))}"><table class="data"><thead><tr><th scope="col">${esc(t('eval.archetype'))}</th><th scope="col" class="num">${esc(t('eval.matches'))}</th><th scope="col" class="num">${esc(t('eval.fp'))}</th><th scope="col" class="num">${esc(t('eval.anyFp'))}</th></tr></thead><tbody>${honest}</tbody></table></div></div>
 <div class="panel hard reveal" style="--i:1"><h3>${icon('triangle-alert', 18)}${esc(t('eval.hardTitle'))}</h3><ul>${[1, 2, 3, 4, 5].map((k) => `<li>${esc(t(`eval.hard${k}`))}</li>`).join('')}</ul>
-<p class="small"><b>${esc(t('eval.command'))}:</b> <code>${esc(ev.command)}</code></p><p class="small"><b>${esc(t('eval.machine'))}:</b> ${esc(ev.machine)}</p></div>
+<p class="small"><b>${esc(t('eval.command'))}:</b> <code class="cmd">${esc(ev.command).split(' ').map((x) => `<span class="nw">${x}</span>`).join(' ')}</code></p><p class="small"><b>${esc(t('eval.machine'))}:</b> ${esc(ev.machine)}</p></div>
 </div>`;
   const html = sec(ctx, 'eval', 'eval', body, 'sec-alt');
   ctx.leadVars = undefined;

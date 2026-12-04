@@ -250,9 +250,11 @@ function main() {
   const data = loadData();
   const css = read('site/assets/site.css');
   const js = read('site/assets/site.js');
+  const hallJs = read('site/assets/hall.js');
   const ver = (s) => createHash('sha256').update(s).digest('hex').slice(0, 10);
   put('assets/site.css', css);
   put('assets/site.js', js);
+  put('assets/hall.js', hallJs);
   // Approved brand files (site/brand, see BRAND.md there).
   for (const f of readdirSync(ROOT + 'site/brand')) if (/\.(svg|png)$/.test(f)) put(`assets/brand/${f}`, readFileSync(ROOT + 'site/brand/' + f));
   // Operator panel screenshots (WebP, converted from the dashboard project).
@@ -278,6 +280,7 @@ function main() {
     art,
     cssHref: (base) => `${base}assets/site.css?v=${ver(css)}`,
     jsHref: (base) => `${base}assets/site.js?v=${ver(js)}`,
+    hallHref: (base) => `${base}assets/hall.js?v=${ver(hallJs)}`,
     layout: read('site/templates/layout.html'),
     pages: [],
   };
