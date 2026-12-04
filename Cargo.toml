@@ -8,7 +8,7 @@ members = [
     "crates/valkyr-sensor-proto",
     "crates/valkyr-driver-identity",
     "crates/valkyr-tiers",
-    # "crates/valkyr-ipc",
+    "crates/valkyr-ipc",
     # "crates/valkyr-agent",
     # "crates/valkyr-tray",
 ]

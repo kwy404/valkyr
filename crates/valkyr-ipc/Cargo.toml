@@ -1,0 +1,20 @@
+[package]
+name = "valkyr-ipc"
+description = "Local authenticated IPC between the valkyr agent, the companion app and games"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+homepage.workspace = true
+keywords.workspace = true
+categories.workspace = true
+
+[dependencies]
+valkyr-tiers = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+sha2 = { workspace = true, features = ["std"] }
+hmac = { workspace = true }
+getrandom = { workspace = true }
