@@ -316,6 +316,21 @@
    "icon": "docs/art/icons/action-ban.svg"
   }
  },
+ "credits": [
+  {
+   "name": "Kastor",
+   "package": "kastor-orm",
+   "version": "0.2.0",
+   "url": "https://github.com/kwy404/kastor",
+   "author": "kwy404",
+   "note": {
+    "en": "Storage is built on [Kastor](https://github.com/kwy404/kastor) (`kastor-orm` 0.2.0 on npm), the TypeScript ORM by the same author, used through a plain TypeScript schema and readable SQL migrations. It is optional.",
+    "pt": "O armazenamento usa o [Kastor](https://github.com/kwy404/kastor) (`kastor-orm` 0.2.0 no npm), o ORM TypeScript do mesmo autor, com schema em TypeScript simples e migrations SQL legíveis. É opcional.",
+    "es": "El almacenamiento usa [Kastor](https://github.com/kwy404/kastor) (`kastor-orm` 0.2.0 en npm), el ORM TypeScript del mismo autor, con un esquema TypeScript simple y migraciones SQL legibles. Es opcional.",
+    "ja": "保存には同じ作者のTypeScript製ORM [Kastor](https://github.com/kwy404/kastor)（npmの `kastor-orm` 0.2.0）を使い、素のTypeScriptスキーマと読みやすいSQLマイグレーションで定義します。任意機能です。"
+   }
+  }
+ ],
  "integrations": [
   {
    "id": "unity",
@@ -3934,6 +3949,435 @@
      "limits": []
     }
    }
+  },
+  {
+   "id": "valkyr-store",
+   "game": "Node store (Kastor ORM)",
+   "category": "sdk",
+   "tags": [
+    "Kastor",
+    "MySQL",
+    "MariaDB",
+    "Postgres",
+    "SQLite"
+   ],
+   "method": "npm package, optional Kastor ORM backend",
+   "platform": "js",
+   "events": [
+    "join",
+    "kill",
+    "ping"
+   ],
+   "actions": [
+    "log",
+    "review",
+    "shadow_queue",
+    "kick",
+    "restrict",
+    "ban"
+   ],
+   "status": "tested",
+   "in_main_repository": false,
+   "path": "sdk/node-store",
+   "summary": {
+    "en": "An optional store for the Node SDK: a ban cache, a trust cache and an offline queue with a Kastor schema and readable migrations. It falls back to memory with a clear log line when there is no database.",
+    "pt": "Um armazenamento opcional para o SDK Node: cache de banimentos, cache de confiança e fila offline com schema Kastor e migrations legíveis. Cai para memória, com uma linha de log clara, quando não há banco.",
+    "es": "Un almacén opcional para el SDK de Node: caché de baneos, caché de confianza y cola offline con esquema Kastor y migraciones legibles. Vuelve a memoria, con una línea de log clara, cuando no hay base de datos.",
+    "ja": "Node SDK用の任意のストア。BANキャッシュ、信頼度キャッシュ、オフラインキューをKastorスキーマと読みやすいマイグレーションで提供します。データベースがない場合は明確なログとともにメモリに切り替わります。"
+   },
+   "illustration": "docs/art/headers/valkyr-store.svg",
+   "icons": {
+    "platform": "docs/art/icons/platform-js.svg",
+    "category": "docs/art/icons/cat-sdk.svg"
+   },
+   "install_steps": {
+    "en": [
+     "Get the folder `sdk/node-store` from this repository (or build it: `npm test`).",
+     "Install `sdk/node-store` into `your project: npm install ./sdk/node-store` on the server.",
+     "Start the Valkyr server first (`valkyr-server`), note its URL and ingest key, then start or restart the game server once so `options object passed to createStore()` is created.",
+     "Edit `options object passed to createStore()`: set `base_url` and `api_key`, and `signing_secret` if you use signing. Leave `enforce` off for the first days.",
+     "Restart the game server (or reload the plugin) so the settings apply."
+    ],
+    "pt": [
+     "Obtenha a pasta `sdk/node-store` deste repositório (ou compile: `npm test`).",
+     "Instale `sdk/node-store` em `your project: npm install ./sdk/node-store` no servidor.",
+     "Inicie primeiro o servidor Valkyr (`valkyr-server`), anote URL e chave de ingest, depois inicie ou reinicie o servidor do jogo uma vez para criar `options object passed to createStore()`.",
+     "Edite `options object passed to createStore()`: defina `base_url` e `api_key`, e `signing_secret` se usar assinatura. Deixe `enforce` desligado nos primeiros dias.",
+     "Reinicie o servidor do jogo (ou recarregue o plugin) para aplicar as configurações."
+    ],
+    "es": [
+     "Obtén la carpeta `sdk/node-store` de este repositorio (o compílala: `npm test`).",
+     "Instala `sdk/node-store` en `your project: npm install ./sdk/node-store` en el servidor.",
+     "Inicia primero el servidor Valkyr (`valkyr-server`), anota su URL y la clave de ingest, y luego inicia o reinicia el servidor del juego una vez para que se cree `options object passed to createStore()`.",
+     "Edita `options object passed to createStore()`: define `base_url` y `api_key`, y `signing_secret` si usas firma. Deja `enforce` apagado los primeros días.",
+     "Reinicia el servidor del juego (o recarga el plugin) para aplicar los ajustes."
+    ],
+    "ja": [
+     "このリポジトリから `sdk/node-store` フォルダーを取得します（またはビルド: `npm test`）。",
+     "`sdk/node-store` をサーバーの `your project: npm install ./sdk/node-store` に配置します。",
+     "まずValkyrサーバー（`valkyr-server`）を起動しURLと取り込みキーを控えてから、ゲームサーバーを一度起動・再起動して `options object passed to createStore()` を生成します。",
+     "`options object passed to createStore()` を編集して `base_url` と `api_key`（署名を使う場合は `signing_secret` も）を設定します。最初の数日は `enforce` を無効のままにします。",
+     "ゲームサーバーを再起動（またはプラグインをリロード）して設定を反映します。"
+    ]
+   },
+   "guide": {
+    "en": {
+     "prerequisites": [
+      "A running Valkyr server (any host the game server can reach).",
+      "Node.js 18.18 or later",
+      "kastor-orm 0.2.0 and a driver (mysql2, pg or better-sqlite3) only when you want a database"
+     ],
+     "download": [
+      "Get the folder `sdk/node-store` from this repository (or build it: `npm test`)."
+     ],
+     "install": [
+      "Install `sdk/node-store` into `your project: npm install ./sdk/node-store` on the server.",
+      "Start the Valkyr server first (`valkyr-server`), note its URL and ingest key, then start or restart the game server once so `options object passed to createStore()` is created.",
+      "Edit `options object passed to createStore()`: set `base_url` and `api_key`, and `signing_secret` if you use signing. Leave `enforce` off for the first days.",
+      "Restart the game server (or reload the plugin) so the settings apply."
+     ],
+     "configure": {
+      "file": "options object passed to createStore()",
+      "naming": "",
+      "options": [
+       {
+        "key": "url",
+        "default": "(none)",
+        "meaning": "Connection string: mysql://, mariadb://, postgres://, sqlite:path or an oxmysql style string. Empty means memory only."
+       },
+       {
+        "key": "adapter",
+        "default": "(none)",
+        "meaning": "A Kastor adapter you built yourself. Wins over url."
+       },
+       {
+        "key": "migrate",
+        "default": "true",
+        "meaning": "Apply the packaged SQL migrations at start."
+       },
+       {
+        "key": "maxQueueRows",
+        "default": "2000",
+        "meaning": "Cap of queued batches, oldest dropped first."
+       },
+       {
+        "key": "queueTtlMs",
+        "default": "600000",
+        "meaning": "Queued batches older than this are discarded instead of replayed."
+       }
+      ]
+     },
+     "verify": [
+      "Look for a `[Valkyr]` line in the server console when it starts.",
+      "Join with a test account and move around: `GET <base_url>/v1/health` should answer, and the match id from your config should appear in the Valkyr server log with accepted events.",
+      "Switch `enforce` on only after the verdicts you saw in the log match what you expect."
+     ],
+     "problems": [
+      {
+       "problem": "Nothing shows up in Valkyr",
+       "fix": "Check `base_url` (reachable from the game server, no trailing slash) and that the Valkyr server is running. Look for failed requests in the game console."
+      },
+      {
+       "problem": "HTTP 401 or 403",
+       "fix": "The `api_key` does not match the Valkyr server's ingest key, or `signing_secret` differs from the server's. Copy both again without spaces."
+      },
+      {
+       "problem": "Signature rejected after a while",
+       "fix": "The server clock drifted more than five minutes from the Valkyr server. Enable time sync (NTP) on both machines."
+      },
+      {
+       "problem": "Verdicts appear in the log but nobody is kicked",
+       "fix": "`enforce` is off (the default) or the verdict is below `min_action`. Turn `enforce` on after reviewing the log."
+      },
+      {
+       "problem": "A ban verdict only kicked the player",
+       "fix": "That is `allow_ban=false`, the safe default. Set `allow_ban=true` when you trust the engine on your server."
+      },
+      {
+       "problem": "The plugin does not load",
+       "fix": "Check the requirements above (loader and game versions) and read the first error in the server console: it names the missing dependency."
+      },
+      {
+       "problem": "Too many events or high CPU",
+       "fix": "Lower `frame_hz` (4 is plenty) or raise `batch_size`. The queue is bounded and drops the oldest events instead of slowing the game."
+      }
+     ],
+     "limits": [
+      "The SQLite path is tested against a real database. The MySQL, MariaDB and Postgres adapters and their migrations are generated and reviewed, but were not run against a live server."
+     ]
+    },
+    "pt": {
+     "prerequisites": [
+      "Um servidor Valkyr em execução (qualquer host que o servidor do jogo alcance).",
+      "Node.js 18.18 ou superior",
+      "kastor-orm 0.2.0 and a driver (mysql2, pg or better-sqlite3) only when you want a database"
+     ],
+     "download": [
+      "Obtenha a pasta `sdk/node-store` deste repositório (ou compile: `npm test`)."
+     ],
+     "install": [
+      "Instale `sdk/node-store` em `your project: npm install ./sdk/node-store` no servidor.",
+      "Inicie primeiro o servidor Valkyr (`valkyr-server`), anote URL e chave de ingest, depois inicie ou reinicie o servidor do jogo uma vez para criar `options object passed to createStore()`.",
+      "Edite `options object passed to createStore()`: defina `base_url` e `api_key`, e `signing_secret` se usar assinatura. Deixe `enforce` desligado nos primeiros dias.",
+      "Reinicie o servidor do jogo (ou recarregue o plugin) para aplicar as configurações."
+     ],
+     "configure": {
+      "file": "options object passed to createStore()",
+      "naming": "",
+      "options": [
+       {
+        "key": "url",
+        "default": "(none)",
+        "meaning": "String de conexão: mysql://, mariadb://, postgres://, sqlite:caminho ou no estilo do oxmysql. Vazio significa só memória."
+       },
+       {
+        "key": "adapter",
+        "default": "(none)",
+        "meaning": "Um adaptador Kastor criado por você. Tem prioridade sobre url."
+       },
+       {
+        "key": "migrate",
+        "default": "true",
+        "meaning": "Aplica as migrations SQL do pacote ao iniciar."
+       },
+       {
+        "key": "maxQueueRows",
+        "default": "2000",
+        "meaning": "Limite de lotes na fila, os mais antigos caem primeiro."
+       },
+       {
+        "key": "queueTtlMs",
+        "default": "600000",
+        "meaning": "Lotes mais velhos que isso são descartados em vez de reenviados."
+       }
+      ]
+     },
+     "verify": [
+      "Procure uma linha `[Valkyr]` no console do servidor ao iniciar.",
+      "Entre com uma conta de teste e se mova: `GET <base_url>/v1/health` deve responder, e o match id da sua configuração deve aparecer no log do servidor Valkyr com eventos aceitos.",
+      "Ligue `enforce` somente depois que os vereditos vistos no log forem os esperados."
+     ],
+     "problems": [
+      {
+       "problem": "Nada aparece no Valkyr",
+       "fix": "Confira `base_url` (alcançável pelo servidor do jogo, sem barra final) e se o servidor Valkyr está rodando. Veja requisições falhas no console do jogo."
+      },
+      {
+       "problem": "HTTP 401 ou 403",
+       "fix": "A `api_key` não confere com a chave de ingest do servidor Valkyr, ou `signing_secret` difere do servidor. Copie os dois de novo sem espaços."
+      },
+      {
+       "problem": "Assinatura rejeitada depois de um tempo",
+       "fix": "O relógio do servidor desviou mais de cinco minutos do servidor Valkyr. Ative a sincronização de horário (NTP) nas duas máquinas."
+      },
+      {
+       "problem": "Vereditos aparecem no log mas ninguém é expulso",
+       "fix": "`enforce` está desligado (padrão) ou o veredito está abaixo de `min_action`. Ligue `enforce` depois de revisar o log."
+      },
+      {
+       "problem": "Um veredito de ban apenas expulsou o jogador",
+       "fix": "Isso é `allow_ban=false`, o padrão seguro. Use `allow_ban=true` quando confiar no motor no seu servidor."
+      },
+      {
+       "problem": "O plugin não carrega",
+       "fix": "Confira os requisitos acima (versões do loader e do jogo) e leia o primeiro erro no console: ele cita a dependência que falta."
+      },
+      {
+       "problem": "Muitos eventos ou CPU alta",
+       "fix": "Reduza `frame_hz` (4 já é bastante) ou aumente `batch_size`. A fila é limitada e descarta os eventos mais antigos em vez de travar o jogo."
+      }
+     ],
+     "limits": [
+      "O caminho SQLite é testado em um banco real. Os adaptadores MySQL, MariaDB e Postgres e suas migrations são gerados e revisados, mas não foram executados em um servidor real."
+     ]
+    },
+    "es": {
+     "prerequisites": [
+      "Un servidor Valkyr en ejecución (cualquier host al que llegue el servidor del juego).",
+      "Node.js 18.18 o posterior",
+      "kastor-orm 0.2.0 and a driver (mysql2, pg or better-sqlite3) only when you want a database"
+     ],
+     "download": [
+      "Obtén la carpeta `sdk/node-store` de este repositorio (o compílala: `npm test`)."
+     ],
+     "install": [
+      "Instala `sdk/node-store` en `your project: npm install ./sdk/node-store` en el servidor.",
+      "Inicia primero el servidor Valkyr (`valkyr-server`), anota su URL y la clave de ingest, y luego inicia o reinicia el servidor del juego una vez para que se cree `options object passed to createStore()`.",
+      "Edita `options object passed to createStore()`: define `base_url` y `api_key`, y `signing_secret` si usas firma. Deja `enforce` apagado los primeros días.",
+      "Reinicia el servidor del juego (o recarga el plugin) para aplicar los ajustes."
+     ],
+     "configure": {
+      "file": "options object passed to createStore()",
+      "naming": "",
+      "options": [
+       {
+        "key": "url",
+        "default": "(none)",
+        "meaning": "Cadena de conexión: mysql://, mariadb://, postgres://, sqlite:ruta o estilo oxmysql. Vacío significa solo memoria."
+       },
+       {
+        "key": "adapter",
+        "default": "(none)",
+        "meaning": "Un adaptador Kastor creado por ti. Tiene prioridad sobre url."
+       },
+       {
+        "key": "migrate",
+        "default": "true",
+        "meaning": "Aplica las migraciones SQL del paquete al iniciar."
+       },
+       {
+        "key": "maxQueueRows",
+        "default": "2000",
+        "meaning": "Límite de lotes en cola, los más antiguos se descartan primero."
+       },
+       {
+        "key": "queueTtlMs",
+        "default": "600000",
+        "meaning": "Los lotes más antiguos que esto se descartan en lugar de reenviarse."
+       }
+      ]
+     },
+     "verify": [
+      "Busca una línea `[Valkyr]` en la consola del servidor al iniciar.",
+      "Entra con una cuenta de prueba y muévete: `GET <base_url>/v1/health` debe responder y el match id de tu configuración debe aparecer en el log del servidor Valkyr con eventos aceptados.",
+      "Activa `enforce` solo cuando los veredictos vistos en el log sean los esperados."
+     ],
+     "problems": [
+      {
+       "problem": "No aparece nada en Valkyr",
+       "fix": "Revisa `base_url` (alcanzable desde el servidor del juego, sin barra final) y que el servidor Valkyr esté en marcha. Busca peticiones fallidas en la consola del juego."
+      },
+      {
+       "problem": "HTTP 401 o 403",
+       "fix": "La `api_key` no coincide con la clave de ingest del servidor Valkyr, o `signing_secret` difiere del servidor. Copia ambos de nuevo sin espacios."
+      },
+      {
+       "problem": "Firma rechazada pasado un tiempo",
+       "fix": "El reloj del servidor se desvió más de cinco minutos del servidor Valkyr. Activa la sincronización horaria (NTP) en ambas máquinas."
+      },
+      {
+       "problem": "Los veredictos salen en el log pero nadie es expulsado",
+       "fix": "`enforce` está apagado (por defecto) o el veredicto está por debajo de `min_action`. Activa `enforce` tras revisar el log."
+      },
+      {
+       "problem": "Un veredicto de ban solo expulsó al jugador",
+       "fix": "Eso es `allow_ban=false`, el valor seguro por defecto. Usa `allow_ban=true` cuando confíes en el motor en tu servidor."
+      },
+      {
+       "problem": "El plugin no carga",
+       "fix": "Revisa los requisitos de arriba (versiones del loader y del juego) y lee el primer error de la consola: nombra la dependencia que falta."
+      },
+      {
+       "problem": "Demasiados eventos o CPU alta",
+       "fix": "Baja `frame_hz` (4 es suficiente) o sube `batch_size`. La cola está acotada y descarta los eventos más antiguos en vez de ralentizar el juego."
+      }
+     ],
+     "limits": [
+      "La ruta SQLite está probada con una base de datos real. Los adaptadores MySQL, MariaDB y Postgres y sus migraciones se generan y revisan, pero no se ejecutaron en un servidor real."
+     ]
+    },
+    "ja": {
+     "prerequisites": [
+      "稼働中のValkyrサーバー（ゲームサーバーから到達できるホスト）。",
+      "Node.js 18.18 以降",
+      "kastor-orm 0.2.0 and a driver (mysql2, pg or better-sqlite3) only when you want a database"
+     ],
+     "download": [
+      "このリポジトリから `sdk/node-store` フォルダーを取得します（またはビルド: `npm test`）。"
+     ],
+     "install": [
+      "`sdk/node-store` をサーバーの `your project: npm install ./sdk/node-store` に配置します。",
+      "まずValkyrサーバー（`valkyr-server`）を起動しURLと取り込みキーを控えてから、ゲームサーバーを一度起動・再起動して `options object passed to createStore()` を生成します。",
+      "`options object passed to createStore()` を編集して `base_url` と `api_key`（署名を使う場合は `signing_secret` も）を設定します。最初の数日は `enforce` を無効のままにします。",
+      "ゲームサーバーを再起動（またはプラグインをリロード）して設定を反映します。"
+     ],
+     "configure": {
+      "file": "options object passed to createStore()",
+      "naming": "",
+      "options": [
+       {
+        "key": "url",
+        "default": "(none)",
+        "meaning": "接続文字列: mysql://、mariadb://、postgres://、sqlite:パス、またはoxmysql形式。空ならメモリのみ。"
+       },
+       {
+        "key": "adapter",
+        "default": "(none)",
+        "meaning": "自作のKastorアダプター。urlより優先。"
+       },
+       {
+        "key": "migrate",
+        "default": "true",
+        "meaning": "起動時に同梱のSQLマイグレーションを適用。"
+       },
+       {
+        "key": "maxQueueRows",
+        "default": "2000",
+        "meaning": "キューのバッチ上限。古いものから破棄。"
+       },
+       {
+        "key": "queueTtlMs",
+        "default": "600000",
+        "meaning": "これより古いバッチは再送せず破棄。"
+       }
+      ]
+     },
+     "verify": [
+      "起動時にサーバーコンソールへ `[Valkyr]` 行が出ることを確認します。",
+      "テストアカウントで参加して動き回り、`GET <base_url>/v1/health` が応答し、設定のmatch idが受理イベントとともにValkyrサーバーログに現れることを確認します。",
+      "ログで見た判定が期待どおりになってから `enforce` を有効にします。"
+     ],
+     "problems": [
+      {
+       "problem": "Valkyrに何も届かない",
+       "fix": "`base_url`（ゲームサーバーから到達可能で末尾スラッシュなし）とValkyrサーバーの稼働を確認し、ゲームのコンソールで失敗リクエストを探します。"
+      },
+      {
+       "problem": "HTTP 401/403",
+       "fix": "`api_key` がValkyrサーバーの取り込みキーと一致しないか、`signing_secret` がサーバーと異なります。空白なしで再コピーしてください。"
+      },
+      {
+       "problem": "しばらくすると署名が拒否される",
+       "fix": "サーバー時計がValkyrサーバーと5分以上ずれています。両方でNTP時刻同期を有効にしてください。"
+      },
+      {
+       "problem": "判定はログに出るが誰もキックされない",
+       "fix": "`enforce` が無効（既定）か、判定が `min_action` 未満です。ログを確認してから `enforce` を有効にします。"
+      },
+      {
+       "problem": "BAN判定でキックだけされた",
+       "fix": "安全な既定値 `allow_ban=false` の動作です。エンジンを信頃できるようになったら `allow_ban=true` にします。"
+      },
+      {
+       "problem": "プラグインが読み込まれない",
+       "fix": "上記の前提条件（ローダーとゲームのバージョン）を確認し、コンソールの最初のエラーを読んで不足している依存関係を特定します。"
+      },
+      {
+       "problem": "イベントが多い、CPU負荷が高い",
+       "fix": "`frame_hz`（4で十分）を下げるか `batch_size` を上げます。キューは上限付きで、ゲームを遅くせず古いイベントから破棄します。"
+      }
+     ],
+     "limits": [
+      "SQLiteは実データベースでテスト済みです。MySQL、MariaDB、Postgresのアダプターとマイグレーションは生成・確認済みですが、実サーバーでは実行していません。"
+     ]
+    }
+   },
+   "credits": [
+    {
+     "name": "Kastor",
+     "package": "kastor-orm",
+     "version": "0.2.0",
+     "url": "https://github.com/kwy404/kastor",
+     "author": "kwy404",
+     "optional": true,
+     "note": {
+      "en": "Storage is built on [Kastor](https://github.com/kwy404/kastor) (`kastor-orm` 0.2.0 on npm), the TypeScript ORM by the same author, used through a plain TypeScript schema and readable SQL migrations. It is optional.",
+      "pt": "O armazenamento usa o [Kastor](https://github.com/kwy404/kastor) (`kastor-orm` 0.2.0 no npm), o ORM TypeScript do mesmo autor, com schema em TypeScript simples e migrations SQL legíveis. É opcional.",
+      "es": "El almacenamiento usa [Kastor](https://github.com/kwy404/kastor) (`kastor-orm` 0.2.0 en npm), el ORM TypeScript del mismo autor, con un esquema TypeScript simple y migraciones SQL legibles. Es opcional.",
+      "ja": "保存には同じ作者のTypeScript製ORM [Kastor](https://github.com/kwy404/kastor)（npmの `kastor-orm` 0.2.0）を使い、素のTypeScriptスキーマと読みやすいSQLマイグレーションで定義します。任意機能です。"
+     }
+    }
+   ]
   },
   {
    "id": "sdk-python",
@@ -18075,7 +18519,405 @@
       "enforceを有効にするまで判定はログのみ（既定は無効）。"
      ]
     }
-   }
+   },
+   "credits": [
+    {
+     "name": "Kastor",
+     "package": "kastor-orm",
+     "version": "0.2.0",
+     "url": "https://github.com/kwy404/kastor",
+     "author": "kwy404",
+     "optional": true,
+     "note": {
+      "en": "Storage is built on [Kastor](https://github.com/kwy404/kastor) (`kastor-orm` 0.2.0 on npm), the TypeScript ORM by the same author, used through a plain TypeScript schema and readable SQL migrations. It is optional.",
+      "pt": "O armazenamento usa o [Kastor](https://github.com/kwy404/kastor) (`kastor-orm` 0.2.0 no npm), o ORM TypeScript do mesmo autor, com schema em TypeScript simples e migrations SQL legíveis. É opcional.",
+      "es": "El almacenamiento usa [Kastor](https://github.com/kwy404/kastor) (`kastor-orm` 0.2.0 en npm), el ORM TypeScript del mismo autor, con un esquema TypeScript simple y migraciones SQL legibles. Es opcional.",
+      "ja": "保存には同じ作者のTypeScript製ORM [Kastor](https://github.com/kwy404/kastor)（npmの `kastor-orm` 0.2.0）を使い、素のTypeScriptスキーマと読みやすいSQLマイグレーションで定義します。任意機能です。"
+     }
+    }
+   ]
+  },
+  {
+   "id": "fivem-rp-store",
+   "game": "GTA V roleplay database (FiveM, ESX, QBCore, vRP)",
+   "category": "roleplay",
+   "tags": [
+    "ESX",
+    "QBCore",
+    "vRP",
+    "MySQL",
+    "MariaDB",
+    "Kastor"
+   ],
+   "method": "Optional JS resource using the Kastor ORM",
+   "platform": "js",
+   "events": [
+    "join",
+    "kill",
+    "ping"
+   ],
+   "actions": [
+    "log",
+    "review",
+    "shadow_queue",
+    "kick",
+    "restrict",
+    "ban"
+   ],
+   "status": "checked",
+   "in_main_repository": false,
+   "path": "roleplay/fivem-rp-store",
+   "summary": {
+    "en": "An optional companion for fivem-rp: keeps the ban cache and the trust cache in the database your server already runs (MySQL or MariaDB through the oxmysql convar), with readable SQL migrations. Without it, or without a database, fivem-rp works exactly as before.",
+    "pt": "Um complemento opcional do fivem-rp: guarda o cache de banimentos e o cache de confiança no banco que o servidor já usa (MySQL ou MariaDB pela convar do oxmysql), com migrations SQL legíveis. Sem ele, ou sem banco, o fivem-rp funciona como antes.",
+    "es": "Un complemento opcional de fivem-rp: guarda la caché de baneos y la caché de confianza en la base de datos que tu servidor ya usa (MySQL o MariaDB mediante la convar de oxmysql), con migraciones SQL legibles. Sin él, o sin base de datos, fivem-rp funciona igual que antes.",
+    "ja": "fivem-rp用の任意の補助リソース。BANキャッシュと信頼度キャッシュを、サーバーが既に使っているデータベース（oxmysqlのConVar経由のMySQLまたはMariaDB）に保存し、読みやすいSQLマイグレーションを備えます。なくてもデータベースがなくても、fivem-rpは従来通り動作します。"
+   },
+   "illustration": "docs/art/headers/fivem-rp-store.svg",
+   "icons": {
+    "platform": "docs/art/icons/platform-js.svg",
+    "category": "docs/art/icons/cat-roleplay.svg"
+   },
+   "install_steps": {
+    "en": [
+     "Get the folder `roleplay/fivem-rp-store` from this repository.",
+     "Install `roleplay/fivem-rp-store` into `resources/[valkyr]/valkyr-store (add 'ensure valkyr-store' before 'ensure valkyr-rp', then run 'npm install' inside the folder)` on the server.",
+     "Start the Valkyr server first (`valkyr-server`), note its URL and ingest key, then start or restart the game server once so `convar valkyr_store_url in server.cfg (defaults to mysql_connection_string)` is created.",
+     "Edit `convar valkyr_store_url in server.cfg (defaults to mysql_connection_string)`: set `base_url` and `api_key`, and `signing_secret` if you use signing. Leave `enforce` off for the first days.",
+     "Restart the game server (or reload the plugin) so the settings apply."
+    ],
+    "pt": [
+     "Obtenha a pasta `roleplay/fivem-rp-store` deste repositório.",
+     "Instale `roleplay/fivem-rp-store` em `resources/[valkyr]/valkyr-store (add 'ensure valkyr-store' before 'ensure valkyr-rp', then run 'npm install' inside the folder)` no servidor.",
+     "Inicie primeiro o servidor Valkyr (`valkyr-server`), anote URL e chave de ingest, depois inicie ou reinicie o servidor do jogo uma vez para criar `convar valkyr_store_url in server.cfg (defaults to mysql_connection_string)`.",
+     "Edite `convar valkyr_store_url in server.cfg (defaults to mysql_connection_string)`: defina `base_url` e `api_key`, e `signing_secret` se usar assinatura. Deixe `enforce` desligado nos primeiros dias.",
+     "Reinicie o servidor do jogo (ou recarregue o plugin) para aplicar as configurações."
+    ],
+    "es": [
+     "Obtén la carpeta `roleplay/fivem-rp-store` de este repositorio.",
+     "Instala `roleplay/fivem-rp-store` en `resources/[valkyr]/valkyr-store (add 'ensure valkyr-store' before 'ensure valkyr-rp', then run 'npm install' inside the folder)` en el servidor.",
+     "Inicia primero el servidor Valkyr (`valkyr-server`), anota su URL y la clave de ingest, y luego inicia o reinicia el servidor del juego una vez para que se cree `convar valkyr_store_url in server.cfg (defaults to mysql_connection_string)`.",
+     "Edita `convar valkyr_store_url in server.cfg (defaults to mysql_connection_string)`: define `base_url` y `api_key`, y `signing_secret` si usas firma. Deja `enforce` apagado los primeros días.",
+     "Reinicia el servidor del juego (o recarga el plugin) para aplicar los ajustes."
+    ],
+    "ja": [
+     "このリポジトリから `roleplay/fivem-rp-store` フォルダーを取得します。",
+     "`roleplay/fivem-rp-store` をサーバーの `resources/[valkyr]/valkyr-store (add 'ensure valkyr-store' before 'ensure valkyr-rp', then run 'npm install' inside the folder)` に配置します。",
+     "まずValkyrサーバー（`valkyr-server`）を起動しURLと取り込みキーを控えてから、ゲームサーバーを一度起動・再起動して `convar valkyr_store_url in server.cfg (defaults to mysql_connection_string)` を生成します。",
+     "`convar valkyr_store_url in server.cfg (defaults to mysql_connection_string)` を編集して `base_url` と `api_key`（署名を使う場合は `signing_secret` も）を設定します。最初の数日は `enforce` を無効のままにします。",
+     "ゲームサーバーを再起動（またはプラグインをリロード）して設定を反映します。"
+    ]
+   },
+   "guide": {
+    "en": {
+     "prerequisites": [
+      "A running Valkyr server (any host the game server can reach).",
+      "FiveM server build 6000 or later",
+      "valkyr-rp (fivem-rp) installed",
+      "Node 22 runtime (FiveM node_version 22)",
+      "A MySQL or MariaDB database is optional"
+     ],
+     "download": [
+      "Get the folder `roleplay/fivem-rp-store` from this repository."
+     ],
+     "install": [
+      "Install `roleplay/fivem-rp-store` into `resources/[valkyr]/valkyr-store (add 'ensure valkyr-store' before 'ensure valkyr-rp', then run 'npm install' inside the folder)` on the server.",
+      "Start the Valkyr server first (`valkyr-server`), note its URL and ingest key, then start or restart the game server once so `convar valkyr_store_url in server.cfg (defaults to mysql_connection_string)` is created.",
+      "Edit `convar valkyr_store_url in server.cfg (defaults to mysql_connection_string)`: set `base_url` and `api_key`, and `signing_secret` if you use signing. Leave `enforce` off for the first days.",
+      "Restart the game server (or reload the plugin) so the settings apply."
+     ],
+     "configure": {
+      "file": "convar valkyr_store_url in server.cfg (defaults to mysql_connection_string)",
+      "naming": "",
+      "options": [
+       {
+        "key": "valkyr_store_url",
+        "default": "(mysql_connection_string)",
+        "meaning": "Connection string for the store. When empty the oxmysql convar mysql_connection_string is used, in either of its two formats."
+       },
+       {
+        "key": "exports",
+        "default": "AddBan, PeekBan, ActiveBan, RemoveBan, SaveTrust, GetTrust, QueuePush, QueueTake, QueueDone",
+        "meaning": "Server exports of valkyr-store. fivem-rp calls them when the resource is started and ignores them otherwise."
+       }
+      ]
+     },
+     "verify": [
+      "Look for a `[Valkyr]` line in the server console when it starts.",
+      "Join with a test account and move around: `GET <base_url>/v1/health` should answer, and the match id from your config should appear in the Valkyr server log with accepted events.",
+      "Switch `enforce` on only after the verdicts you saw in the log match what you expect."
+     ],
+     "problems": [
+      {
+       "problem": "Nothing shows up in Valkyr",
+       "fix": "Check `base_url` (reachable from the game server, no trailing slash) and that the Valkyr server is running. Look for failed requests in the game console."
+      },
+      {
+       "problem": "HTTP 401 or 403",
+       "fix": "The `api_key` does not match the Valkyr server's ingest key, or `signing_secret` differs from the server's. Copy both again without spaces."
+      },
+      {
+       "problem": "Signature rejected after a while",
+       "fix": "The server clock drifted more than five minutes from the Valkyr server. Enable time sync (NTP) on both machines."
+      },
+      {
+       "problem": "Verdicts appear in the log but nobody is kicked",
+       "fix": "`enforce` is off (the default) or the verdict is below `min_action`. Turn `enforce` on after reviewing the log."
+      },
+      {
+       "problem": "A ban verdict only kicked the player",
+       "fix": "That is `allow_ban=false`, the safe default. Set `allow_ban=true` when you trust the engine on your server."
+      },
+      {
+       "problem": "The plugin does not load",
+       "fix": "Check the requirements above (loader and game versions) and read the first error in the server console: it names the missing dependency."
+      },
+      {
+       "problem": "Too many events or high CPU",
+       "fix": "Lower `frame_hz` (4 is plenty) or raise `batch_size`. The queue is bounded and drops the oldest events instead of slowing the game."
+      }
+     ],
+     "limits": [
+      "The SQLite path is tested against a real database. The MySQL, MariaDB and Postgres adapters and their migrations are generated and reviewed, but were not run against a live server.",
+      "The offline queue is available to Node code through the SDK. The Lua client of fivem-rp does not use it, only the ban and trust caches are bridged."
+     ]
+    },
+    "pt": {
+     "prerequisites": [
+      "Um servidor Valkyr em execução (qualquer host que o servidor do jogo alcance).",
+      "FiveM server build 6000 ou superior",
+      "valkyr-rp (fivem-rp) installed",
+      "Node 22 runtime (FiveM node_version 22)",
+      "A MySQL or MariaDB database is optional"
+     ],
+     "download": [
+      "Obtenha a pasta `roleplay/fivem-rp-store` deste repositório."
+     ],
+     "install": [
+      "Instale `roleplay/fivem-rp-store` em `resources/[valkyr]/valkyr-store (add 'ensure valkyr-store' before 'ensure valkyr-rp', then run 'npm install' inside the folder)` no servidor.",
+      "Inicie primeiro o servidor Valkyr (`valkyr-server`), anote URL e chave de ingest, depois inicie ou reinicie o servidor do jogo uma vez para criar `convar valkyr_store_url in server.cfg (defaults to mysql_connection_string)`.",
+      "Edite `convar valkyr_store_url in server.cfg (defaults to mysql_connection_string)`: defina `base_url` e `api_key`, e `signing_secret` se usar assinatura. Deixe `enforce` desligado nos primeiros dias.",
+      "Reinicie o servidor do jogo (ou recarregue o plugin) para aplicar as configurações."
+     ],
+     "configure": {
+      "file": "convar valkyr_store_url in server.cfg (defaults to mysql_connection_string)",
+      "naming": "",
+      "options": [
+       {
+        "key": "valkyr_store_url",
+        "default": "(mysql_connection_string)",
+        "meaning": "String de conexão do store. Vazia, usa a convar mysql_connection_string do oxmysql, nos dois formatos."
+       },
+       {
+        "key": "exports",
+        "default": "AddBan, PeekBan, ActiveBan, RemoveBan, SaveTrust, GetTrust, QueuePush, QueueTake, QueueDone",
+        "meaning": "Exports de servidor do valkyr-store. O fivem-rp os chama quando o resource está iniciado e os ignora caso contrário."
+       }
+      ]
+     },
+     "verify": [
+      "Procure uma linha `[Valkyr]` no console do servidor ao iniciar.",
+      "Entre com uma conta de teste e se mova: `GET <base_url>/v1/health` deve responder, e o match id da sua configuração deve aparecer no log do servidor Valkyr com eventos aceitos.",
+      "Ligue `enforce` somente depois que os vereditos vistos no log forem os esperados."
+     ],
+     "problems": [
+      {
+       "problem": "Nada aparece no Valkyr",
+       "fix": "Confira `base_url` (alcançável pelo servidor do jogo, sem barra final) e se o servidor Valkyr está rodando. Veja requisições falhas no console do jogo."
+      },
+      {
+       "problem": "HTTP 401 ou 403",
+       "fix": "A `api_key` não confere com a chave de ingest do servidor Valkyr, ou `signing_secret` difere do servidor. Copie os dois de novo sem espaços."
+      },
+      {
+       "problem": "Assinatura rejeitada depois de um tempo",
+       "fix": "O relógio do servidor desviou mais de cinco minutos do servidor Valkyr. Ative a sincronização de horário (NTP) nas duas máquinas."
+      },
+      {
+       "problem": "Vereditos aparecem no log mas ninguém é expulso",
+       "fix": "`enforce` está desligado (padrão) ou o veredito está abaixo de `min_action`. Ligue `enforce` depois de revisar o log."
+      },
+      {
+       "problem": "Um veredito de ban apenas expulsou o jogador",
+       "fix": "Isso é `allow_ban=false`, o padrão seguro. Use `allow_ban=true` quando confiar no motor no seu servidor."
+      },
+      {
+       "problem": "O plugin não carrega",
+       "fix": "Confira os requisitos acima (versões do loader e do jogo) e leia o primeiro erro no console: ele cita a dependência que falta."
+      },
+      {
+       "problem": "Muitos eventos ou CPU alta",
+       "fix": "Reduza `frame_hz` (4 já é bastante) ou aumente `batch_size`. A fila é limitada e descarta os eventos mais antigos em vez de travar o jogo."
+      }
+     ],
+     "limits": [
+      "O caminho SQLite é testado em um banco real. Os adaptadores MySQL, MariaDB e Postgres e suas migrations são gerados e revisados, mas não foram executados em um servidor real.",
+      "A fila offline está disponível para código Node pelo SDK. O cliente Lua do fivem-rp não a usa, apenas os caches de banimento e confiança são ligados."
+     ]
+    },
+    "es": {
+     "prerequisites": [
+      "Un servidor Valkyr en ejecución (cualquier host al que llegue el servidor del juego).",
+      "FiveM server build 6000 o posterior",
+      "valkyr-rp (fivem-rp) installed",
+      "Node 22 runtime (FiveM node_version 22)",
+      "A MySQL or MariaDB database is optional"
+     ],
+     "download": [
+      "Obtén la carpeta `roleplay/fivem-rp-store` de este repositorio."
+     ],
+     "install": [
+      "Instala `roleplay/fivem-rp-store` en `resources/[valkyr]/valkyr-store (add 'ensure valkyr-store' before 'ensure valkyr-rp', then run 'npm install' inside the folder)` en el servidor.",
+      "Inicia primero el servidor Valkyr (`valkyr-server`), anota su URL y la clave de ingest, y luego inicia o reinicia el servidor del juego una vez para que se cree `convar valkyr_store_url in server.cfg (defaults to mysql_connection_string)`.",
+      "Edita `convar valkyr_store_url in server.cfg (defaults to mysql_connection_string)`: define `base_url` y `api_key`, y `signing_secret` si usas firma. Deja `enforce` apagado los primeros días.",
+      "Reinicia el servidor del juego (o recarga el plugin) para aplicar los ajustes."
+     ],
+     "configure": {
+      "file": "convar valkyr_store_url in server.cfg (defaults to mysql_connection_string)",
+      "naming": "",
+      "options": [
+       {
+        "key": "valkyr_store_url",
+        "default": "(mysql_connection_string)",
+        "meaning": "Cadena de conexión del store. Vacía, usa la convar mysql_connection_string de oxmysql, en sus dos formatos."
+       },
+       {
+        "key": "exports",
+        "default": "AddBan, PeekBan, ActiveBan, RemoveBan, SaveTrust, GetTrust, QueuePush, QueueTake, QueueDone",
+        "meaning": "Exports de servidor de valkyr-store. fivem-rp los llama cuando el recurso está iniciado y los ignora en caso contrario."
+       }
+      ]
+     },
+     "verify": [
+      "Busca una línea `[Valkyr]` en la consola del servidor al iniciar.",
+      "Entra con una cuenta de prueba y muévete: `GET <base_url>/v1/health` debe responder y el match id de tu configuración debe aparecer en el log del servidor Valkyr con eventos aceptados.",
+      "Activa `enforce` solo cuando los veredictos vistos en el log sean los esperados."
+     ],
+     "problems": [
+      {
+       "problem": "No aparece nada en Valkyr",
+       "fix": "Revisa `base_url` (alcanzable desde el servidor del juego, sin barra final) y que el servidor Valkyr esté en marcha. Busca peticiones fallidas en la consola del juego."
+      },
+      {
+       "problem": "HTTP 401 o 403",
+       "fix": "La `api_key` no coincide con la clave de ingest del servidor Valkyr, o `signing_secret` difiere del servidor. Copia ambos de nuevo sin espacios."
+      },
+      {
+       "problem": "Firma rechazada pasado un tiempo",
+       "fix": "El reloj del servidor se desvió más de cinco minutos del servidor Valkyr. Activa la sincronización horaria (NTP) en ambas máquinas."
+      },
+      {
+       "problem": "Los veredictos salen en el log pero nadie es expulsado",
+       "fix": "`enforce` está apagado (por defecto) o el veredicto está por debajo de `min_action`. Activa `enforce` tras revisar el log."
+      },
+      {
+       "problem": "Un veredicto de ban solo expulsó al jugador",
+       "fix": "Eso es `allow_ban=false`, el valor seguro por defecto. Usa `allow_ban=true` cuando confíes en el motor en tu servidor."
+      },
+      {
+       "problem": "El plugin no carga",
+       "fix": "Revisa los requisitos de arriba (versiones del loader y del juego) y lee el primer error de la consola: nombra la dependencia que falta."
+      },
+      {
+       "problem": "Demasiados eventos o CPU alta",
+       "fix": "Baja `frame_hz` (4 es suficiente) o sube `batch_size`. La cola está acotada y descarta los eventos más antiguos en vez de ralentizar el juego."
+      }
+     ],
+     "limits": [
+      "La ruta SQLite está probada con una base de datos real. Los adaptadores MySQL, MariaDB y Postgres y sus migraciones se generan y revisan, pero no se ejecutaron en un servidor real.",
+      "La cola offline está disponible para código Node mediante el SDK. El cliente Lua de fivem-rp no la usa, solo se conectan las cachés de baneos y confianza."
+     ]
+    },
+    "ja": {
+     "prerequisites": [
+      "稼働中のValkyrサーバー（ゲームサーバーから到達できるホスト）。",
+      "FiveM server build 6000 以降",
+      "valkyr-rp (fivem-rp) installed",
+      "Node 22 runtime (FiveM node_version 22)",
+      "A MySQL or MariaDB database is optional"
+     ],
+     "download": [
+      "このリポジトリから `roleplay/fivem-rp-store` フォルダーを取得します。"
+     ],
+     "install": [
+      "`roleplay/fivem-rp-store` をサーバーの `resources/[valkyr]/valkyr-store (add 'ensure valkyr-store' before 'ensure valkyr-rp', then run 'npm install' inside the folder)` に配置します。",
+      "まずValkyrサーバー（`valkyr-server`）を起動しURLと取り込みキーを控えてから、ゲームサーバーを一度起動・再起動して `convar valkyr_store_url in server.cfg (defaults to mysql_connection_string)` を生成します。",
+      "`convar valkyr_store_url in server.cfg (defaults to mysql_connection_string)` を編集して `base_url` と `api_key`（署名を使う場合は `signing_secret` も）を設定します。最初の数日は `enforce` を無効のままにします。",
+      "ゲームサーバーを再起動（またはプラグインをリロード）して設定を反映します。"
+     ],
+     "configure": {
+      "file": "convar valkyr_store_url in server.cfg (defaults to mysql_connection_string)",
+      "naming": "",
+      "options": [
+       {
+        "key": "valkyr_store_url",
+        "default": "(mysql_connection_string)",
+        "meaning": "ストアの接続文字列。空ならoxmysqlのConVar mysql_connection_string（どちらの形式も可）を使用。"
+       },
+       {
+        "key": "exports",
+        "default": "AddBan, PeekBan, ActiveBan, RemoveBan, SaveTrust, GetTrust, QueuePush, QueueTake, QueueDone",
+        "meaning": "valkyr-storeのサーバーエクスポート。リソースが起動中ならfivem-rpが呼び出し、なければ無視します。"
+       }
+      ]
+     },
+     "verify": [
+      "起動時にサーバーコンソールへ `[Valkyr]` 行が出ることを確認します。",
+      "テストアカウントで参加して動き回り、`GET <base_url>/v1/health` が応答し、設定のmatch idが受理イベントとともにValkyrサーバーログに現れることを確認します。",
+      "ログで見た判定が期待どおりになってから `enforce` を有効にします。"
+     ],
+     "problems": [
+      {
+       "problem": "Valkyrに何も届かない",
+       "fix": "`base_url`（ゲームサーバーから到達可能で末尾スラッシュなし）とValkyrサーバーの稼働を確認し、ゲームのコンソールで失敗リクエストを探します。"
+      },
+      {
+       "problem": "HTTP 401/403",
+       "fix": "`api_key` がValkyrサーバーの取り込みキーと一致しないか、`signing_secret` がサーバーと異なります。空白なしで再コピーしてください。"
+      },
+      {
+       "problem": "しばらくすると署名が拒否される",
+       "fix": "サーバー時計がValkyrサーバーと5分以上ずれています。両方でNTP時刻同期を有効にしてください。"
+      },
+      {
+       "problem": "判定はログに出るが誰もキックされない",
+       "fix": "`enforce` が無効（既定）か、判定が `min_action` 未満です。ログを確認してから `enforce` を有効にします。"
+      },
+      {
+       "problem": "BAN判定でキックだけされた",
+       "fix": "安全な既定値 `allow_ban=false` の動作です。エンジンを信頃できるようになったら `allow_ban=true` にします。"
+      },
+      {
+       "problem": "プラグインが読み込まれない",
+       "fix": "上記の前提条件（ローダーとゲームのバージョン）を確認し、コンソールの最初のエラーを読んで不足している依存関係を特定します。"
+      },
+      {
+       "problem": "イベントが多い、CPU負荷が高い",
+       "fix": "`frame_hz`（4で十分）を下げるか `batch_size` を上げます。キューは上限付きで、ゲームを遅くせず古いイベントから破棄します。"
+      }
+     ],
+     "limits": [
+      "SQLiteは実データベースでテスト済みです。MySQL、MariaDB、Postgresのアダプターとマイグレーションは生成・確認済みですが、実サーバーでは実行していません。",
+      "オフラインキューはSDK経由でNodeコードから使えます。fivem-rpのLuaクライアントは使わず、BANと信頼度のキャッシュのみ連携します。"
+     ]
+    }
+   },
+   "credits": [
+    {
+     "name": "Kastor",
+     "package": "kastor-orm",
+     "version": "0.2.0",
+     "url": "https://github.com/kwy404/kastor",
+     "author": "kwy404",
+     "optional": true,
+     "note": {
+      "en": "Storage is built on [Kastor](https://github.com/kwy404/kastor) (`kastor-orm` 0.2.0 on npm), the TypeScript ORM by the same author, used through a plain TypeScript schema and readable SQL migrations. It is optional.",
+      "pt": "O armazenamento usa o [Kastor](https://github.com/kwy404/kastor) (`kastor-orm` 0.2.0 no npm), o ORM TypeScript do mesmo autor, com schema em TypeScript simples e migrations SQL legíveis. É opcional.",
+      "es": "El almacenamiento usa [Kastor](https://github.com/kwy404/kastor) (`kastor-orm` 0.2.0 en npm), el ORM TypeScript del mismo autor, con un esquema TypeScript simple y migraciones SQL legibles. Es opcional.",
+      "ja": "保存には同じ作者のTypeScript製ORM [Kastor](https://github.com/kwy404/kastor)（npmの `kastor-orm` 0.2.0）を使い、素のTypeScriptスキーマと読みやすいSQLマイグレーションで定義します。任意機能です。"
+     }
+    }
+   ]
   },
   {
    "id": "redm-rp",

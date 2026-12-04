@@ -19,6 +19,7 @@ Integrações server side de jogos para o Valkyr, o anti-cheat open source em Ru
 ## <img src="./docs/art/icons/cat-sdk.svg" width="22" height="22" alt=""> SDKs
 
 - <img src="./docs/art/icons/platform-js.svg" width="18" height="18" alt=""> [Node.js](sdk/node/README.pt.md) <img src="./docs/art/icons/step-verify.svg" width="14" height="14" alt=""> Testes passam localmente
+- <img src="./docs/art/icons/platform-js.svg" width="18" height="18" alt=""> [Node store (Kastor ORM)](sdk/node-store/README.pt.md) <img src="./docs/art/icons/step-verify.svg" width="14" height="14" alt=""> Testes passam localmente
 - <img src="./docs/art/icons/platform-python.svg" width="18" height="18" alt=""> [Python](sdk/python/README.pt.md) <img src="./docs/art/icons/step-verify.svg" width="14" height="14" alt=""> Testes passam localmente
 - <img src="./docs/art/icons/platform-go.svg" width="18" height="18" alt=""> [Go](sdk/go/README.pt.md) <img src="./docs/art/icons/step-verify.svg" width="14" height="14" alt=""> Não testado em servidor real (job de CI configurado)
 - <img src="./docs/art/icons/platform-java.svg" width="18" height="18" alt=""> [Java](sdk/java/README.pt.md) <img src="./docs/art/icons/step-verify.svg" width="14" height="14" alt=""> Não testado em servidor real (job de CI configurado)
@@ -59,6 +60,7 @@ Integrações server side de jogos para o Valkyr, o anti-cheat open source em Ru
 ## <img src="./docs/art/icons/cat-roleplay.svg" width="22" height="22" alt=""> Roleplay
 
 - <img src="./docs/art/icons/platform-lua.svg" width="18" height="18" alt=""> [GTA V roleplay (FiveM)](roleplay/fivem-rp/README.pt.md) <img src="./docs/art/icons/step-verify.svg" width="14" height="14" alt=""> Sintaxe ou compilação verificada localmente
+- <img src="./docs/art/icons/platform-js.svg" width="18" height="18" alt=""> [GTA V roleplay database (FiveM, ESX, QBCore, vRP)](roleplay/fivem-rp-store/README.pt.md) <img src="./docs/art/icons/step-verify.svg" width="14" height="14" alt=""> Sintaxe ou compilação verificada localmente
 - <img src="./docs/art/icons/platform-lua.svg" width="18" height="18" alt=""> [RDR2 roleplay (RedM)](roleplay/redm-rp/README.pt.md) <img src="./docs/art/icons/step-verify.svg" width="14" height="14" alt=""> Sintaxe ou compilação verificada localmente
 - <img src="./docs/art/icons/platform-js.svg" width="18" height="18" alt=""> [GTA V roleplay (alt:V)](roleplay/altv-rp/README.pt.md) <img src="./docs/art/icons/step-verify.svg" width="14" height="14" alt=""> Sintaxe ou compilação verificada localmente
 - <img src="./docs/art/icons/platform-js.svg" width="18" height="18" alt=""> [GTA V roleplay (RAGE:MP)](roleplay/ragemp-rp/README.pt.md) <img src="./docs/art/icons/step-verify.svg" width="14" height="14" alt=""> Sintaxe ou compilação verificada localmente
@@ -77,3 +79,7 @@ Integrações server side de jogos para o Valkyr, o anti-cheat open source em Ru
 ## <img src="./docs/art/icons/cat-custom.svg" width="22" height="22" alt=""> Seu próprio jogo
 
 - <img src="./docs/art/icons/platform-http.svg" width="18" height="18" alt=""> [Any game (HTTP bridge)](../valkyr/integrations/http-bridge) <img src="./docs/art/icons/step-verify.svg" width="14" height="14" alt=""> Somente documentação, não construído
+
+## Feito com Kastor
+
+O armazenamento usa o [Kastor](https://github.com/kwy404/kastor) (`kastor-orm` 0.2.0 no npm), o ORM TypeScript do mesmo autor, com schema em TypeScript simples e migrations SQL legíveis. É opcional.
