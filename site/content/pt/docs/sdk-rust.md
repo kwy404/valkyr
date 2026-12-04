@@ -6,7 +6,7 @@ description: Use o valkyr-core direto de um servidor de jogo em Rust: crie um en
 O `valkyr-core` é uma biblioteca Rust simples, sem I/O, sem relógio e sem código unsafe. Adicione ao seu servidor:
 
 ```sh
-cargo add valkyr-core
+cargo add valkyr-core --git https://github.com/kwy404/valkyr
 ```
 
 ## Envie eventos, leia vereditos

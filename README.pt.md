@@ -10,8 +10,6 @@
 
 <p align="center">
   <a href="https://github.com/kwy404/valkyr/actions/workflows/ci.yml"><img src="https://github.com/kwy404/valkyr/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
-  <a href="https://crates.io/crates/valkyr-core"><img src="https://img.shields.io/crates/v/valkyr-core.svg" alt="crates.io valkyr-core"></a>
-  <a href="https://docs.rs/valkyr-core"><img src="https://img.shields.io/docsrs/valkyr-core" alt="docs.rs"></a>
   <a href="#licença"><img src="https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-blue.svg" alt="Licença: MIT OR Apache-2.0"></a>
   <img src="https://img.shields.io/badge/MSRV-1.87-orange.svg" alt="MSRV 1.87">
 </p>
@@ -146,7 +144,7 @@ Os mesmos passos estão no site: [Início rápido](https://kwy404.github.io/valk
 Um servidor de jogo em Rust pode embutir o engine diretamente, sem nenhum serviço no meio:
 
 ```sh
-cargo add valkyr-core
+cargo add valkyr-core --git https://github.com/kwy404/valkyr
 ```
 
 ```rust

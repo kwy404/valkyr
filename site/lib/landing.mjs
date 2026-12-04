@@ -547,7 +547,7 @@ function downloads(ctx) {
 <div class="dl-side">
 <p>${icon('shield-check', 18)}<span>${esc(t('dl.checksums'))}</span>${hasChecksums ? ` <a href="${S.REPO}/releases/latest/download/SHA256SUMS"><code>SHA256SUMS</code></a>` : ''}</p>
 ${hasInstallers ? '' : `<p class="muted">${icon('info', 16)}<span>${esc(t('dl.installersSoon'))}</span></p>`}
-<div class="dl-extra"><div><b>${esc(t('dl.cargo'))}</b>${codeLine(S, t, 'cargo add valkyr-core')}</div><div><b>${esc(t('dl.docker'))}</b>${docker ? codeLine(S, t, `docker pull ${docker}`) : `<p class="muted small">${esc(t('dl.dockerSoon'))}</p>`}</div></div>
+<div class="dl-extra"><div><b>${esc(t('dl.docker'))}</b>${docker ? codeLine(S, t, `docker pull ${docker}`) : `<p class="muted small">${esc(t('dl.dockerSoon'))}</p>`}</div></div>
 </div>
 </div>
 ${installerShots(ctx)}
