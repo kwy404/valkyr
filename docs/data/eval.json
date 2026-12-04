@@ -1,0 +1,1479 @@
+{
+  "cheats": [
+    {
+      "any_flag_rate": 1.0,
+      "cheat": "blatant_aimbot",
+      "detection_rate": 1.0,
+      "matches": 60,
+      "median_ttd_s": 30.3,
+      "rules": {
+        "aim.model": 408,
+        "aim.reaction": 1,
+        "aim.snap": 601,
+        "aim.trigger": 9,
+        "combat.silent_aim": 5,
+        "stats.outlier": 60
+      }
+    },
+    {
+      "any_flag_rate": 0.1667,
+      "cheat": "humanized_aimbot",
+      "detection_rate": 0.0,
+      "matches": 60,
+      "median_ttd_s": null,
+      "rules": {
+        "info.decoy": 1,
+        "stats.outlier": 9
+      }
+    },
+    {
+      "any_flag_rate": 0.05,
+      "cheat": "low_fov_assist",
+      "detection_rate": 0.0,
+      "matches": 60,
+      "median_ttd_s": null,
+      "rules": {
+        "info.decoy": 2,
+        "stats.outlier": 1
+      }
+    },
+    {
+      "any_flag_rate": 0.6,
+      "cheat": "triggerbot",
+      "detection_rate": 0.0333,
+      "matches": 60,
+      "median_ttd_s": 75.7,
+      "rules": {
+        "aim.trigger": 46,
+        "info.decoy": 2,
+        "stats.outlier": 4
+      }
+    },
+    {
+      "any_flag_rate": 0.05,
+      "cheat": "wallhack",
+      "detection_rate": 0.0,
+      "matches": 60,
+      "median_ttd_s": null,
+      "rules": {
+        "info.decoy": 2,
+        "stats.outlier": 1
+      }
+    },
+    {
+      "any_flag_rate": 0.0333,
+      "cheat": "radar",
+      "detection_rate": 0.0,
+      "matches": 60,
+      "median_ttd_s": null,
+      "rules": {
+        "info.decoy": 1,
+        "stats.outlier": 1
+      }
+    },
+    {
+      "any_flag_rate": 0.2167,
+      "cheat": "esp_decoy",
+      "detection_rate": 0.05,
+      "matches": 60,
+      "median_ttd_s": 84.6,
+      "rules": {
+        "combat.hit_invalid": 1,
+        "info.decoy": 14,
+        "stats.outlier": 1
+      }
+    },
+    {
+      "any_flag_rate": 1.0,
+      "cheat": "speedhack",
+      "detection_rate": 1.0,
+      "matches": 60,
+      "median_ttd_s": 15.1,
+      "rules": {
+        "aim.trigger": 1,
+        "combat.fire_rate": 1,
+        "info.decoy": 2,
+        "network.timescale": 852,
+        "stats.outlier": 2
+      }
+    },
+    {
+      "any_flag_rate": 1.0,
+      "cheat": "fly",
+      "detection_rate": 1.0,
+      "matches": 60,
+      "median_ttd_s": 25.4,
+      "rules": {
+        "info.decoy": 2,
+        "movement.fly": 476,
+        "movement.ground_spoof": 237,
+        "movement.jump": 502,
+        "movement.noclip": 19
+      }
+    },
+    {
+      "any_flag_rate": 1.0,
+      "cheat": "teleport",
+      "detection_rate": 1.0,
+      "matches": 60,
+      "median_ttd_s": 32.5,
+      "rules": {
+        "movement.teleport": 465,
+        "stats.outlier": 1
+      }
+    },
+    {
+      "any_flag_rate": 1.0,
+      "cheat": "bhop_script",
+      "detection_rate": 0.9333,
+      "matches": 60,
+      "median_ttd_s": 49.1,
+      "rules": {
+        "info.decoy": 1,
+        "movement.bhop": 381,
+        "stats.outlier": 2
+      }
+    },
+    {
+      "any_flag_rate": 0.6667,
+      "cheat": "fake_lag",
+      "detection_rate": 0.0833,
+      "matches": 60,
+      "median_ttd_s": 75.6,
+      "rules": {
+        "aim.trigger": 1,
+        "combat.hit_invalid": 27,
+        "info.decoy": 2,
+        "network.fake_lag": 37
+      }
+    },
+    {
+      "any_flag_rate": 1.0,
+      "cheat": "replay",
+      "detection_rate": 1.0,
+      "matches": 60,
+      "median_ttd_s": 20.8,
+      "rules": {
+        "movement.speed": 4,
+        "movement.teleport": 14,
+        "network.clock_regress": 31,
+        "network.replay": 1100
+      }
+    },
+    {
+      "any_flag_rate": 1.0,
+      "cheat": "fire_rate",
+      "detection_rate": 1.0,
+      "matches": 60,
+      "median_ttd_s": 24.6,
+      "rules": {
+        "combat.fire_rate": 643,
+        "info.decoy": 1
+      }
+    },
+    {
+      "any_flag_rate": 1.0,
+      "cheat": "dupe",
+      "detection_rate": 1.0,
+      "matches": 60,
+      "median_ttd_s": 23.9,
+      "rules": {
+        "economy.dupe": 359,
+        "info.decoy": 1,
+        "stats.outlier": 2
+      }
+    }
+  ],
+  "command": "cargo run -p valkyr-sim --release -- eval",
+  "detection_level": "Review or stronger",
+  "generator": "valkyr-sim eval",
+  "honest": [
+    {
+      "any_flag_per_1000": 21.28,
+      "archetype": "casual",
+      "fp_per_1000": 0.0,
+      "player_matches": 517,
+      "rules": {
+        "info.decoy": 11
+      }
+    },
+    {
+      "any_flag_per_1000": 50.29,
+      "archetype": "average",
+      "fp_per_1000": 0.0,
+      "player_matches": 517,
+      "rules": {
+        "combat.hit_invalid": 1,
+        "info.decoy": 11,
+        "stats.outlier": 15
+      }
+    },
+    {
+      "any_flag_per_1000": 29.01,
+      "archetype": "skilled",
+      "fp_per_1000": 0.0,
+      "player_matches": 517,
+      "rules": {
+        "combat.hit_invalid": 1,
+        "economy.dupe": 1,
+        "info.decoy": 8,
+        "stats.outlier": 5
+      }
+    },
+    {
+      "any_flag_per_1000": 40.62,
+      "archetype": "pro",
+      "fp_per_1000": 0.0,
+      "player_matches": 517,
+      "rules": {
+        "combat.hit_invalid": 1,
+        "info.decoy": 15,
+        "stats.outlier": 5
+      }
+    },
+    {
+      "any_flag_per_1000": 56.2,
+      "archetype": "bad_connection",
+      "fp_per_1000": 0.0,
+      "player_matches": 516,
+      "rules": {
+        "combat.hit_invalid": 3,
+        "combat.through_wall": 4,
+        "info.decoy": 10,
+        "stats.outlier": 14
+      }
+    },
+    {
+      "any_flag_per_1000": 38.76,
+      "archetype": "scroll_hopper",
+      "fp_per_1000": 0.0,
+      "player_matches": 516,
+      "rules": {
+        "info.decoy": 14,
+        "stats.outlier": 6
+      }
+    },
+    {
+      "any_flag_per_1000": 39.35,
+      "archetype": "all",
+      "fp_per_1000": 0.0,
+      "player_matches": 3100,
+      "rules": {
+        "combat.hit_invalid": 6,
+        "combat.through_wall": 4,
+        "economy.dupe": 1,
+        "info.decoy": 69,
+        "stats.outlier": 45
+      }
+    }
+  ],
+  "machine": "AMD Ryzen 7 7800X3D (8 cores, 16 threads), 16 GB RAM, Windows 10, release build, 8 worker threads",
+  "match_seconds": 120.0,
+  "matches": {
+    "honest_only": 100,
+    "mixed": 300,
+    "smurf_series": 12,
+    "smurf_series_length": 8,
+    "warmup_honest": 40
+  },
+  "model": {
+    "bias": -3.8979,
+    "features": [
+      "snap_rate",
+      "overshoot_ratio",
+      "time_to_target_ms",
+      "reaction_ms",
+      "trigger_delay_ms",
+      "submovements",
+      "vel_cv",
+      "switch_ms",
+      "fitts_slope",
+      "fitts_r2",
+      "headshot_ratio",
+      "accuracy",
+      "flick_ratio",
+      "offgrid_ratio"
+    ],
+    "importances": [
+      {
+        "feature": "reaction_ms",
+        "importance": 1.9983,
+        "weight": -1.9983
+      },
+      {
+        "feature": "fitts_r2",
+        "importance": 0.7155,
+        "weight": -0.7155
+      },
+      {
+        "feature": "submovements",
+        "importance": 0.5419,
+        "weight": 0.5419
+      },
+      {
+        "feature": "fitts_slope",
+        "importance": 0.4936,
+        "weight": 0.4936
+      },
+      {
+        "feature": "vel_cv",
+        "importance": 0.4732,
+        "weight": -0.4732
+      },
+      {
+        "feature": "flick_ratio",
+        "importance": 0.4422,
+        "weight": 0.4422
+      },
+      {
+        "feature": "overshoot_ratio",
+        "importance": 0.4081,
+        "weight": -0.4081
+      },
+      {
+        "feature": "time_to_target_ms",
+        "importance": 0.272,
+        "weight": 0.272
+      },
+      {
+        "feature": "offgrid_ratio",
+        "importance": 0.0865,
+        "weight": 0.0865
+      },
+      {
+        "feature": "switch_ms",
+        "importance": 0.0798,
+        "weight": -0.0798
+      },
+      {
+        "feature": "trigger_delay_ms",
+        "importance": 0.0659,
+        "weight": 0.0659
+      },
+      {
+        "feature": "snap_rate",
+        "importance": 0.0329,
+        "weight": 0.0329
+      },
+      {
+        "feature": "headshot_ratio",
+        "importance": 0.0193,
+        "weight": -0.0193
+      },
+      {
+        "feature": "accuracy",
+        "importance": 0.0039,
+        "weight": -0.0039
+      }
+    ],
+    "name": "aim",
+    "training": {
+      "bias_shift": 2.686,
+      "logistic_test_auc": 0.8922,
+      "logistic_train_auc": 0.9218,
+      "seeds": "train mix(20261204, 0x70000000 + m) for m < 160, test mix(20261204, 0x80000000 + m) for m < 160",
+      "stump_importances": [
+        {
+          "feature": "reaction_ms",
+          "importance": 367.8066
+        },
+        {
+          "feature": "offgrid_ratio",
+          "importance": 100.6762
+        },
+        {
+          "feature": "trigger_delay_ms",
+          "importance": 90.7748
+        },
+        {
+          "feature": "headshot_ratio",
+          "importance": 63.8519
+        },
+        {
+          "feature": "vel_cv",
+          "importance": 31.7819
+        },
+        {
+          "feature": "submovements",
+          "importance": 30.1104
+        },
+        {
+          "feature": "flick_ratio",
+          "importance": 17.8953
+        },
+        {
+          "feature": "overshoot_ratio",
+          "importance": 17.7228
+        }
+      ],
+      "stump_test_auc": 0.9059,
+      "test_over_threshold": {
+        "cheaters": 30,
+        "honest": 1
+      },
+      "test_samples": {
+        "cheaters": 128,
+        "honest": 1120
+      },
+      "train_samples": {
+        "cheaters": 128,
+        "honest": 1120
+      }
+    },
+    "version": 1
+  },
+  "population": {
+    "brackets": 5,
+    "stats_outlier_flags": {
+      "cheaters": 84,
+      "honest": 31
+    },
+    "stats_outlier_players": {
+      "cheaters": 84,
+      "honest": 31
+    },
+    "warmup_matches": 40
+  },
+  "roc": [
+    {
+      "auc": 0.8969,
+      "family": "aim",
+      "negatives": 3100,
+      "points_fpr_tpr_threshold": [
+        [
+          0.0,
+          0.0042,
+          0.9974
+        ],
+        [
+          0.011,
+          0.4417,
+          0.3168
+        ],
+        [
+          0.0452,
+          0.5792,
+          0.1601
+        ],
+        [
+          0.0813,
+          0.6917,
+          0.1116
+        ],
+        [
+          0.1223,
+          0.7417,
+          0.083
+        ],
+        [
+          0.1632,
+          0.7917,
+          0.0657
+        ],
+        [
+          0.2055,
+          0.825,
+          0.0527
+        ],
+        [
+          0.2484,
+          0.85,
+          0.043
+        ],
+        [
+          0.2916,
+          0.8708,
+          0.0358
+        ],
+        [
+          0.3348,
+          0.8917,
+          0.0301
+        ],
+        [
+          0.3777,
+          0.9167,
+          0.0257
+        ],
+        [
+          0.421,
+          0.9375,
+          0.0215
+        ],
+        [
+          0.4648,
+          0.95,
+          0.0183
+        ],
+        [
+          0.5094,
+          0.9542,
+          0.0154
+        ],
+        [
+          0.5535,
+          0.9625,
+          0.0131
+        ],
+        [
+          0.5981,
+          0.9667,
+          0.0105
+        ],
+        [
+          0.6426,
+          0.9708,
+          0.0083
+        ],
+        [
+          0.6865,
+          0.9833,
+          0.0066
+        ],
+        [
+          0.7306,
+          0.9917,
+          0.0051
+        ],
+        [
+          0.7752,
+          0.9958,
+          0.0039
+        ],
+        [
+          0.82,
+          0.9958,
+          0.003
+        ],
+        [
+          0.8648,
+          0.9958,
+          0.002
+        ],
+        [
+          0.9097,
+          0.9958,
+          0.0013
+        ],
+        [
+          0.9545,
+          0.9958,
+          0.0006
+        ],
+        [
+          0.999,
+          1.0,
+          0.0
+        ],
+        [
+          1.0,
+          1.0,
+          0.0
+        ]
+      ],
+      "positives": 240,
+      "score": "aim model probability (end of match)"
+    },
+    {
+      "auc": 0.6938,
+      "family": "aim",
+      "negatives": 3100,
+      "points_fpr_tpr_threshold": [
+        [
+          0.0,
+          0.0042,
+          18.9401
+        ],
+        [
+          0.0,
+          0.0167,
+          15.0594
+        ],
+        [
+          0.0,
+          0.0292,
+          14.7382
+        ],
+        [
+          0.0,
+          0.0417,
+          13.4767
+        ],
+        [
+          0.0,
+          0.0542,
+          13.475
+        ],
+        [
+          0.0,
+          0.0667,
+          13.4701
+        ],
+        [
+          0.0,
+          0.0792,
+          13.4681
+        ],
+        [
+          0.0,
+          0.0917,
+          13.4661
+        ],
+        [
+          0.0,
+          0.1042,
+          13.4611
+        ],
+        [
+          0.0,
+          0.1167,
+          13.4576
+        ],
+        [
+          0.0,
+          0.1292,
+          13.4517
+        ],
+        [
+          0.0,
+          0.1417,
+          13.4487
+        ],
+        [
+          0.0,
+          0.1542,
+          13.4467
+        ],
+        [
+          0.0,
+          0.1667,
+          13.4404
+        ],
+        [
+          0.0,
+          0.1792,
+          13.4299
+        ],
+        [
+          0.0,
+          0.1917,
+          13.411
+        ],
+        [
+          0.0,
+          0.2042,
+          13.3816
+        ],
+        [
+          0.0,
+          0.2167,
+          13.2251
+        ],
+        [
+          0.0,
+          0.2292,
+          8.3889
+        ],
+        [
+          0.0,
+          0.2417,
+          6.76
+        ],
+        [
+          0.0,
+          0.2542,
+          5.9892
+        ],
+        [
+          0.0,
+          0.2667,
+          3.8269
+        ],
+        [
+          0.0,
+          0.2792,
+          3.1517
+        ],
+        [
+          0.0,
+          0.2917,
+          3.1299
+        ],
+        [
+          0.0,
+          0.3042,
+          2.3945
+        ],
+        [
+          0.0,
+          0.3167,
+          2.3732
+        ],
+        [
+          0.0,
+          0.3292,
+          1.5866
+        ],
+        [
+          0.0,
+          0.3417,
+          1.5765
+        ],
+        [
+          0.0,
+          0.3542,
+          1.5685
+        ],
+        [
+          0.0,
+          0.3667,
+          1.5584
+        ],
+        [
+          0.0,
+          0.3792,
+          1.5498
+        ],
+        [
+          1.0,
+          1.0,
+          -0.0
+        ]
+      ],
+      "positives": 240,
+      "score": "evidence from aim.* rules (llr)"
+    },
+    {
+      "auc": 0.5281,
+      "family": "info",
+      "negatives": 3100,
+      "points_fpr_tpr_threshold": [
+        [
+          0.0,
+          0.0056,
+          6.5305
+        ],
+        [
+          0.0003,
+          0.0167,
+          3.2873
+        ],
+        [
+          0.001,
+          0.0222,
+          3.2844
+        ],
+        [
+          0.0016,
+          0.0278,
+          3.282
+        ],
+        [
+          0.0026,
+          0.0278,
+          3.2771
+        ],
+        [
+          0.0032,
+          0.0333,
+          3.2739
+        ],
+        [
+          0.0039,
+          0.0389,
+          3.271
+        ],
+        [
+          0.0048,
+          0.0389,
+          3.2691
+        ],
+        [
+          0.0055,
+          0.0444,
+          3.2662
+        ],
+        [
+          0.0061,
+          0.05,
+          3.262
+        ],
+        [
+          0.0071,
+          0.05,
+          3.2605
+        ],
+        [
+          0.0081,
+          0.05,
+          3.2538
+        ],
+        [
+          0.009,
+          0.05,
+          3.2488
+        ],
+        [
+          0.01,
+          0.05,
+          3.244
+        ],
+        [
+          0.011,
+          0.05,
+          3.2388
+        ],
+        [
+          0.0113,
+          0.0611,
+          3.2361
+        ],
+        [
+          0.0123,
+          0.0611,
+          3.2296
+        ],
+        [
+          0.0132,
+          0.0611,
+          3.2244
+        ],
+        [
+          0.0139,
+          0.0667,
+          3.217
+        ],
+        [
+          0.0148,
+          0.0667,
+          3.2064
+        ],
+        [
+          0.0158,
+          0.0667,
+          3.1946
+        ],
+        [
+          0.0165,
+          0.0722,
+          3.1921
+        ],
+        [
+          0.0174,
+          0.0722,
+          3.1844
+        ],
+        [
+          0.0184,
+          0.0722,
+          3.1812
+        ],
+        [
+          0.0194,
+          0.0722,
+          3.1771
+        ],
+        [
+          0.02,
+          0.0778,
+          3.1714
+        ],
+        [
+          0.021,
+          0.0778,
+          3.1612
+        ],
+        [
+          0.0219,
+          0.0778,
+          3.1531
+        ],
+        [
+          1.0,
+          1.0,
+          -0.0
+        ]
+      ],
+      "positives": 180,
+      "score": "evidence from info.* rules (llr)"
+    },
+    {
+      "auc": 0.5229,
+      "family": "info",
+      "negatives": 3100,
+      "points_fpr_tpr_threshold": [
+        [
+          0.0,
+          0.0056,
+          3.0324
+        ],
+        [
+          0.041,
+          0.0444,
+          1.3587
+        ],
+        [
+          0.0819,
+          0.0944,
+          1.2203
+        ],
+        [
+          0.1232,
+          0.1444,
+          1.146
+        ],
+        [
+          0.1642,
+          0.1944,
+          1.0934
+        ],
+        [
+          0.2058,
+          0.2278,
+          1.0499
+        ],
+        [
+          0.2465,
+          0.2889,
+          1.008
+        ],
+        [
+          0.2913,
+          0.3222,
+          0.9731
+        ],
+        [
+          0.3332,
+          0.35,
+          0.9415
+        ],
+        [
+          0.3748,
+          0.3889,
+          0.9167
+        ],
+        [
+          0.4168,
+          0.4278,
+          0.8925
+        ],
+        [
+          0.4571,
+          0.4889,
+          0.8726
+        ],
+        [
+          0.4994,
+          0.5111,
+          0.8495
+        ],
+        [
+          0.5416,
+          0.55,
+          0.8253
+        ],
+        [
+          0.5826,
+          0.6056,
+          0.805
+        ],
+        [
+          0.6235,
+          0.6722,
+          0.7828
+        ],
+        [
+          0.6639,
+          0.7333,
+          0.7632
+        ],
+        [
+          0.7058,
+          0.7667,
+          0.7375
+        ],
+        [
+          0.7474,
+          0.8056,
+          0.7089
+        ],
+        [
+          0.791,
+          0.8056,
+          0.6849
+        ],
+        [
+          0.8323,
+          0.8444,
+          0.6571
+        ],
+        [
+          0.8742,
+          0.8833,
+          0.6273
+        ],
+        [
+          0.9155,
+          0.9222,
+          0.5876
+        ],
+        [
+          0.9571,
+          0.9556,
+          0.5299
+        ],
+        [
+          0.9981,
+          1.0,
+          0.3273
+        ],
+        [
+          1.0,
+          1.0,
+          0.252
+        ]
+      ],
+      "positives": 180,
+      "score": "hidden_track_ratio feature"
+    },
+    {
+      "auc": 0.5358,
+      "family": "info",
+      "negatives": 3100,
+      "points_fpr_tpr_threshold": [
+        [
+          0.0003,
+          0.0,
+          0.6667
+        ],
+        [
+          0.0071,
+          0.0,
+          0.2927
+        ],
+        [
+          0.0129,
+          0.0111,
+          0.2609
+        ],
+        [
+          0.0197,
+          0.0167,
+          0.2407
+        ],
+        [
+          0.0265,
+          0.0278,
+          0.2258
+        ],
+        [
+          0.0403,
+          0.0556,
+          0.2128
+        ],
+        [
+          0.0542,
+          0.0778,
+          0.2037
+        ],
+        [
+          0.0735,
+          0.1111,
+          0.1892
+        ],
+        [
+          0.0948,
+          0.1389,
+          0.1786
+        ],
+        [
+          0.1219,
+          0.1833,
+          0.1698
+        ],
+        [
+          0.1729,
+          0.2167,
+          0.1563
+        ],
+        [
+          0.2219,
+          0.2556,
+          0.1463
+        ],
+        [
+          0.2874,
+          0.3222,
+          0.1356
+        ],
+        [
+          0.3484,
+          0.4333,
+          0.1273
+        ],
+        [
+          0.4277,
+          0.4667,
+          0.1154
+        ],
+        [
+          0.5126,
+          0.55,
+          0.1042
+        ],
+        [
+          0.59,
+          0.5778,
+          0.0938
+        ],
+        [
+          0.6613,
+          0.6944,
+          0.0851
+        ],
+        [
+          0.7332,
+          0.7778,
+          0.0741
+        ],
+        [
+          0.8129,
+          0.8833,
+          0.0625
+        ],
+        [
+          0.8542,
+          0.9,
+          0.0536
+        ],
+        [
+          0.9206,
+          0.95,
+          0.0417
+        ],
+        [
+          0.9355,
+          0.9722,
+          0.0323
+        ],
+        [
+          0.9639,
+          0.9833,
+          0.0238
+        ],
+        [
+          0.9823,
+          1.0,
+          0.0189
+        ],
+        [
+          1.0,
+          1.0,
+          0.0
+        ]
+      ],
+      "positives": 180,
+      "score": "preaim_ratio feature"
+    },
+    {
+      "auc": 0.875,
+      "family": "movement",
+      "negatives": 3100,
+      "points_fpr_tpr_threshold": [
+        [
+          0.0,
+          0.0042,
+          19.8439
+        ],
+        [
+          0.0,
+          0.0333,
+          13.4826
+        ],
+        [
+          0.0,
+          0.0625,
+          13.4593
+        ],
+        [
+          0.0,
+          0.0917,
+          13.4507
+        ],
+        [
+          0.0,
+          0.1208,
+          13.3705
+        ],
+        [
+          0.0,
+          0.15,
+          11.0777
+        ],
+        [
+          0.0,
+          0.1792,
+          11.063
+        ],
+        [
+          0.0,
+          0.2083,
+          11.0535
+        ],
+        [
+          0.0,
+          0.2375,
+          11.0403
+        ],
+        [
+          0.0,
+          0.2667,
+          5.9937
+        ],
+        [
+          0.0,
+          0.2958,
+          5.9882
+        ],
+        [
+          0.0,
+          0.325,
+          5.9855
+        ],
+        [
+          0.0,
+          0.3542,
+          5.9817
+        ],
+        [
+          0.0,
+          0.3833,
+          5.9762
+        ],
+        [
+          0.0,
+          0.4125,
+          5.9737
+        ],
+        [
+          0.0,
+          0.4417,
+          5.9648
+        ],
+        [
+          0.0,
+          0.4708,
+          5.9624
+        ],
+        [
+          0.0,
+          0.5,
+          5.9542
+        ],
+        [
+          0.0,
+          0.5292,
+          4.795
+        ],
+        [
+          0.0,
+          0.5583,
+          4.7913
+        ],
+        [
+          0.0,
+          0.5875,
+          4.787
+        ],
+        [
+          0.0,
+          0.6167,
+          4.7839
+        ],
+        [
+          0.0,
+          0.6458,
+          4.7751
+        ],
+        [
+          0.0,
+          0.675,
+          4.769
+        ],
+        [
+          0.0,
+          0.7042,
+          4.7477
+        ],
+        [
+          0.0,
+          0.7333,
+          3.1454
+        ],
+        [
+          1.0,
+          1.0,
+          -0.0
+        ]
+      ],
+      "positives": 240,
+      "score": "evidence from movement.* rules (llr)"
+    },
+    {
+      "auc": 0.9083,
+      "family": "network",
+      "negatives": 3100,
+      "points_fpr_tpr_threshold": [
+        [
+          0.0,
+          0.0056,
+          7.4941
+        ],
+        [
+          0.0,
+          0.0389,
+          7.4928
+        ],
+        [
+          0.0,
+          0.0722,
+          7.4918
+        ],
+        [
+          0.0,
+          0.1056,
+          7.4902
+        ],
+        [
+          0.0,
+          0.1389,
+          7.4875
+        ],
+        [
+          0.0,
+          0.1722,
+          7.4864
+        ],
+        [
+          0.0,
+          0.2056,
+          7.4832
+        ],
+        [
+          0.0,
+          0.2389,
+          7.4806
+        ],
+        [
+          0.0,
+          0.2722,
+          7.4759
+        ],
+        [
+          0.0,
+          0.3056,
+          7.4651
+        ],
+        [
+          0.0,
+          0.3389,
+          6.0336
+        ],
+        [
+          0.0,
+          0.3722,
+          5.2072
+        ],
+        [
+          0.0,
+          0.4056,
+          5.2013
+        ],
+        [
+          0.0,
+          0.4389,
+          5.1986
+        ],
+        [
+          0.0,
+          0.4722,
+          4.7961
+        ],
+        [
+          0.0,
+          0.5056,
+          4.7942
+        ],
+        [
+          0.0,
+          0.5389,
+          4.7926
+        ],
+        [
+          0.0,
+          0.5722,
+          4.7906
+        ],
+        [
+          0.0,
+          0.6056,
+          4.7894
+        ],
+        [
+          0.0,
+          0.6389,
+          4.7879
+        ],
+        [
+          0.0,
+          0.6722,
+          4.7856
+        ],
+        [
+          0.0,
+          0.7056,
+          2.683
+        ],
+        [
+          0.0,
+          0.7389,
+          1.3517
+        ],
+        [
+          0.0,
+          0.7722,
+          1.1376
+        ],
+        [
+          0.0,
+          0.8056,
+          1.1269
+        ],
+        [
+          1.0,
+          1.0,
+          -0.0
+        ]
+      ],
+      "positives": 180,
+      "score": "evidence from network.* rules (llr)"
+    }
+  ],
+  "runtime_s": 43.2,
+  "seed": 20261204,
+  "smurf": [
+    {
+      "flag_rate": 1.0,
+      "group": "smurf",
+      "median_first_flag_match": 5.0,
+      "series": 12
+    },
+    {
+      "flag_rate": 0.0,
+      "group": "honest_new_account",
+      "median_first_flag_match": null,
+      "series": 36
+    }
+  ],
+  "tick_hz": 32.0
+}
