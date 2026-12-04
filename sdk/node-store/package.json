@@ -10,6 +10,7 @@
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "migrations": "node scripts/gen-migrations.mjs",
+    "vendor": "node scripts/vendor.mjs",
     "test": "npm run build && node --test test/store.test.js"
   },
   "peerDependencies": { "kastor-orm": "0.2.0" },
