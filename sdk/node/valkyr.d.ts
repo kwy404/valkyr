@@ -8,6 +8,8 @@ export interface Options {
   minAction?: string; enforce?: boolean; allowBan?: boolean; restrictMinutes?: number; pingWarnMs?: number;
   onVerdict?: (v: Verdict, ctx: { enforce: boolean; allowBan: boolean; restrictMinutes: number }) => void;
   onError?: (e: Error) => void;
+  /** Called with events that could not be delivered. Use it to keep them in a store (see sdk/node-store). */
+  onDrop?: (events: object[], reason: 'unreachable' | 'overflow' | 'rejected') => void;
   transport?: (method: string, url: string, headers: Record<string, string>, body: string | null) => Promise<{ status: number; body: string }>;
   now?: () => number;
 }
@@ -24,6 +26,8 @@ export class ValkyrClient {
   sound(player: Id, pos: Vec3, radius: number): void;
   profile(player: Id, o: { rating?: number; mouse_step_deg?: number; matches_played?: number }): void;
   ping(player: Id, pingMs: number, lossPct: number): void;
+  /** Puts stored events (JSON text or parsed) back on the queue. Returns how many. */
+  requeue(events: string | object[]): number;
   readonly dropped: number; readonly sent: number;
 }
 export function fnv1a64(text: string): bigint;

@@ -69,3 +69,27 @@ test('queue is bounded', () => {
   assert.strictEqual(c.queue.length, 2);
   assert.strictEqual(c.dropped, 3);
 });
+
+test('onDrop and requeue keep events across an outage', async () => {
+  const stored = [];
+  let up = false;
+  const posts = [];
+  const c = new v.ValkyrClient({
+    apiKey: 'k', matchId: 'm', maxAttempts: 2, retryBaseMs: 1, frameHz: 100,
+    onDrop: (events, reason) => stored.push({ reason, json: v.toJson(events) }),
+    transport: async (method, url, headers, body) => {
+      if (!up) throw new Error('down');
+      posts.push(body);
+      return { status: 200, body: '{"accepted":1,"verdicts":[]}' };
+    },
+  });
+  c.chat(76561198000000001n, 3);
+  await c.flush();
+  assert.strictEqual(stored.length, 1);
+  assert.strictEqual(stored[0].reason, 'unreachable');
+  up = true;
+  assert.strictEqual(c.requeue(stored[0].json), 1);
+  await c.flush();
+  assert.strictEqual(posts.length, 1);
+  assert.ok(posts[0].includes('"player":76561198000000001'));
+});

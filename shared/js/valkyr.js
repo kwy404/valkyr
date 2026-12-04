@@ -145,8 +145,9 @@ class ValkyrClient {
 
   _push(ev) {
     if (this.queue.length >= this.o.maxQueue) {
-      this.queue.shift();
+      const gone = this.queue.shift();
       this.dropped += 1;
+      this._offline([gone], 'overflow');
     }
     this.queue.push(ev);
     if (this.queue.length >= this.o.batchSize) this.flush();
@@ -258,11 +259,12 @@ class ValkyrClient {
     const url = this.o.baseUrl.replace(/\/+$/, '') + path;
     const t = this.o.transport || ((m, u, h, b) => defaultTransport(m, u, h, b, this.o.timeoutMs));
     let delay = this.o.retryBaseMs;
+    this.lastFailure = 'unreachable';
     for (let attempt = 1; attempt <= this.o.maxAttempts; attempt++) {
       try {
         const res = await t(method, url, headers, body || null);
         if (res.status < 300) return res;
-        if (res.status !== 429 && res.status < 500) { this._err(new Error('valkyr http ' + res.status + ': ' + res.body)); return null; }
+        if (res.status !== 429 && res.status < 500) { this.lastFailure = 'rejected'; this._err(new Error('valkyr http ' + res.status + ': ' + res.body)); return null; }
       } catch (e) {
         if (attempt === this.o.maxAttempts) this._err(e);
       }
@@ -293,11 +295,28 @@ class ValkyrClient {
           this._handleVerdicts(parseJson(res.body).verdicts || []);
         } else {
           this.dropped += batch.length;
+          this._offline(batch, this.lastFailure);
         }
       }
     } finally {
       this.flushing = false;
     }
+  }
+
+  /** Optional onDrop(events, reason): reason is 'unreachable' (retries exhausted), 'overflow' (queue full) or 'rejected' (4xx). */
+  _offline(events, reason) {
+    if (!this.o.onDrop) return;
+    try { this.o.onDrop(events, reason); } catch (e) { this._err(e); }
+  }
+
+  /** Puts events that were stored while Valkyr was unreachable (JSON text or parsed) back on the queue. */
+  requeue(events) {
+    const list = typeof events === 'string' ? parseJson(events) : events;
+    for (const ev of list) {
+      for (const k of ['player', 'target']) if (typeof ev[k] === 'string' || typeof ev[k] === 'number') ev[k] = new U64(ev[k]);
+      this._push(ev);
+    }
+    return list.length;
   }
 
   async poll() {
