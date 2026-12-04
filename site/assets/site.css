@@ -5554,3 +5554,12 @@ body.page-home {
 .ml-demo {
   grid-template-columns: minmax(0, 1fr);
 }
+/* Code that is kept on one line on purpose ignores the <wbr> break points. */
+table.opts td:first-child code wbr,
+.data code wbr,
+.rt-codes code wbr,
+.rt-step code wbr,
+.tr-ev code wbr,
+.page-home :not(pre) > code:not(.cmd) wbr {
+  display: none;
+}

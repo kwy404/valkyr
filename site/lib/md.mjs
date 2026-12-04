@@ -23,10 +23,12 @@ export function codeBreaks(s) {
     // Numbers such as 0.97 and v1.2 stay whole: a dot only breaks before a letter.
     // Query strings break before '?' and '&' and after a comma.
     const raw = tok.split(/(?<=[^/.:_]\/)(?=[\p{L}\p{N}_<&{*])|(?<=[\p{L}\p{N})\]]\.)(?=[\p{L}_])|(?<=[\p{L}\p{N}]_)(?=[\p{L}\p{N}])|(?<=[\p{L}\p{N}>)]::)(?=[\p{L}_<&*])|(?<=[\p{L}\p{N};])(?=\?|&amp;)|(?<=,)(?=[^\s,])/u);
-    // Pieces under three characters (the "e." of e.g.) join the next one.
+    // Pieces under three characters (the "e." of e.g.) join the next one, and
+    // a file extension stays with its name (openapi.json, seq.rs).
     const parts = [];
     for (const p of raw) {
-      if (parts.length && parts[parts.length - 1].length < 3) parts[parts.length - 1] += p;
+      const last = parts[parts.length - 1];
+      if (last && (last.length < 3 || (last.endsWith('.') && /^[a-z]{1,5}\/?[,;]?$/.test(p)))) parts[parts.length - 1] += p;
       else parts.push(p);
     }
     if (parts.length > 1 && parts[parts.length - 1].length < 3) parts[parts.length - 2] += parts.pop();
