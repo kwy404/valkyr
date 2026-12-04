@@ -1,0 +1,52 @@
+# The Windows kernel sensor (protection tier 3).
+#
+# Excluded from the main workspace: it needs the Windows Driver Kit and
+# LLVM (for bindgen), which only the CI runner installs. Build it with
+#   cargo build --release
+# from this folder inside a WDK environment, then package it with
+# package.ps1. See docs/kernel-sensor.md and docs/sign-and-ship.md.
+[package]
+name = "valkyr-guard-kmdf"
+description = "Minimal KMDF sensor for valkyr: strips memory rights from handles to the protected game and reports remote threads and unsafe driver loads"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.81"
+license = "MIT OR Apache-2.0"
+authors = ["Alexandre Kohler (https://github.com/kwy404)"]
+repository = "https://github.com/kwy404/valkyr"
+publish = false
+
+[package.metadata.wdk.driver-model]
+driver-type = "KMDF"
+kmdf-version-major = 1
+target-kmdf-version-minor = 33
+
+[lib]
+crate-type = ["cdylib"]
+# The decision logic is unit tested in valkyr-sensor-proto on every OS.
+test = false
+bench = false
+
+[dependencies]
+valkyr-sensor-proto = { path = "../valkyr-sensor-proto", default-features = false }
+ed25519-dalek = { version = "2", default-features = false }
+wdk = "0.3"
+wdk-panic = "0.3"
+wdk-sys = "0.4"
+
+[build-dependencies]
+valkyr-driver-identity = { path = "../valkyr-driver-identity" }
+wdk-build = "0.4"
+
+[features]
+default = []
+nightly = ["wdk/nightly", "wdk-sys/nightly"]
+
+[profile.dev]
+panic = "abort"
+lto = true
+
+[profile.release]
+panic = "abort"
+lto = true
+codegen-units = 1
