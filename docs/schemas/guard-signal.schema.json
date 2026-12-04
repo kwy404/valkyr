@@ -1,0 +1,160 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://kwy404.github.io/valkyr/schemas/guard-signal.schema.json",
+  "title": "valkyr guard signal envelope",
+  "description": "Body of POST /v1/guard/signals. payload is the JSON text of a GuardPayload (see $defs); signature is the hex Ed25519 signature (RFC 8032, verified with verify_strict) over the bytes \"valkyr-guard-signal-v1\", one NUL byte, then payload exactly as sent. key_id names a public key pinned in [[guard.keys]]. Signal type to rule (severity, default log likelihood ratio, override with [guard.weights]): integrity_violation -> client.guard.integrity_violation (0.5, 0.8); injected_code -> client.guard.injected_code (0.6, 1.0); memory_editor -> client.guard.memory_editor (0.5, 0.8); debugger -> client.guard.debugger (0.4, 0.6); heartbeat_loss -> client.guard.heartbeat_loss (0.3, 0.4); vulnerable_driver -> client.guard.vulnerable_driver (0.4, 0.6); unsigned_driver -> client.guard.unsigned_driver (0.3, 0.4); event_flood -> client.guard.event_flood (0.2, 0.3). Signals are hints: a verdict whose evidence is only client.* rules is capped at review unless a type listed in guard.strong contributes.",
+  "type": "object",
+  "properties": {
+    "key_id": {
+      "type": "string"
+    },
+    "payload": {
+      "type": "string",
+      "description": "GuardPayload as JSON text, signed byte for byte."
+    },
+    "signature": {
+      "type": "string",
+      "pattern": "^[0-9a-fA-F]{128}$",
+      "description": "64 bytes, hex"
+    }
+  },
+  "required": [
+    "key_id",
+    "payload",
+    "signature"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "GuardPayload": {
+      "type": "object",
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "game": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "session_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "player": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "format": "uint64",
+              "minimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "seq": {
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0
+        },
+        "sent_ms": {
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0
+        },
+        "signals": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/GuardSignal"
+          },
+          "maxItems": 64
+        }
+      },
+      "required": [
+        "version",
+        "seq",
+        "sent_ms",
+        "signals"
+      ],
+      "description": "Signed content. The player comes from the live client session when session_id is known, else from player. seq must increase per key and session.",
+      "additionalProperties": false,
+      "examples": [
+        {
+          "version": 1,
+          "game": "arena",
+          "session_id": "5f0c6e1f2a9b4d7e8c3a1b2c3d4e5f60",
+          "player": 7,
+          "seq": 12,
+          "sent_ms": 1764849600000,
+          "signals": [
+            {
+              "type": "injected_code",
+              "count": 1,
+              "detail": "module without signature in game process",
+              "observed_ms": 1764849599600
+            }
+          ]
+        }
+      ]
+    },
+    "GuardSignal": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "description": "One of integrity_violation, injected_code, memory_editor, debugger, heartbeat_loss, vulnerable_driver, unsigned_driver, event_flood. Unknown types are ignored and listed in the response."
+        },
+        "count": {
+          "type": "integer",
+          "minimum": 1,
+          "default": 1
+        },
+        "detail": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 200
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "observed_ms": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "format": "uint64",
+              "minimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "type"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "examples": [
+    {
+      "key_id": "studio-1",
+      "payload": "{\"version\":1,\"game\":\"arena\",\"session_id\":\"5f0c6e1f2a9b4d7e8c3a1b2c3d4e5f60\",\"player\":7,\"seq\":12,\"sent_ms\":1764849600000,\"signals\":[{\"type\":\"injected_code\",\"count\":1,\"detail\":\"module without signature in game process\",\"observed_ms\":1764849599600}]}",
+      "signature": "abababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababab"
+    }
+  ]
+}

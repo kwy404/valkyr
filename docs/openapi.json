@@ -5,7 +5,7 @@
     "title": "valkyr-server API",
     "version": "0.1.0",
     "summary": "Open anti-cheat for every game. No kernel driver, no spying.",
-    "description": "HTTP JSON API of the standalone valkyr service. All bodies are UTF-8 JSON. Errors use {\"error\":{\"code\",\"message\"}}. Authenticate with `Authorization: Bearer <key>`; each key has roles (ingest, read, review, admin; admin implies all). The trust ledger, verdict history, action queue and review board use the server wall clock in Unix milliseconds; match engines use the server_time_ms the game sends.",
+    "description": "HTTP JSON API of the standalone valkyr service. All bodies are UTF-8 JSON. Errors use {\"error\":{\"code\",\"message\"}}. Authenticate with `Authorization: Bearer <key>`; each key has roles (ingest, read, review, moderator, admin; admin implies all). Every authenticated request takes one token from the key's bucket (server.rate_per_sec, rate_burst, per key overrides); an empty bucket answers 429 with Retry-After. POST requests accept an Idempotency-Key header. The trust ledger, verdict history, action queue and review board use the server wall clock in Unix milliseconds; match engines use the server_time_ms the game sends.",
     "license": {
       "name": "MIT OR Apache-2.0",
       "identifier": "MIT OR Apache-2.0"
@@ -31,6 +31,12 @@
       "name": "review"
     },
     {
+      "name": "moderation"
+    },
+    {
+      "name": "guard"
+    },
+    {
       "name": "ops"
     }
   ],
@@ -54,6 +60,16 @@
               "pattern": "^[A-Za-z0-9._:-]{1,128}$"
             },
             "description": "Match id chosen by the game. Created on first use."
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^[\\x21-\\x7e]{1,255}$"
+            },
+            "description": "Optional. The first response is stored for server.idempotency_ttl_secs (24 h) per key and replayed (header Idempotent-Replayed: true) for the same request; a different request with the same key answers 422 idempotency_key_reused, a concurrent one 409."
           }
         ],
         "requestBody": {
@@ -151,6 +167,36 @@
           },
           "503": {
             "description": "Capacity limit reached.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited (per key token bucket). Retry after the Retry-After seconds.",
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer",
+                  "format": "uint64",
+                  "minimum": 0
+                },
+                "description": "Seconds to wait."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Idempotency-Key reused with a different request, or the request cannot be resolved.",
             "content": {
               "application/json": {
                 "schema": {
@@ -258,6 +304,26 @@
                 }
               }
             }
+          },
+          "429": {
+            "description": "Rate limited (per key token bucket). Retry after the Retry-After seconds.",
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer",
+                  "format": "uint64",
+                  "minimum": 0
+                },
+                "description": "Seconds to wait."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -286,6 +352,16 @@
               "pattern": "^[A-Za-z0-9._:-]{1,128}$"
             },
             "description": "Match id chosen by the game. Created on first use."
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^[\\x21-\\x7e]{1,255}$"
+            },
+            "description": "Optional. The first response is stored for server.idempotency_ttl_secs (24 h) per key and replayed (header Idempotent-Replayed: true) for the same request; a different request with the same key answers 422 idempotency_key_reused, a concurrent one 409."
           }
         ],
         "responses": {
@@ -321,6 +397,36 @@
           },
           "404": {
             "description": "Not found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited (per key token bucket). Retry after the Retry-After seconds.",
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer",
+                  "format": "uint64",
+                  "minimum": 0
+                },
+                "description": "Seconds to wait."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Idempotency-Key reused with a different request, or the request cannot be resolved.",
             "content": {
               "application/json": {
                 "schema": {
@@ -411,6 +517,26 @@
                 }
               }
             }
+          },
+          "429": {
+            "description": "Rate limited (per key token bucket). Retry after the Retry-After seconds.",
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer",
+                  "format": "uint64",
+                  "minimum": 0
+                },
+                "description": "Seconds to wait."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -474,6 +600,26 @@
           },
           "403": {
             "description": "The key lacks the required role.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited (per key token bucket). Retry after the Retry-After seconds.",
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer",
+                  "format": "uint64",
+                  "minimum": 0
+                },
+                "description": "Seconds to wait."
+              }
+            },
             "content": {
               "application/json": {
                 "schema": {
@@ -563,6 +709,26 @@
                 }
               }
             }
+          },
+          "429": {
+            "description": "Rate limited (per key token bucket). Retry after the Retry-After seconds.",
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer",
+                  "format": "uint64",
+                  "minimum": 0
+                },
+                "description": "Seconds to wait."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -633,6 +799,26 @@
                 }
               }
             }
+          },
+          "429": {
+            "description": "Rate limited (per key token bucket). Retry after the Retry-After seconds.",
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer",
+                  "format": "uint64",
+                  "minimum": 0
+                },
+                "description": "Seconds to wait."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -662,6 +848,16 @@
               "minimum": 0
             },
             "description": "Player id."
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^[\\x21-\\x7e]{1,255}$"
+            },
+            "description": "Optional. The first response is stored for server.idempotency_ttl_secs (24 h) per key and replayed (header Idempotent-Replayed: true) for the same request; a different request with the same key answers 422 idempotency_key_reused, a concurrent one 409."
           }
         ],
         "responses": {
@@ -690,6 +886,36 @@
           },
           "403": {
             "description": "The key lacks the required role.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited (per key token bucket). Retry after the Retry-After seconds.",
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer",
+                  "format": "uint64",
+                  "minimum": 0
+                },
+                "description": "Seconds to wait."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Idempotency-Key reused with a different request, or the request cannot be resolved.",
             "content": {
               "application/json": {
                 "schema": {
@@ -784,11 +1010,53 @@
                 }
               }
             }
+          },
+          "429": {
+            "description": "Rate limited (per key token bucket). Retry after the Retry-After seconds.",
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer",
+                  "format": "uint64",
+                  "minimum": 0
+                },
+                "description": "Seconds to wait."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Idempotency-Key reused with a different request, or the request cannot be resolved.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           }
         },
         "security": [
           {
             "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^[\\x21-\\x7e]{1,255}$"
+            },
+            "description": "Optional. The first response is stored for server.idempotency_ttl_secs (24 h) per key and replayed (header Idempotent-Replayed: true) for the same request; a different request with the same key answers 422 idempotency_key_reused, a concurrent one 409."
           }
         ]
       }
@@ -811,6 +1079,16 @@
               "type": "string"
             },
             "description": "Session id."
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^[\\x21-\\x7e]{1,255}$"
+            },
+            "description": "Optional. The first response is stored for server.idempotency_ttl_secs (24 h) per key and replayed (header Idempotent-Replayed: true) for the same request; a different request with the same key answers 422 idempotency_key_reused, a concurrent one 409."
           }
         ],
         "requestBody": {
@@ -910,6 +1188,36 @@
                 }
               }
             }
+          },
+          "429": {
+            "description": "Rate limited (per key token bucket). Retry after the Retry-After seconds.",
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer",
+                  "format": "uint64",
+                  "minimum": 0
+                },
+                "description": "Seconds to wait."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Idempotency-Key reused with a different request, or the request cannot be resolved.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -974,11 +1282,53 @@
                 }
               }
             }
+          },
+          "429": {
+            "description": "Rate limited (per key token bucket). Retry after the Retry-After seconds.",
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer",
+                  "format": "uint64",
+                  "minimum": 0
+                },
+                "description": "Seconds to wait."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Idempotency-Key reused with a different request, or the request cannot be resolved.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           }
         },
         "security": [
           {
             "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^[\\x21-\\x7e]{1,255}$"
+            },
+            "description": "Optional. The first response is stored for server.idempotency_ttl_secs (24 h) per key and replayed (header Idempotent-Replayed: true) for the same request; a different request with the same key answers 422 idempotency_key_reused, a concurrent one 409."
           }
         ]
       }
@@ -1056,11 +1406,53 @@
                 }
               }
             }
+          },
+          "429": {
+            "description": "Rate limited (per key token bucket). Retry after the Retry-After seconds.",
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer",
+                  "format": "uint64",
+                  "minimum": 0
+                },
+                "description": "Seconds to wait."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Idempotency-Key reused with a different request, or the request cannot be resolved.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           }
         },
         "security": [
           {
             "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^[\\x21-\\x7e]{1,255}$"
+            },
+            "description": "Optional. The first response is stored for server.idempotency_ttl_secs (24 h) per key and replayed (header Idempotent-Replayed: true) for the same request; a different request with the same key answers 422 idempotency_key_reused, a concurrent one 409."
           }
         ]
       },
@@ -1117,6 +1509,26 @@
           },
           "403": {
             "description": "The key lacks the required role.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited (per key token bucket). Retry after the Retry-After seconds.",
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer",
+                  "format": "uint64",
+                  "minimum": 0
+                },
+                "description": "Seconds to wait."
+              }
+            },
             "content": {
               "application/json": {
                 "schema": {
@@ -1216,6 +1628,26 @@
                 }
               }
             }
+          },
+          "429": {
+            "description": "Rate limited (per key token bucket). Retry after the Retry-After seconds.",
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer",
+                  "format": "uint64",
+                  "minimum": 0
+                },
+                "description": "Seconds to wait."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -1245,6 +1677,16 @@
               "minimum": 0
             },
             "description": "Case id."
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^[\\x21-\\x7e]{1,255}$"
+            },
+            "description": "Optional. The first response is stored for server.idempotency_ttl_secs (24 h) per key and replayed (header Idempotent-Replayed: true) for the same request; a different request with the same key answers 422 idempotency_key_reused, a concurrent one 409."
           }
         ],
         "requestBody": {
@@ -1314,6 +1756,36 @@
                 }
               }
             }
+          },
+          "429": {
+            "description": "Rate limited (per key token bucket). Retry after the Retry-After seconds.",
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer",
+                  "format": "uint64",
+                  "minimum": 0
+                },
+                "description": "Seconds to wait."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Idempotency-Key reused with a different request, or the request cannot be resolved.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -1343,6 +1815,16 @@
               "minimum": 0
             },
             "description": "Case id."
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^[\\x21-\\x7e]{1,255}$"
+            },
+            "description": "Optional. The first response is stored for server.idempotency_ttl_secs (24 h) per key and replayed (header Idempotent-Replayed: true) for the same request; a different request with the same key answers 422 idempotency_key_reused, a concurrent one 409."
           }
         ],
         "responses": {
@@ -1395,6 +1877,36 @@
                 }
               }
             }
+          },
+          "429": {
+            "description": "Rate limited (per key token bucket). Retry after the Retry-After seconds.",
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer",
+                  "format": "uint64",
+                  "minimum": 0
+                },
+                "description": "Seconds to wait."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Idempotency-Key reused with a different request, or the request cannot be resolved.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -1435,6 +1947,26 @@
           },
           "403": {
             "description": "The key lacks the required role.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited (per key token bucket). Retry after the Retry-After seconds.",
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer",
+                  "format": "uint64",
+                  "minimum": 0
+                },
+                "description": "Seconds to wait."
+              }
+            },
             "content": {
               "application/json": {
                 "schema": {
@@ -1537,6 +2069,26 @@
                 }
               }
             }
+          },
+          "429": {
+            "description": "Rate limited (per key token bucket). Retry after the Retry-After seconds.",
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer",
+                  "format": "uint64",
+                  "minimum": 0
+                },
+                "description": "Seconds to wait."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -1605,6 +2157,1857 @@
           }
         },
         "security": []
+      }
+    },
+    "/v1/bans": {
+      "post": {
+        "operationId": "createBan",
+        "summary": "Ban a player",
+        "tags": [
+          "moderation"
+        ],
+        "description": "Kinds: shadow, temporary (duration_secs required), permanent. The evidence bundle (recent flags, guard signals, replay ids, model scores, trust report) is stored with the ban. With wave = true and [bans] wave_mode not off the ban is queued and activates in the next wave (hidden from standing until then). Sends ban.created (and enforces at once unless queued: temporary maps to the restrict action, permanent to ban, shadow to shadow_queue). Audit logged.",
+        "x-valkyr-role": "moderator",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^[\\x21-\\x7e]{1,255}$"
+            },
+            "description": "Optional. The first response is stored for server.idempotency_ttl_secs (24 h) per key and replayed (header Idempotent-Replayed: true) for the same request; a different request with the same key answers 422 idempotency_key_reused, a concurrent one 409."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BanRequest"
+              },
+              "example": {
+                "player": 7,
+                "kind": "temporary",
+                "scope": "game:arena",
+                "reason": "speed hack, 3 matches",
+                "duration_secs": 604800,
+                "wave": false,
+                "replay_ids": [
+                  "replay-881"
+                ],
+                "model_scores": {},
+                "match_id": "m1"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Ban"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid JSON, parameters or values.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or unknown key.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The key lacks the required role.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict with the current state.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Idempotency-Key reused with a different request, or the request cannot be resolved.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited (per key token bucket). Retry after the Retry-After seconds.",
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer",
+                  "format": "uint64",
+                  "minimum": 0
+                },
+                "description": "Seconds to wait."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      },
+      "get": {
+        "operationId": "listBans",
+        "summary": "List bans, newest first",
+        "tags": [
+          "moderation"
+        ],
+        "description": "Without evidence.",
+        "x-valkyr-role": "moderator",
+        "parameters": [
+          {
+            "name": "player",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "uint64",
+              "minimum": 0
+            },
+            "description": "Only this player."
+          },
+          {
+            "name": "scope",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Comma separated scopes (global, game:<id>, server:<id>, league:<id>). Empty: every scope."
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "queued",
+                "active",
+                "expired",
+                "revoked"
+              ]
+            },
+            "description": "Only this status."
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1000,
+              "default": 100
+            },
+            "description": "Maximum entries."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BanList"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid JSON, parameters or values.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or unknown key.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The key lacks the required role.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited (per key token bucket). Retry after the Retry-After seconds.",
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer",
+                  "format": "uint64",
+                  "minimum": 0
+                },
+                "description": "Seconds to wait."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/v1/bans/{ban_id}": {
+      "get": {
+        "operationId": "getBan",
+        "summary": "Ban with its evidence bundle",
+        "tags": [
+          "moderation"
+        ],
+        "x-valkyr-role": "moderator",
+        "parameters": [
+          {
+            "name": "ban_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "uint64",
+              "minimum": 0
+            },
+            "description": "Ban id."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Ban"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid JSON, parameters or values.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or unknown key.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The key lacks the required role.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited (per key token bucket). Retry after the Retry-After seconds.",
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer",
+                  "format": "uint64",
+                  "minimum": 0
+                },
+                "description": "Seconds to wait."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      },
+      "delete": {
+        "operationId": "revokeBan",
+        "summary": "Unban",
+        "tags": [
+          "moderation"
+        ],
+        "description": "Revokes a queued or active ban (ban.revoked). Audit logged.",
+        "x-valkyr-role": "moderator",
+        "parameters": [
+          {
+            "name": "ban_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "uint64",
+              "minimum": 0
+            },
+            "description": "Ban id."
+          },
+          {
+            "name": "reason",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Why the ban is lifted."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Ban"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid JSON, parameters or values.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or unknown key.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The key lacks the required role.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict with the current state.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited (per key token bucket). Retry after the Retry-After seconds.",
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer",
+                  "format": "uint64",
+                  "minimum": 0
+                },
+                "description": "Seconds to wait."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/v1/bans/{ban_id}/appeals": {
+      "post": {
+        "operationId": "fileAppeal",
+        "summary": "File an appeal",
+        "tags": [
+          "moderation"
+        ],
+        "description": "One open appeal per ban. With [bans] appeal_jury = true a review case is opened for the player and linked (case_id). Sends appeal.filed.",
+        "x-valkyr-role": "ingest, moderator",
+        "parameters": [
+          {
+            "name": "ban_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "uint64",
+              "minimum": 0
+            },
+            "description": "Ban id."
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^[\\x21-\\x7e]{1,255}$"
+            },
+            "description": "Optional. The first response is stored for server.idempotency_ttl_secs (24 h) per key and replayed (header Idempotent-Replayed: true) for the same request; a different request with the same key answers 422 idempotency_key_reused, a concurrent one 409."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AppealRequest"
+              },
+              "example": {
+                "filed_by": "player",
+                "statement": "I was on a fast server, check the replay."
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Appeal"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid JSON, parameters or values.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or unknown key.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The key lacks the required role.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict with the current state.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Idempotency-Key reused with a different request, or the request cannot be resolved.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited (per key token bucket). Retry after the Retry-After seconds.",
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer",
+                  "format": "uint64",
+                  "minimum": 0
+                },
+                "description": "Seconds to wait."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/v1/appeals": {
+      "get": {
+        "operationId": "listAppeals",
+        "summary": "List appeals, newest first",
+        "tags": [
+          "moderation"
+        ],
+        "x-valkyr-role": "moderator",
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "open",
+                "upheld",
+                "overturned",
+                "reduced"
+              ]
+            },
+            "description": "Only this status."
+          },
+          {
+            "name": "player",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "uint64",
+              "minimum": 0
+            },
+            "description": "Only this player."
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1000,
+              "default": 100
+            },
+            "description": "Maximum entries."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppealList"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid JSON, parameters or values.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or unknown key.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The key lacks the required role.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited (per key token bucket). Retry after the Retry-After seconds.",
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer",
+                  "format": "uint64",
+                  "minimum": 0
+                },
+                "description": "Seconds to wait."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/v1/appeals/{appeal_id}/decision": {
+      "post": {
+        "operationId": "decideAppeal",
+        "summary": "Decide an appeal",
+        "tags": [
+          "moderation"
+        ],
+        "description": "uphold keeps the ban; overturn revokes it (ban.revoked) and clears the player's trust record; reduce turns it into a temporary ban of duration_secs from now (ban.updated). Sends appeal.decided. Audit logged.",
+        "x-valkyr-role": "moderator",
+        "parameters": [
+          {
+            "name": "appeal_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "uint64",
+              "minimum": 0
+            },
+            "description": "Appeal id."
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^[\\x21-\\x7e]{1,255}$"
+            },
+            "description": "Optional. The first response is stored for server.idempotency_ttl_secs (24 h) per key and replayed (header Idempotent-Replayed: true) for the same request; a different request with the same key answers 422 idempotency_key_reused, a concurrent one 409."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DecisionRequest"
+              },
+              "example": {
+                "decision": "reduce",
+                "note": "first offence",
+                "duration_secs": 86400
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Appeal"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid JSON, parameters or values.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or unknown key.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The key lacks the required role.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict with the current state.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Idempotency-Key reused with a different request, or the request cannot be resolved.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited (per key token bucket). Retry after the Retry-After seconds.",
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer",
+                  "format": "uint64",
+                  "minimum": 0
+                },
+                "description": "Seconds to wait."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/v1/warnings": {
+      "post": {
+        "operationId": "warnPlayer",
+        "summary": "Warn a player",
+        "tags": [
+          "moderation"
+        ],
+        "description": "Sends warning. Audit logged.",
+        "x-valkyr-role": "moderator",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^[\\x21-\\x7e]{1,255}$"
+            },
+            "description": "Optional. The first response is stored for server.idempotency_ttl_secs (24 h) per key and replayed (header Idempotent-Replayed: true) for the same request; a different request with the same key answers 422 idempotency_key_reused, a concurrent one 409."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WarningRequest"
+              },
+              "example": {
+                "player": 7,
+                "reason": "toxic chat"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Warning"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid JSON, parameters or values.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or unknown key.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The key lacks the required role.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Idempotency-Key reused with a different request, or the request cannot be resolved.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited (per key token bucket). Retry after the Retry-After seconds.",
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer",
+                  "format": "uint64",
+                  "minimum": 0
+                },
+                "description": "Seconds to wait."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/v1/kicks": {
+      "post": {
+        "operationId": "kickPlayer",
+        "summary": "Kick a player",
+        "tags": [
+          "moderation"
+        ],
+        "description": "Queues a kick action for the game to poll (GET /v1/actions) and sends kick. Audit logged.",
+        "x-valkyr-role": "moderator",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^[\\x21-\\x7e]{1,255}$"
+            },
+            "description": "Optional. The first response is stored for server.idempotency_ttl_secs (24 h) per key and replayed (header Idempotent-Replayed: true) for the same request; a different request with the same key answers 422 idempotency_key_reused, a concurrent one 409."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/KickRequest"
+              },
+              "example": {
+                "player": 7,
+                "reason": "afk farming",
+                "match_id": "m1"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Kick"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid JSON, parameters or values.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or unknown key.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The key lacks the required role.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Idempotency-Key reused with a different request, or the request cannot be resolved.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited (per key token bucket). Retry after the Retry-After seconds.",
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer",
+                  "format": "uint64",
+                  "minimum": 0
+                },
+                "description": "Seconds to wait."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/v1/waves": {
+      "get": {
+        "operationId": "listWaves",
+        "summary": "Ban wave state",
+        "tags": [
+          "moderation"
+        ],
+        "description": "[bans] wave_mode: off (bans act at once), interval (every wave_interval_secs plus up to wave_jitter_secs) or delay (each ban waits wave_delay_secs); both add up to wave_jitter_secs of random delay.",
+        "x-valkyr-role": "moderator",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WavesResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or unknown key.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The key lacks the required role.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited (per key token bucket). Retry after the Retry-After seconds.",
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer",
+                  "format": "uint64",
+                  "minimum": 0
+                },
+                "description": "Seconds to wait."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/v1/waves/run": {
+      "post": {
+        "operationId": "runWave",
+        "summary": "Run a ban wave now",
+        "tags": [
+          "moderation"
+        ],
+        "description": "Activates every queued ban. Sends ban.activated per ban and wave.executed. Audit logged.",
+        "x-valkyr-role": "admin",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^[\\x21-\\x7e]{1,255}$"
+            },
+            "description": "Optional. The first response is stored for server.idempotency_ttl_secs (24 h) per key and replayed (header Idempotent-Replayed: true) for the same request; a different request with the same key answers 422 idempotency_key_reused, a concurrent one 409."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Wave"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or unknown key.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The key lacks the required role.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Idempotency-Key reused with a different request, or the request cannot be resolved.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited (per key token bucket). Retry after the Retry-After seconds.",
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer",
+                  "format": "uint64",
+                  "minimum": 0
+                },
+                "description": "Seconds to wait."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/v1/links": {
+      "post": {
+        "operationId": "addLink",
+        "summary": "Record an account link token",
+        "tags": [
+          "moderation"
+        ],
+        "description": "Stores SHA-256(links.salt || kind || 0x00 || token) for the player; accounts sharing a hash are linked. Raw tokens are never stored. Hashes unused for links.retention_days are pruned. Needs [links] enabled = true (409 links_disabled otherwise).",
+        "x-valkyr-role": "ingest, moderator",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^[\\x21-\\x7e]{1,255}$"
+            },
+            "description": "Optional. The first response is stored for server.idempotency_ttl_secs (24 h) per key and replayed (header Idempotent-Replayed: true) for the same request; a different request with the same key answers 422 idempotency_key_reused, a concurrent one 409."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LinkRequest"
+              },
+              "example": {
+                "player": 7,
+                "kind": "device",
+                "token": "c0ffee-device-serial"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlayerLinks"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid JSON, parameters or values.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or unknown key.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The key lacks the required role.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict with the current state.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Idempotency-Key reused with a different request, or the request cannot be resolved.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited (per key token bucket). Retry after the Retry-After seconds.",
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer",
+                  "format": "uint64",
+                  "minimum": 0
+                },
+                "description": "Seconds to wait."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/v1/players/{player}/links": {
+      "get": {
+        "operationId": "playerLinks",
+        "summary": "Linked accounts",
+        "tags": [
+          "moderation"
+        ],
+        "description": "Audit logged.",
+        "x-valkyr-role": "moderator",
+        "parameters": [
+          {
+            "name": "player",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "uint64",
+              "minimum": 0
+            },
+            "description": "Player id."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlayerLinks"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid JSON, parameters or values.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or unknown key.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The key lacks the required role.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict with the current state.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited (per key token bucket). Retry after the Retry-After seconds.",
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer",
+                  "format": "uint64",
+                  "minimum": 0
+                },
+                "description": "Seconds to wait."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/v1/players/{player}/standing": {
+      "get": {
+        "operationId": "standing",
+        "summary": "Join check",
+        "tags": [
+          "moderation"
+        ],
+        "description": "Bans in effect for the scopes (global always applies; shadow bans set shadow but keep allowed = true) and the ban evasion check. When links.evasion_flag is on and a linked account has a ban in effect, the player gets an account.ban_evasion flag (at most hourly) that feeds the trust ledger.",
+        "x-valkyr-role": "ingest, read",
+        "parameters": [
+          {
+            "name": "player",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "uint64",
+              "minimum": 0
+            },
+            "description": "Player id."
+          },
+          {
+            "name": "scope",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Comma separated scopes (global, game:<id>, server:<id>, league:<id>). Empty: every scope."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Standing"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid JSON, parameters or values.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or unknown key.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The key lacks the required role.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited (per key token bucket). Retry after the Retry-After seconds.",
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer",
+                  "format": "uint64",
+                  "minimum": 0
+                },
+                "description": "Seconds to wait."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/v1/guard/signals": {
+      "post": {
+        "operationId": "guardSignals",
+        "summary": "Ingest signed guard signals",
+        "tags": [
+          "guard"
+        ],
+        "description": "Verifies the Ed25519 envelope against [[guard.keys]], checks sent_ms against guard.max_skew_secs and seq against the last accepted one, maps each signal to a client.guard.<type> flag and judges them. Client signals are hints: a verdict built only from client.* evidence is capped at review unless one of guard.strong contributes. Sends guard.signal. Errors: 409 guard_disabled, 401 unknown_guard_key or bad_signature, 400 invalid_payload or stale_signal, 413 too_many_signals, 409 replayed_signal or player_mismatch, 422 unknown_player.",
+        "x-valkyr-role": "ingest",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^[\\x21-\\x7e]{1,255}$"
+            },
+            "description": "Optional. The first response is stored for server.idempotency_ttl_secs (24 h) per key and replayed (header Idempotent-Replayed: true) for the same request; a different request with the same key answers 422 idempotency_key_reused, a concurrent one 409."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GuardEnvelope"
+              },
+              "example": {
+                "key_id": "studio-1",
+                "payload": "{\"version\":1,\"game\":\"arena\",\"session_id\":\"5f0c6e1f2a9b4d7e8c3a1b2c3d4e5f60\",\"player\":7,\"seq\":12,\"sent_ms\":1764849600000,\"signals\":[{\"type\":\"injected_code\",\"count\":1,\"detail\":\"module without signature in game process\",\"observed_ms\":1764849599600}]}",
+                "signature": "abababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababab"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GuardResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid JSON, parameters or values.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or unknown key.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The key lacks the required role.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict with the current state.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Body or batch too large.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Idempotency-Key reused with a different request, or the request cannot be resolved.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited (per key token bucket). Retry after the Retry-After seconds.",
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer",
+                  "format": "uint64",
+                  "minimum": 0
+                },
+                "description": "Seconds to wait."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/v1/stream": {
+      "get": {
+        "operationId": "stream",
+        "summary": "Live event stream (Server-Sent Events)",
+        "tags": [
+          "ops"
+        ],
+        "description": "text/event-stream of every webhook event type (no min_action filter): `id`, `event` (the type) and `data` (the json webhook envelope). A `: keepalive` comment every stream.heartbeat_secs. Each client has a buffer of stream.buffer events; on overflow it gets `event: stream.dropped` with the count. At most stream.max_clients streams (503 too_many_streams).",
+        "x-valkyr-role": "read",
+        "parameters": [
+          {
+            "name": "types",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Comma separated event types; a prefix such as ban matches every ban.* type."
+          },
+          {
+            "name": "player",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "uint64",
+              "minimum": 0
+            },
+            "description": "Only events about this player."
+          },
+          {
+            "name": "match",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9._:-]{1,128}$"
+            },
+            "description": "Only events about this match."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Event stream.",
+            "content": {
+              "text/event-stream": {
+                "schema": {
+                  "type": "string"
+                },
+                "example": "id: 1\nevent: verdict\ndata: {\"id\":\"evt_...\",\"type\":\"verdict\",\"created_ms\":1764849600000,\"data\":{...}}\n\n"
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid JSON, parameters or values.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or unknown key.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The key lacks the required role.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Capacity limit reached.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited (per key token bucket). Retry after the Retry-After seconds.",
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer",
+                  "format": "uint64",
+                  "minimum": 0
+                },
+                "description": "Seconds to wait."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
       }
     }
   },
@@ -1870,6 +4273,1042 @@
                     "unsure": 1,
                     "votes": 5,
                     "closed_ms": 1764936000000
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "2XX": {
+            "description": "Delivered."
+          },
+          "5XX": {
+            "description": "Retried with exponential backoff."
+          },
+          "429": {
+            "description": "Retried."
+          }
+        }
+      }
+    },
+    "kick": {
+      "post": {
+        "operationId": "webhook_kick",
+        "summary": "kick event",
+        "description": "A moderator kicked a player (POST /v1/kicks).",
+        "parameters": [
+          {
+            "name": "Valkyr-Event",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "const": "kick"
+            }
+          },
+          {
+            "name": "Valkyr-Delivery",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^dlv_[0-9a-f]{32}$"
+            },
+            "description": "Stable across retries."
+          },
+          {
+            "name": "Valkyr-Signature",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^t=[0-9]+(,v1=[0-9a-f]{64})+$"
+            },
+            "description": "t=<unix ms>,v1=<hex HMAC-SHA256(secret, \"<t>.<raw body>\")>. Reject when |now - t| > 5 minutes."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/WebhookEnvelope"
+                  },
+                  {
+                    "properties": {
+                      "type": {
+                        "const": "kick"
+                      },
+                      "data": {
+                        "$ref": "#/components/schemas/Kick"
+                      }
+                    }
+                  }
+                ]
+              },
+              "example": {
+                "id": "evt_0123456789abcdef0123456789abcdef",
+                "type": "kick",
+                "created_ms": 1764849600000,
+                "data": {
+                  "id": 1,
+                  "player": 7,
+                  "reason": "afk farming",
+                  "match_id": "m1",
+                  "by": "moderation",
+                  "at_ms": 1764849600000,
+                  "action_id": 13
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "2XX": {
+            "description": "Delivered."
+          },
+          "5XX": {
+            "description": "Retried with exponential backoff."
+          },
+          "429": {
+            "description": "Retried."
+          }
+        }
+      }
+    },
+    "warning": {
+      "post": {
+        "operationId": "webhook_warning",
+        "summary": "warning event",
+        "description": "A moderator warned a player (POST /v1/warnings).",
+        "parameters": [
+          {
+            "name": "Valkyr-Event",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "const": "warning"
+            }
+          },
+          {
+            "name": "Valkyr-Delivery",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^dlv_[0-9a-f]{32}$"
+            },
+            "description": "Stable across retries."
+          },
+          {
+            "name": "Valkyr-Signature",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^t=[0-9]+(,v1=[0-9a-f]{64})+$"
+            },
+            "description": "t=<unix ms>,v1=<hex HMAC-SHA256(secret, \"<t>.<raw body>\")>. Reject when |now - t| > 5 minutes."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/WebhookEnvelope"
+                  },
+                  {
+                    "properties": {
+                      "type": {
+                        "const": "warning"
+                      },
+                      "data": {
+                        "$ref": "#/components/schemas/Warning"
+                      }
+                    }
+                  }
+                ]
+              },
+              "example": {
+                "id": "evt_0123456789abcdef0123456789abcdef",
+                "type": "warning",
+                "created_ms": 1764849600000,
+                "data": {
+                  "id": 1,
+                  "player": 7,
+                  "reason": "toxic chat",
+                  "scope": "global",
+                  "match_id": null,
+                  "by": "moderation",
+                  "at_ms": 1764849600000
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "2XX": {
+            "description": "Delivered."
+          },
+          "5XX": {
+            "description": "Retried with exponential backoff."
+          },
+          "429": {
+            "description": "Retried."
+          }
+        }
+      }
+    },
+    "ban.created": {
+      "post": {
+        "operationId": "webhook_ban_created",
+        "summary": "ban.created event",
+        "description": "A ban was created, by a moderator or by the policy ([bans] auto). Queued bans are created hidden and activate in a wave.",
+        "parameters": [
+          {
+            "name": "Valkyr-Event",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "const": "ban.created"
+            }
+          },
+          {
+            "name": "Valkyr-Delivery",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^dlv_[0-9a-f]{32}$"
+            },
+            "description": "Stable across retries."
+          },
+          {
+            "name": "Valkyr-Signature",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^t=[0-9]+(,v1=[0-9a-f]{64})+$"
+            },
+            "description": "t=<unix ms>,v1=<hex HMAC-SHA256(secret, \"<t>.<raw body>\")>. Reject when |now - t| > 5 minutes."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/WebhookEnvelope"
+                  },
+                  {
+                    "properties": {
+                      "type": {
+                        "const": "ban.created"
+                      },
+                      "data": {
+                        "$ref": "#/components/schemas/Ban"
+                      }
+                    }
+                  }
+                ]
+              },
+              "example": {
+                "id": "evt_0123456789abcdef0123456789abcdef",
+                "type": "ban.created",
+                "created_ms": 1764849600000,
+                "data": {
+                  "id": 5,
+                  "player": 7,
+                  "kind": "permanent",
+                  "scope": "game:arena",
+                  "reason": "kick: probability 0.971 from 2 rule(s) (view.pitch, movement.speed)",
+                  "status": "queued",
+                  "source": "policy",
+                  "created_by": "policy",
+                  "created_ms": 1764849600000,
+                  "activates_ms": 1764936000000,
+                  "started_ms": null,
+                  "duration_secs": null,
+                  "expires_ms": null,
+                  "wave_id": null,
+                  "ended_ms": null,
+                  "end_reason": null,
+                  "match_id": "m1"
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "2XX": {
+            "description": "Delivered."
+          },
+          "5XX": {
+            "description": "Retried with exponential backoff."
+          },
+          "429": {
+            "description": "Retried."
+          }
+        }
+      }
+    },
+    "ban.activated": {
+      "post": {
+        "operationId": "webhook_ban_activated",
+        "summary": "ban.activated event",
+        "description": "A queued ban became active in a wave.",
+        "parameters": [
+          {
+            "name": "Valkyr-Event",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "const": "ban.activated"
+            }
+          },
+          {
+            "name": "Valkyr-Delivery",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^dlv_[0-9a-f]{32}$"
+            },
+            "description": "Stable across retries."
+          },
+          {
+            "name": "Valkyr-Signature",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^t=[0-9]+(,v1=[0-9a-f]{64})+$"
+            },
+            "description": "t=<unix ms>,v1=<hex HMAC-SHA256(secret, \"<t>.<raw body>\")>. Reject when |now - t| > 5 minutes."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/WebhookEnvelope"
+                  },
+                  {
+                    "properties": {
+                      "type": {
+                        "const": "ban.activated"
+                      },
+                      "data": {
+                        "$ref": "#/components/schemas/Ban"
+                      }
+                    }
+                  }
+                ]
+              },
+              "example": {
+                "id": "evt_0123456789abcdef0123456789abcdef",
+                "type": "ban.activated",
+                "created_ms": 1764849600000,
+                "data": {
+                  "id": 5,
+                  "player": 7,
+                  "kind": "permanent",
+                  "scope": "game:arena",
+                  "reason": "kick: probability 0.971 from 2 rule(s) (view.pitch, movement.speed)",
+                  "status": "active",
+                  "source": "policy",
+                  "created_by": "policy",
+                  "created_ms": 1764849600000,
+                  "activates_ms": 1764936000000,
+                  "started_ms": 1764936000000,
+                  "duration_secs": null,
+                  "expires_ms": null,
+                  "wave_id": 1,
+                  "ended_ms": null,
+                  "end_reason": null,
+                  "match_id": "m1"
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "2XX": {
+            "description": "Delivered."
+          },
+          "5XX": {
+            "description": "Retried with exponential backoff."
+          },
+          "429": {
+            "description": "Retried."
+          }
+        }
+      }
+    },
+    "ban.updated": {
+      "post": {
+        "operationId": "webhook_ban_updated",
+        "summary": "ban.updated event",
+        "description": "A ban changed (an appeal reduced it).",
+        "parameters": [
+          {
+            "name": "Valkyr-Event",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "const": "ban.updated"
+            }
+          },
+          {
+            "name": "Valkyr-Delivery",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^dlv_[0-9a-f]{32}$"
+            },
+            "description": "Stable across retries."
+          },
+          {
+            "name": "Valkyr-Signature",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^t=[0-9]+(,v1=[0-9a-f]{64})+$"
+            },
+            "description": "t=<unix ms>,v1=<hex HMAC-SHA256(secret, \"<t>.<raw body>\")>. Reject when |now - t| > 5 minutes."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/WebhookEnvelope"
+                  },
+                  {
+                    "properties": {
+                      "type": {
+                        "const": "ban.updated"
+                      },
+                      "data": {
+                        "$ref": "#/components/schemas/Ban"
+                      }
+                    }
+                  }
+                ]
+              },
+              "example": {
+                "id": "evt_0123456789abcdef0123456789abcdef",
+                "type": "ban.updated",
+                "created_ms": 1764849600000,
+                "data": {
+                  "id": 4,
+                  "player": 7,
+                  "kind": "temporary",
+                  "scope": "game:arena",
+                  "reason": "speed hack, 3 matches",
+                  "status": "active",
+                  "source": "manual",
+                  "created_by": "moderation",
+                  "created_ms": 1764849600000,
+                  "activates_ms": null,
+                  "started_ms": 1764849600000,
+                  "duration_secs": 86400,
+                  "expires_ms": 1764939600000,
+                  "wave_id": null,
+                  "ended_ms": null,
+                  "end_reason": null,
+                  "match_id": "m1"
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "2XX": {
+            "description": "Delivered."
+          },
+          "5XX": {
+            "description": "Retried with exponential backoff."
+          },
+          "429": {
+            "description": "Retried."
+          }
+        }
+      }
+    },
+    "ban.revoked": {
+      "post": {
+        "operationId": "webhook_ban_revoked",
+        "summary": "ban.revoked event",
+        "description": "A ban was lifted (DELETE /v1/bans/{ban_id} or an overturned appeal).",
+        "parameters": [
+          {
+            "name": "Valkyr-Event",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "const": "ban.revoked"
+            }
+          },
+          {
+            "name": "Valkyr-Delivery",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^dlv_[0-9a-f]{32}$"
+            },
+            "description": "Stable across retries."
+          },
+          {
+            "name": "Valkyr-Signature",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^t=[0-9]+(,v1=[0-9a-f]{64})+$"
+            },
+            "description": "t=<unix ms>,v1=<hex HMAC-SHA256(secret, \"<t>.<raw body>\")>. Reject when |now - t| > 5 minutes."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/WebhookEnvelope"
+                  },
+                  {
+                    "properties": {
+                      "type": {
+                        "const": "ban.revoked"
+                      },
+                      "data": {
+                        "$ref": "#/components/schemas/Ban"
+                      }
+                    }
+                  }
+                ]
+              },
+              "example": {
+                "id": "evt_0123456789abcdef0123456789abcdef",
+                "type": "ban.revoked",
+                "created_ms": 1764849600000,
+                "data": {
+                  "id": 4,
+                  "player": 7,
+                  "kind": "temporary",
+                  "scope": "game:arena",
+                  "reason": "speed hack, 3 matches",
+                  "status": "revoked",
+                  "source": "manual",
+                  "created_by": "moderation",
+                  "created_ms": 1764849600000,
+                  "activates_ms": null,
+                  "started_ms": 1764849600000,
+                  "duration_secs": 604800,
+                  "expires_ms": 1765454400000,
+                  "wave_id": null,
+                  "ended_ms": 1764853200000,
+                  "end_reason": "appeal overturned",
+                  "match_id": "m1"
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "2XX": {
+            "description": "Delivered."
+          },
+          "5XX": {
+            "description": "Retried with exponential backoff."
+          },
+          "429": {
+            "description": "Retried."
+          }
+        }
+      }
+    },
+    "ban.expired": {
+      "post": {
+        "operationId": "webhook_ban_expired",
+        "summary": "ban.expired event",
+        "description": "A temporary ban ran out.",
+        "parameters": [
+          {
+            "name": "Valkyr-Event",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "const": "ban.expired"
+            }
+          },
+          {
+            "name": "Valkyr-Delivery",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^dlv_[0-9a-f]{32}$"
+            },
+            "description": "Stable across retries."
+          },
+          {
+            "name": "Valkyr-Signature",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^t=[0-9]+(,v1=[0-9a-f]{64})+$"
+            },
+            "description": "t=<unix ms>,v1=<hex HMAC-SHA256(secret, \"<t>.<raw body>\")>. Reject when |now - t| > 5 minutes."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/WebhookEnvelope"
+                  },
+                  {
+                    "properties": {
+                      "type": {
+                        "const": "ban.expired"
+                      },
+                      "data": {
+                        "$ref": "#/components/schemas/Ban"
+                      }
+                    }
+                  }
+                ]
+              },
+              "example": {
+                "id": "evt_0123456789abcdef0123456789abcdef",
+                "type": "ban.expired",
+                "created_ms": 1764849600000,
+                "data": {
+                  "id": 4,
+                  "player": 7,
+                  "kind": "temporary",
+                  "scope": "game:arena",
+                  "reason": "speed hack, 3 matches",
+                  "status": "expired",
+                  "source": "manual",
+                  "created_by": "moderation",
+                  "created_ms": 1764849600000,
+                  "activates_ms": null,
+                  "started_ms": 1764849600000,
+                  "duration_secs": 604800,
+                  "expires_ms": 1765454400000,
+                  "wave_id": null,
+                  "ended_ms": 1765454400000,
+                  "end_reason": "expired",
+                  "match_id": "m1"
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "2XX": {
+            "description": "Delivered."
+          },
+          "5XX": {
+            "description": "Retried with exponential backoff."
+          },
+          "429": {
+            "description": "Retried."
+          }
+        }
+      }
+    },
+    "wave.executed": {
+      "post": {
+        "operationId": "webhook_wave_executed",
+        "summary": "wave.executed event",
+        "description": "A ban wave ran.",
+        "parameters": [
+          {
+            "name": "Valkyr-Event",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "const": "wave.executed"
+            }
+          },
+          {
+            "name": "Valkyr-Delivery",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^dlv_[0-9a-f]{32}$"
+            },
+            "description": "Stable across retries."
+          },
+          {
+            "name": "Valkyr-Signature",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^t=[0-9]+(,v1=[0-9a-f]{64})+$"
+            },
+            "description": "t=<unix ms>,v1=<hex HMAC-SHA256(secret, \"<t>.<raw body>\")>. Reject when |now - t| > 5 minutes."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/WebhookEnvelope"
+                  },
+                  {
+                    "properties": {
+                      "type": {
+                        "const": "wave.executed"
+                      },
+                      "data": {
+                        "$ref": "#/components/schemas/Wave"
+                      }
+                    }
+                  }
+                ]
+              },
+              "example": {
+                "id": "evt_0123456789abcdef0123456789abcdef",
+                "type": "wave.executed",
+                "created_ms": 1764849600000,
+                "data": {
+                  "id": 1,
+                  "executed_ms": 1764936000000,
+                  "trigger": "schedule",
+                  "bans": [
+                    5
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "2XX": {
+            "description": "Delivered."
+          },
+          "5XX": {
+            "description": "Retried with exponential backoff."
+          },
+          "429": {
+            "description": "Retried."
+          }
+        }
+      }
+    },
+    "appeal.filed": {
+      "post": {
+        "operationId": "webhook_appeal_filed",
+        "summary": "appeal.filed event",
+        "description": "An appeal was filed.",
+        "parameters": [
+          {
+            "name": "Valkyr-Event",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "const": "appeal.filed"
+            }
+          },
+          {
+            "name": "Valkyr-Delivery",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^dlv_[0-9a-f]{32}$"
+            },
+            "description": "Stable across retries."
+          },
+          {
+            "name": "Valkyr-Signature",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^t=[0-9]+(,v1=[0-9a-f]{64})+$"
+            },
+            "description": "t=<unix ms>,v1=<hex HMAC-SHA256(secret, \"<t>.<raw body>\")>. Reject when |now - t| > 5 minutes."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/WebhookEnvelope"
+                  },
+                  {
+                    "properties": {
+                      "type": {
+                        "const": "appeal.filed"
+                      },
+                      "data": {
+                        "$ref": "#/components/schemas/Appeal"
+                      }
+                    }
+                  }
+                ]
+              },
+              "example": {
+                "id": "evt_0123456789abcdef0123456789abcdef",
+                "type": "appeal.filed",
+                "created_ms": 1764849600000,
+                "data": {
+                  "id": 2,
+                  "ban_id": 4,
+                  "player": 7,
+                  "filed_by": "player",
+                  "statement": "I was on a fast server, check the replay.",
+                  "status": "open",
+                  "filed_ms": 1764850200000,
+                  "case_id": 3,
+                  "outcome": null
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "2XX": {
+            "description": "Delivered."
+          },
+          "5XX": {
+            "description": "Retried with exponential backoff."
+          },
+          "429": {
+            "description": "Retried."
+          }
+        }
+      }
+    },
+    "appeal.decided": {
+      "post": {
+        "operationId": "webhook_appeal_decided",
+        "summary": "appeal.decided event",
+        "description": "An appeal was decided.",
+        "parameters": [
+          {
+            "name": "Valkyr-Event",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "const": "appeal.decided"
+            }
+          },
+          {
+            "name": "Valkyr-Delivery",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^dlv_[0-9a-f]{32}$"
+            },
+            "description": "Stable across retries."
+          },
+          {
+            "name": "Valkyr-Signature",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^t=[0-9]+(,v1=[0-9a-f]{64})+$"
+            },
+            "description": "t=<unix ms>,v1=<hex HMAC-SHA256(secret, \"<t>.<raw body>\")>. Reject when |now - t| > 5 minutes."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/WebhookEnvelope"
+                  },
+                  {
+                    "properties": {
+                      "type": {
+                        "const": "appeal.decided"
+                      },
+                      "data": {
+                        "$ref": "#/components/schemas/Appeal"
+                      }
+                    }
+                  }
+                ]
+              },
+              "example": {
+                "id": "evt_0123456789abcdef0123456789abcdef",
+                "type": "appeal.decided",
+                "created_ms": 1764849600000,
+                "data": {
+                  "id": 2,
+                  "ban_id": 4,
+                  "player": 7,
+                  "filed_by": "player",
+                  "statement": "I was on a fast server, check the replay.",
+                  "status": "overturned",
+                  "filed_ms": 1764850200000,
+                  "case_id": 3,
+                  "outcome": {
+                    "decision": "overturn",
+                    "note": "jury found no cheating",
+                    "reviewer": "moderation",
+                    "decided_ms": 1764853200000
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "2XX": {
+            "description": "Delivered."
+          },
+          "5XX": {
+            "description": "Retried with exponential backoff."
+          },
+          "429": {
+            "description": "Retried."
+          }
+        }
+      }
+    },
+    "guard.signal": {
+      "post": {
+        "operationId": "webhook_guard_signal",
+        "summary": "guard.signal event",
+        "description": "Signed guard signals were accepted for a player.",
+        "parameters": [
+          {
+            "name": "Valkyr-Event",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "const": "guard.signal"
+            }
+          },
+          {
+            "name": "Valkyr-Delivery",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^dlv_[0-9a-f]{32}$"
+            },
+            "description": "Stable across retries."
+          },
+          {
+            "name": "Valkyr-Signature",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^t=[0-9]+(,v1=[0-9a-f]{64})+$"
+            },
+            "description": "t=<unix ms>,v1=<hex HMAC-SHA256(secret, \"<t>.<raw body>\")>. Reject when |now - t| > 5 minutes."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/WebhookEnvelope"
+                  },
+                  {
+                    "properties": {
+                      "type": {
+                        "const": "guard.signal"
+                      },
+                      "data": {
+                        "$ref": "#/components/schemas/GuardSignalData"
+                      }
+                    }
+                  }
+                ]
+              },
+              "example": {
+                "id": "evt_0123456789abcdef0123456789abcdef",
+                "type": "guard.signal",
+                "created_ms": 1764849600000,
+                "data": {
+                  "player": 7,
+                  "session_id": "5f0c6e1f2a9b4d7e8c3a1b2c3d4e5f60",
+                  "seq": 12,
+                  "signals": [
+                    {
+                      "at_ms": 1764849600000,
+                      "key_id": "studio-1",
+                      "type": "injected_code",
+                      "rule": "client.guard.injected_code",
+                      "count": 1,
+                      "detail": "module without signature in game process"
+                    }
+                  ],
+                  "verdict": {
+                    "player": 7,
+                    "server_time_ms": 1764849600000,
+                    "flags": [
+                      {
+                        "rule": "movement.speed",
+                        "category": "movement",
+                        "player": 7,
+                        "server_time_ms": 1030,
+                        "severity": 0.8,
+                        "summary": "moved at 20.0 m/s, limit 7.5 m/s",
+                        "evidence": [
+                          {
+                            "name": "horizontal_speed",
+                            "observed": 20.0,
+                            "limit": 7.5,
+                            "unit": "m/s"
+                          }
+                        ]
+                      }
+                    ],
+                    "probability": 0.9712,
+                    "trust": 2.88,
+                    "action": "kick",
+                    "reason": "kick: probability 0.971 from 2 rule(s) (view.pitch, movement.speed)"
                   }
                 }
               }
@@ -2596,6 +6035,90 @@
           }
         ]
       },
+      "StateReport": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "const": "state"
+          },
+          "player": {
+            "type": "integer",
+            "format": "uint64",
+            "minimum": 0
+          },
+          "server_time_ms": {
+            "type": "integer",
+            "format": "uint64",
+            "minimum": 0
+          },
+          "key": {
+            "type": "string"
+          },
+          "client_value": {
+            "anyOf": [
+              {
+                "type": "number",
+                "format": "double"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "server_value": {
+            "anyOf": [
+              {
+                "type": "number",
+                "format": "double"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "min": {
+            "anyOf": [
+              {
+                "type": "number",
+                "format": "double"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "max": {
+            "anyOf": [
+              {
+                "type": "number",
+                "format": "double"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "type",
+          "player",
+          "server_time_ms",
+          "key"
+        ],
+        "description": "A value the client claims next to the authoritative server value (rule state.mismatch, after [state] mismatches_to_flag mismatches inside window_ms) and optional bounds (rule state.bounds). Send it from the game server.",
+        "examples": [
+          {
+            "type": "state",
+            "player": 7,
+            "server_time_ms": 1500,
+            "key": "gold",
+            "client_value": 900.0,
+            "server_value": 350.0,
+            "min": 0.0,
+            "max": 100000.0
+          }
+        ]
+      },
       "Event": {
         "oneOf": [
           {
@@ -2630,6 +6153,9 @@
           },
           {
             "$ref": "#/components/schemas/ClientReport"
+          },
+          {
+            "$ref": "#/components/schemas/StateReport"
           }
         ],
         "discriminator": {
@@ -2645,7 +6171,8 @@
             "profile": "#/components/schemas/Profile",
             "decoy": "#/components/schemas/Decoy",
             "match_end": "#/components/schemas/MatchEnd",
-            "client": "#/components/schemas/ClientReport"
+            "client": "#/components/schemas/ClientReport",
+            "state": "#/components/schemas/StateReport"
           }
         },
         "description": "One telemetry event, tagged by `type`.",
@@ -2798,6 +6325,117 @@
           }
         ]
       },
+      "SignalContribution": {
+        "type": "object",
+        "properties": {
+          "rule": {
+            "type": "string"
+          },
+          "group": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "raw_llr": {
+            "type": "number",
+            "format": "double"
+          },
+          "applied_llr": {
+            "type": "number",
+            "format": "double"
+          },
+          "count": {
+            "type": "integer",
+            "format": "uint32",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "rule",
+          "group",
+          "raw_llr",
+          "applied_llr",
+          "count"
+        ],
+        "description": "Contribution of one rule to the posterior."
+      },
+      "GroupContribution": {
+        "type": "object",
+        "properties": {
+          "group": {
+            "type": "string"
+          },
+          "raw_llr": {
+            "type": "number",
+            "format": "double"
+          },
+          "applied_llr": {
+            "type": "number",
+            "format": "double"
+          },
+          "cap": {
+            "type": "number",
+            "format": "double"
+          },
+          "rules": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "group",
+          "raw_llr",
+          "applied_llr",
+          "cap",
+          "rules"
+        ],
+        "description": "Contribution of one group of correlated rules."
+      },
+      "Explanation": {
+        "type": "object",
+        "properties": {
+          "prior_log_odds": {
+            "type": "number",
+            "format": "double"
+          },
+          "log_odds": {
+            "type": "number",
+            "format": "double"
+          },
+          "contributions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SignalContribution"
+            }
+          },
+          "groups": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GroupContribution"
+            }
+          },
+          "independent_sources": {
+            "type": "integer",
+            "format": "uint64",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "prior_log_odds",
+          "log_odds",
+          "contributions",
+          "groups",
+          "independent_sources"
+        ],
+        "description": "log_odds = prior_log_odds + sum(applied_llr). Enforcing actions need min_rules_for_enforcement independent sources."
+      },
       "Verdict": {
         "type": "object",
         "properties": {
@@ -2832,6 +6470,9 @@
           },
           "reason": {
             "type": "string"
+          },
+          "explain": {
+            "$ref": "#/components/schemas/Explanation"
           }
         },
         "required": [
@@ -2940,6 +6581,9 @@
             "type": "integer",
             "format": "uint64",
             "minimum": 0
+          },
+          "explain": {
+            "$ref": "#/components/schemas/Explanation"
           }
         },
         "required": [
@@ -3227,6 +6871,9 @@
           },
           "trust": {
             "$ref": "#/components/schemas/TrustReport"
+          },
+          "seq": {
+            "$ref": "#/components/schemas/SeqSummary"
           }
         },
         "required": [
@@ -3277,6 +6924,62 @@
             }
           }
         ]
+      },
+      "SeqSummary": {
+        "type": "object",
+        "properties": {
+          "windows": {
+            "type": "integer",
+            "format": "uint64",
+            "minimum": 0
+          },
+          "aggregate": {
+            "anyOf": [
+              {
+                "type": "number",
+                "format": "double"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "max_aggregate": {
+            "anyOf": [
+              {
+                "type": "number",
+                "format": "double"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "probability": {
+            "anyOf": [
+              {
+                "type": "number",
+                "format": "double"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "fired": {
+            "type": "integer",
+            "format": "uint32",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "windows",
+          "aggregate",
+          "max_aggregate",
+          "probability",
+          "fired"
+        ],
+        "description": "Sequence aim model summary for the match."
       },
       "EventBatch": {
         "type": "object",
@@ -4900,48 +8603,6 @@
           }
         ]
       },
-      "WebhookEnvelope": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "pattern": "^evt_[0-9a-f]{32}$"
-          },
-          "type": {
-            "enum": [
-              "verdict",
-              "action",
-              "review.closed"
-            ]
-          },
-          "created_ms": {
-            "type": "integer",
-            "format": "uint64",
-            "minimum": 0
-          },
-          "data": {
-            "oneOf": [
-              {
-                "$ref": "#/components/schemas/VerdictData"
-              },
-              {
-                "$ref": "#/components/schemas/ActionItem"
-              },
-              {
-                "$ref": "#/components/schemas/ReviewClosedData"
-              }
-            ]
-          }
-        },
-        "required": [
-          "id",
-          "type",
-          "created_ms",
-          "data"
-        ],
-        "description": "Body of every json format webhook.",
-        "additionalProperties": false
-      },
       "DiscordBody": {
         "type": "object",
         "properties": {
@@ -4960,6 +8621,1668 @@
           "embeds"
         ],
         "description": "Body of format = \"discord\" webhooks."
+      },
+      "BanKind": {
+        "enum": [
+          "shadow",
+          "temporary",
+          "permanent"
+        ],
+        "description": "shadow: matchmaking with other flagged players only; temporary: until expires_ms; permanent: until revoked."
+      },
+      "BanStatus": {
+        "enum": [
+          "queued",
+          "active",
+          "expired",
+          "revoked"
+        ]
+      },
+      "BanSource": {
+        "enum": [
+          "manual",
+          "policy"
+        ]
+      },
+      "GuardSignalRecord": {
+        "type": "object",
+        "properties": {
+          "at_ms": {
+            "type": "integer",
+            "format": "uint64",
+            "minimum": 0
+          },
+          "key_id": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string"
+          },
+          "rule": {
+            "type": "string"
+          },
+          "count": {
+            "type": "integer",
+            "format": "uint32",
+            "minimum": 0
+          },
+          "detail": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "at_ms",
+          "key_id",
+          "type",
+          "rule",
+          "count"
+        ],
+        "description": "An accepted guard signal.",
+        "examples": [
+          {
+            "at_ms": 1764849600000,
+            "key_id": "studio-1",
+            "type": "injected_code",
+            "rule": "client.guard.injected_code",
+            "count": 1,
+            "detail": "module without signature in game process"
+          }
+        ]
+      },
+      "BanEvidence": {
+        "type": "object",
+        "properties": {
+          "flags": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Flag"
+            }
+          },
+          "signals": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GuardSignalRecord"
+            }
+          },
+          "replay_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "model_scores": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "number",
+              "format": "double"
+            }
+          },
+          "trust": {
+            "$ref": "#/components/schemas/TrustReport"
+          }
+        },
+        "required": [
+          "flags",
+          "signals",
+          "replay_ids",
+          "model_scores",
+          "trust"
+        ],
+        "description": "Snapshot stored with a ban: recent flags, guard signals, replay ids, model scores and the trust report."
+      },
+      "Ban": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "uint64",
+            "minimum": 0
+          },
+          "player": {
+            "type": "integer",
+            "format": "uint64",
+            "minimum": 0
+          },
+          "kind": {
+            "$ref": "#/components/schemas/BanKind"
+          },
+          "scope": {
+            "type": "string",
+            "pattern": "^(global|(game|server|league):[A-Za-z0-9._-]{1,64})$",
+            "description": "global, game:<id>, server:<id> or league:<id>."
+          },
+          "reason": {
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/BanStatus"
+          },
+          "source": {
+            "$ref": "#/components/schemas/BanSource"
+          },
+          "created_by": {
+            "type": "string"
+          },
+          "created_ms": {
+            "type": "integer",
+            "format": "uint64",
+            "minimum": 0
+          },
+          "activates_ms": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "format": "uint64",
+                "minimum": 0
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "started_ms": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "format": "uint64",
+                "minimum": 0
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "duration_secs": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "format": "uint64",
+                "minimum": 0
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "expires_ms": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "format": "uint64",
+                "minimum": 0
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "wave_id": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "format": "uint64",
+                "minimum": 0
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "ended_ms": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "format": "uint64",
+                "minimum": 0
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "end_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "match_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "evidence": {
+            "$ref": "#/components/schemas/BanEvidence"
+          }
+        },
+        "required": [
+          "id",
+          "player",
+          "kind",
+          "scope",
+          "reason",
+          "status",
+          "source",
+          "created_by",
+          "created_ms"
+        ],
+        "description": "A ban. Lists and webhooks carry it without evidence; GET /v1/bans/{ban_id} includes it. A queued ban waits for its wave (activates_ms).",
+        "examples": [
+          {
+            "id": 4,
+            "player": 7,
+            "kind": "temporary",
+            "scope": "game:arena",
+            "reason": "speed hack, 3 matches",
+            "status": "active",
+            "source": "manual",
+            "created_by": "moderation",
+            "created_ms": 1764849600000,
+            "activates_ms": null,
+            "started_ms": 1764849600000,
+            "duration_secs": 604800,
+            "expires_ms": 1765454400000,
+            "wave_id": null,
+            "ended_ms": null,
+            "end_reason": null,
+            "match_id": "m1",
+            "evidence": {
+              "flags": [
+                {
+                  "rule": "movement.speed",
+                  "category": "movement",
+                  "player": 7,
+                  "server_time_ms": 1030,
+                  "severity": 0.8,
+                  "summary": "moved at 20.0 m/s, limit 7.5 m/s",
+                  "evidence": [
+                    {
+                      "name": "horizontal_speed",
+                      "observed": 20.0,
+                      "limit": 7.5,
+                      "unit": "m/s"
+                    }
+                  ]
+                }
+              ],
+              "signals": [
+                {
+                  "at_ms": 1764849600000,
+                  "key_id": "studio-1",
+                  "type": "injected_code",
+                  "rule": "client.guard.injected_code",
+                  "count": 1,
+                  "detail": "module without signature in game process"
+                }
+              ],
+              "replay_ids": [
+                "replay-881"
+              ],
+              "model_scores": {
+                "trust_probability": 0.9712
+              },
+              "trust": {
+                "player": 7,
+                "probability": 0.9712,
+                "trust": 2.88,
+                "action": "kick",
+                "reason": "kick: probability 0.971 from 2 rule(s) (view.pitch, movement.speed)",
+                "rules": [
+                  [
+                    "view.pitch",
+                    {
+                      "llr": 3.0,
+                      "count": 1,
+                      "last_ms": 1030
+                    }
+                  ],
+                  [
+                    "movement.speed",
+                    {
+                      "llr": 2.4,
+                      "count": 3,
+                      "last_ms": 1030
+                    }
+                  ]
+                ],
+                "total_flags": 4
+              }
+            }
+          }
+        ]
+      },
+      "BanRequest": {
+        "type": "object",
+        "properties": {
+          "player": {
+            "type": "integer",
+            "format": "uint64",
+            "minimum": 0
+          },
+          "kind": {
+            "$ref": "#/components/schemas/BanKind"
+          },
+          "scope": {
+            "type": "string",
+            "pattern": "^(global|(game|server|league):[A-Za-z0-9._-]{1,64})$",
+            "description": "global, game:<id>, server:<id> or league:<id>."
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1000
+          },
+          "duration_secs": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "wave": {
+            "type": "boolean"
+          },
+          "replay_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "model_scores": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "number",
+              "format": "double"
+            }
+          },
+          "match_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "player",
+          "kind",
+          "reason"
+        ],
+        "description": "duration_secs is required for temporary bans. wave = true queues the ban for the next wave when [bans] wave_mode is not off.",
+        "additionalProperties": false,
+        "examples": [
+          {
+            "player": 7,
+            "kind": "temporary",
+            "scope": "game:arena",
+            "reason": "speed hack, 3 matches",
+            "duration_secs": 604800,
+            "wave": false,
+            "replay_ids": [
+              "replay-881"
+            ],
+            "model_scores": {},
+            "match_id": "m1"
+          }
+        ]
+      },
+      "BanList": {
+        "type": "object",
+        "properties": {
+          "bans": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Ban"
+            }
+          }
+        },
+        "required": [
+          "bans"
+        ],
+        "examples": [
+          {
+            "bans": [
+              {
+                "id": 4,
+                "player": 7,
+                "kind": "temporary",
+                "scope": "game:arena",
+                "reason": "speed hack, 3 matches",
+                "status": "active",
+                "source": "manual",
+                "created_by": "moderation",
+                "created_ms": 1764849600000,
+                "activates_ms": null,
+                "started_ms": 1764849600000,
+                "duration_secs": 604800,
+                "expires_ms": 1765454400000,
+                "wave_id": null,
+                "ended_ms": null,
+                "end_reason": null,
+                "match_id": "m1"
+              },
+              {
+                "id": 5,
+                "player": 7,
+                "kind": "permanent",
+                "scope": "game:arena",
+                "reason": "kick: probability 0.971 from 2 rule(s) (view.pitch, movement.speed)",
+                "status": "queued",
+                "source": "policy",
+                "created_by": "policy",
+                "created_ms": 1764849600000,
+                "activates_ms": 1764936000000,
+                "started_ms": null,
+                "duration_secs": null,
+                "expires_ms": null,
+                "wave_id": null,
+                "ended_ms": null,
+                "end_reason": null,
+                "match_id": "m1"
+              }
+            ]
+          }
+        ]
+      },
+      "AppealFiler": {
+        "enum": [
+          "player",
+          "operator"
+        ]
+      },
+      "AppealStatus": {
+        "enum": [
+          "open",
+          "upheld",
+          "overturned",
+          "reduced"
+        ]
+      },
+      "AppealDecision": {
+        "enum": [
+          "uphold",
+          "overturn",
+          "reduce"
+        ]
+      },
+      "AppealOutcome": {
+        "type": "object",
+        "properties": {
+          "decision": {
+            "$ref": "#/components/schemas/AppealDecision"
+          },
+          "note": {
+            "type": "string"
+          },
+          "reviewer": {
+            "type": "string"
+          },
+          "decided_ms": {
+            "type": "integer",
+            "format": "uint64",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "decision",
+          "note",
+          "reviewer",
+          "decided_ms"
+        ]
+      },
+      "Appeal": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "uint64",
+            "minimum": 0
+          },
+          "ban_id": {
+            "type": "integer",
+            "format": "uint64",
+            "minimum": 0
+          },
+          "player": {
+            "type": "integer",
+            "format": "uint64",
+            "minimum": 0
+          },
+          "filed_by": {
+            "$ref": "#/components/schemas/AppealFiler"
+          },
+          "statement": {
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/AppealStatus"
+          },
+          "filed_ms": {
+            "type": "integer",
+            "format": "uint64",
+            "minimum": 0
+          },
+          "case_id": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "format": "uint64",
+                "minimum": 0
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "outcome": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AppealOutcome"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "ban_id",
+          "player",
+          "filed_by",
+          "statement",
+          "status",
+          "filed_ms"
+        ],
+        "description": "case_id links the review jury case opened for the appeal when [bans] appeal_jury = true.",
+        "examples": [
+          {
+            "id": 2,
+            "ban_id": 4,
+            "player": 7,
+            "filed_by": "player",
+            "statement": "I was on a fast server, check the replay.",
+            "status": "overturned",
+            "filed_ms": 1764850200000,
+            "case_id": 3,
+            "outcome": {
+              "decision": "overturn",
+              "note": "jury found no cheating",
+              "reviewer": "moderation",
+              "decided_ms": 1764853200000
+            }
+          }
+        ]
+      },
+      "AppealRequest": {
+        "type": "object",
+        "properties": {
+          "filed_by": {
+            "$ref": "#/components/schemas/AppealFiler"
+          },
+          "statement": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4000
+          }
+        },
+        "required": [
+          "filed_by",
+          "statement"
+        ],
+        "description": "statement is limited to [bans] max_statement_chars.",
+        "additionalProperties": false,
+        "examples": [
+          {
+            "filed_by": "player",
+            "statement": "I was on a fast server, check the replay."
+          }
+        ]
+      },
+      "DecisionRequest": {
+        "type": "object",
+        "properties": {
+          "decision": {
+            "$ref": "#/components/schemas/AppealDecision"
+          },
+          "note": {
+            "type": "string"
+          },
+          "duration_secs": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "decision"
+        ],
+        "description": "uphold keeps the ban; overturn revokes it and clears the player's trust record; reduce makes it temporary with duration_secs counted from the decision.",
+        "additionalProperties": false,
+        "examples": [
+          {
+            "decision": "reduce",
+            "note": "first offence",
+            "duration_secs": 86400
+          }
+        ]
+      },
+      "AppealList": {
+        "type": "object",
+        "properties": {
+          "appeals": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Appeal"
+            }
+          }
+        },
+        "required": [
+          "appeals"
+        ],
+        "examples": [
+          {
+            "appeals": [
+              {
+                "id": 2,
+                "ban_id": 4,
+                "player": 7,
+                "filed_by": "player",
+                "statement": "I was on a fast server, check the replay.",
+                "status": "overturned",
+                "filed_ms": 1764850200000,
+                "case_id": 3,
+                "outcome": {
+                  "decision": "overturn",
+                  "note": "jury found no cheating",
+                  "reviewer": "moderation",
+                  "decided_ms": 1764853200000
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "WarningRequest": {
+        "type": "object",
+        "properties": {
+          "player": {
+            "type": "integer",
+            "format": "uint64",
+            "minimum": 0
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1000
+          },
+          "scope": {
+            "type": "string",
+            "pattern": "^(global|(game|server|league):[A-Za-z0-9._-]{1,64})$",
+            "description": "global, game:<id>, server:<id> or league:<id>."
+          },
+          "match_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "player",
+          "reason"
+        ],
+        "additionalProperties": false,
+        "examples": [
+          {
+            "player": 7,
+            "reason": "toxic chat"
+          }
+        ]
+      },
+      "Warning": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "uint64",
+            "minimum": 0
+          },
+          "player": {
+            "type": "integer",
+            "format": "uint64",
+            "minimum": 0
+          },
+          "reason": {
+            "type": "string"
+          },
+          "scope": {
+            "type": "string",
+            "pattern": "^(global|(game|server|league):[A-Za-z0-9._-]{1,64})$",
+            "description": "global, game:<id>, server:<id> or league:<id>."
+          },
+          "match_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "by": {
+            "type": "string"
+          },
+          "at_ms": {
+            "type": "integer",
+            "format": "uint64",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "id",
+          "player",
+          "reason",
+          "scope",
+          "by",
+          "at_ms"
+        ],
+        "examples": [
+          {
+            "id": 1,
+            "player": 7,
+            "reason": "toxic chat",
+            "scope": "global",
+            "match_id": null,
+            "by": "moderation",
+            "at_ms": 1764849600000
+          }
+        ]
+      },
+      "KickRequest": {
+        "type": "object",
+        "properties": {
+          "player": {
+            "type": "integer",
+            "format": "uint64",
+            "minimum": 0
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1000
+          },
+          "match_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "player",
+          "reason"
+        ],
+        "additionalProperties": false,
+        "examples": [
+          {
+            "player": 7,
+            "reason": "afk farming",
+            "match_id": "m1"
+          }
+        ]
+      },
+      "Kick": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "uint64",
+            "minimum": 0
+          },
+          "player": {
+            "type": "integer",
+            "format": "uint64",
+            "minimum": 0
+          },
+          "reason": {
+            "type": "string"
+          },
+          "match_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "by": {
+            "type": "string"
+          },
+          "at_ms": {
+            "type": "integer",
+            "format": "uint64",
+            "minimum": 0
+          },
+          "action_id": {
+            "type": "integer",
+            "format": "uint64",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "id",
+          "player",
+          "reason",
+          "by",
+          "at_ms",
+          "action_id"
+        ],
+        "description": "action_id is the kick entry in the GET /v1/actions queue.",
+        "examples": [
+          {
+            "id": 1,
+            "player": 7,
+            "reason": "afk farming",
+            "match_id": "m1",
+            "by": "moderation",
+            "at_ms": 1764849600000,
+            "action_id": 13
+          }
+        ]
+      },
+      "WaveTrigger": {
+        "enum": [
+          "schedule",
+          "manual"
+        ]
+      },
+      "Wave": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "uint64",
+            "minimum": 0
+          },
+          "executed_ms": {
+            "type": "integer",
+            "format": "uint64",
+            "minimum": 0
+          },
+          "trigger": {
+            "$ref": "#/components/schemas/WaveTrigger"
+          },
+          "bans": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "format": "uint64",
+              "minimum": 0
+            }
+          }
+        },
+        "required": [
+          "id",
+          "executed_ms",
+          "trigger",
+          "bans"
+        ],
+        "description": "A ban wave: queued bans activated together.",
+        "examples": [
+          {
+            "id": 1,
+            "executed_ms": 1764936000000,
+            "trigger": "schedule",
+            "bans": [
+              5
+            ]
+          }
+        ]
+      },
+      "WavesResponse": {
+        "type": "object",
+        "properties": {
+          "mode": {
+            "enum": [
+              "off",
+              "interval",
+              "delay"
+            ]
+          },
+          "next_wave_ms": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "format": "uint64",
+                "minimum": 0
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "queued": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Ban"
+            }
+          },
+          "history": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Wave"
+            }
+          }
+        },
+        "required": [
+          "mode",
+          "next_wave_ms",
+          "queued",
+          "history"
+        ],
+        "examples": [
+          {
+            "mode": "delay",
+            "next_wave_ms": 1764936000000,
+            "queued": [
+              {
+                "id": 5,
+                "player": 7,
+                "kind": "permanent",
+                "scope": "game:arena",
+                "reason": "kick: probability 0.971 from 2 rule(s) (view.pitch, movement.speed)",
+                "status": "queued",
+                "source": "policy",
+                "created_by": "policy",
+                "created_ms": 1764849600000,
+                "activates_ms": 1764936000000,
+                "started_ms": null,
+                "duration_secs": null,
+                "expires_ms": null,
+                "wave_id": null,
+                "ended_ms": null,
+                "end_reason": null,
+                "match_id": "m1"
+              }
+            ],
+            "history": [
+              {
+                "id": 1,
+                "executed_ms": 1764936000000,
+                "trigger": "schedule",
+                "bans": [
+                  5
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "LinkRequest": {
+        "type": "object",
+        "properties": {
+          "player": {
+            "type": "integer",
+            "format": "uint64",
+            "minimum": 0
+          },
+          "kind": {
+            "type": "string",
+            "description": "Token kind, one of [links] kinds when that list is set (for example device, payment, ip_prefix)."
+          },
+          "token": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512,
+            "description": "Raw token; only a salted SHA-256 hash is stored."
+          }
+        },
+        "required": [
+          "player",
+          "kind",
+          "token"
+        ],
+        "additionalProperties": false,
+        "examples": [
+          {
+            "player": 7,
+            "kind": "device",
+            "token": "c0ffee-device-serial"
+          }
+        ]
+      },
+      "LinkView": {
+        "type": "object",
+        "properties": {
+          "account": {
+            "type": "integer",
+            "format": "uint64",
+            "minimum": 0
+          },
+          "shared_kinds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "bans_in_effect": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "format": "uint64",
+              "minimum": 0
+            }
+          }
+        },
+        "required": [
+          "account",
+          "shared_kinds",
+          "bans_in_effect"
+        ]
+      },
+      "PlayerLinks": {
+        "type": "object",
+        "properties": {
+          "player": {
+            "type": "integer",
+            "format": "uint64",
+            "minimum": 0
+          },
+          "links": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LinkView"
+            }
+          },
+          "evasion_risk": {
+            "type": "number",
+            "format": "double"
+          }
+        },
+        "required": [
+          "player",
+          "links",
+          "evasion_risk"
+        ],
+        "description": "Accounts sharing a token hash. evasion_risk = 1 - 0.5^n over linked accounts with a ban in effect.",
+        "examples": [
+          {
+            "player": 7,
+            "links": [
+              {
+                "account": 9,
+                "shared_kinds": [
+                  "device"
+                ],
+                "bans_in_effect": [
+                  4
+                ]
+              }
+            ],
+            "evasion_risk": 0.5
+          }
+        ]
+      },
+      "EvasionLink": {
+        "type": "object",
+        "properties": {
+          "account": {
+            "type": "integer",
+            "format": "uint64",
+            "minimum": 0
+          },
+          "shared_kinds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "ban_id": {
+            "type": "integer",
+            "format": "uint64",
+            "minimum": 0
+          },
+          "kind": {
+            "$ref": "#/components/schemas/BanKind"
+          },
+          "scope": {
+            "type": "string",
+            "pattern": "^(global|(game|server|league):[A-Za-z0-9._-]{1,64})$",
+            "description": "global, game:<id>, server:<id> or league:<id>."
+          }
+        },
+        "required": [
+          "account",
+          "shared_kinds",
+          "ban_id",
+          "kind",
+          "scope"
+        ]
+      },
+      "Evasion": {
+        "type": "object",
+        "properties": {
+          "risk": {
+            "type": "number",
+            "format": "double"
+          },
+          "linked_banned": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EvasionLink"
+            }
+          }
+        },
+        "required": [
+          "risk",
+          "linked_banned"
+        ]
+      },
+      "Standing": {
+        "type": "object",
+        "properties": {
+          "player": {
+            "type": "integer",
+            "format": "uint64",
+            "minimum": 0
+          },
+          "scopes": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^(global|(game|server|league):[A-Za-z0-9._-]{1,64})$",
+              "description": "global, game:<id>, server:<id> or league:<id>."
+            }
+          },
+          "allowed": {
+            "type": "boolean"
+          },
+          "banned": {
+            "type": "boolean"
+          },
+          "shadow": {
+            "type": "boolean"
+          },
+          "bans": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Ban"
+            }
+          },
+          "warnings": {
+            "type": "integer",
+            "format": "uint64",
+            "minimum": 0
+          },
+          "evasion": {
+            "$ref": "#/components/schemas/Evasion"
+          }
+        },
+        "required": [
+          "player",
+          "scopes",
+          "allowed",
+          "banned",
+          "shadow",
+          "bans",
+          "warnings",
+          "evasion"
+        ],
+        "description": "Can this player join? Bans in effect for the requested scopes (global bans always apply), and the ban evasion check over linked accounts.",
+        "examples": [
+          {
+            "player": 9,
+            "scopes": [
+              "game:arena"
+            ],
+            "allowed": true,
+            "banned": false,
+            "shadow": false,
+            "bans": [],
+            "warnings": 0,
+            "evasion": {
+              "risk": 0.5,
+              "linked_banned": [
+                {
+                  "account": 7,
+                  "shared_kinds": [
+                    "device"
+                  ],
+                  "ban_id": 4,
+                  "kind": "temporary",
+                  "scope": "game:arena"
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "GuardSignal": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "description": "One of integrity_violation, injected_code, memory_editor, debugger, heartbeat_loss, vulnerable_driver, unsigned_driver, event_flood. Unknown types are ignored and listed in the response."
+          },
+          "count": {
+            "type": "integer",
+            "minimum": 1,
+            "default": 1
+          },
+          "detail": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "observed_ms": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "format": "uint64",
+                "minimum": 0
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "type"
+        ],
+        "additionalProperties": false
+      },
+      "GuardPayload": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "const": 1
+          },
+          "game": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "session_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "player": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "format": "uint64",
+                "minimum": 0
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "seq": {
+            "type": "integer",
+            "format": "uint64",
+            "minimum": 0
+          },
+          "sent_ms": {
+            "type": "integer",
+            "format": "uint64",
+            "minimum": 0
+          },
+          "signals": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GuardSignal"
+            },
+            "maxItems": 64
+          }
+        },
+        "required": [
+          "version",
+          "seq",
+          "sent_ms",
+          "signals"
+        ],
+        "description": "Signed content. The player comes from the live client session when session_id is known, else from player. seq must increase per key and session.",
+        "additionalProperties": false,
+        "examples": [
+          {
+            "version": 1,
+            "game": "arena",
+            "session_id": "5f0c6e1f2a9b4d7e8c3a1b2c3d4e5f60",
+            "player": 7,
+            "seq": 12,
+            "sent_ms": 1764849600000,
+            "signals": [
+              {
+                "type": "injected_code",
+                "count": 1,
+                "detail": "module without signature in game process",
+                "observed_ms": 1764849599600
+              }
+            ]
+          }
+        ]
+      },
+      "GuardEnvelope": {
+        "type": "object",
+        "properties": {
+          "key_id": {
+            "type": "string"
+          },
+          "payload": {
+            "type": "string",
+            "description": "GuardPayload as JSON text, signed byte for byte."
+          },
+          "signature": {
+            "type": "string",
+            "pattern": "^[0-9a-fA-F]{128}$",
+            "description": "64 bytes, hex"
+          }
+        },
+        "required": [
+          "key_id",
+          "payload",
+          "signature"
+        ],
+        "description": "Ed25519 signature (verify_strict) over \"valkyr-guard-signal-v1\" + NUL + payload, by a key pinned in [[guard.keys]].",
+        "additionalProperties": false,
+        "examples": [
+          {
+            "key_id": "studio-1",
+            "payload": "{\"version\":1,\"game\":\"arena\",\"session_id\":\"5f0c6e1f2a9b4d7e8c3a1b2c3d4e5f60\",\"player\":7,\"seq\":12,\"sent_ms\":1764849600000,\"signals\":[{\"type\":\"injected_code\",\"count\":1,\"detail\":\"module without signature in game process\",\"observed_ms\":1764849599600}]}",
+            "signature": "abababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababab"
+          }
+        ]
+      },
+      "GuardResponse": {
+        "type": "object",
+        "properties": {
+          "player": {
+            "type": "integer",
+            "format": "uint64",
+            "minimum": 0
+          },
+          "accepted": {
+            "type": "integer",
+            "format": "uint64",
+            "minimum": 0
+          },
+          "ignored": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "verdicts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Verdict"
+            }
+          }
+        },
+        "required": [
+          "player",
+          "accepted",
+          "ignored",
+          "verdicts"
+        ],
+        "examples": [
+          {
+            "player": 7,
+            "accepted": 1,
+            "ignored": [],
+            "verdicts": [
+              {
+                "player": 7,
+                "server_time_ms": 1764849600000,
+                "flags": [
+                  {
+                    "rule": "movement.speed",
+                    "category": "movement",
+                    "player": 7,
+                    "server_time_ms": 1030,
+                    "severity": 0.8,
+                    "summary": "moved at 20.0 m/s, limit 7.5 m/s",
+                    "evidence": [
+                      {
+                        "name": "horizontal_speed",
+                        "observed": 20.0,
+                        "limit": 7.5,
+                        "unit": "m/s"
+                      }
+                    ]
+                  }
+                ],
+                "probability": 0.9712,
+                "trust": 2.88,
+                "action": "kick",
+                "reason": "kick: probability 0.971 from 2 rule(s) (view.pitch, movement.speed)"
+              }
+            ]
+          }
+        ]
+      },
+      "GuardSignalData": {
+        "type": "object",
+        "properties": {
+          "player": {
+            "type": "integer",
+            "format": "uint64",
+            "minimum": 0
+          },
+          "session_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "seq": {
+            "type": "integer",
+            "format": "uint64",
+            "minimum": 0
+          },
+          "signals": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GuardSignalRecord"
+            }
+          },
+          "verdict": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Verdict"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "player",
+          "session_id",
+          "seq",
+          "signals",
+          "verdict"
+        ],
+        "additionalProperties": false,
+        "examples": [
+          {
+            "player": 7,
+            "session_id": "5f0c6e1f2a9b4d7e8c3a1b2c3d4e5f60",
+            "seq": 12,
+            "signals": [
+              {
+                "at_ms": 1764849600000,
+                "key_id": "studio-1",
+                "type": "injected_code",
+                "rule": "client.guard.injected_code",
+                "count": 1,
+                "detail": "module without signature in game process"
+              }
+            ],
+            "verdict": {
+              "player": 7,
+              "server_time_ms": 1764849600000,
+              "flags": [
+                {
+                  "rule": "movement.speed",
+                  "category": "movement",
+                  "player": 7,
+                  "server_time_ms": 1030,
+                  "severity": 0.8,
+                  "summary": "moved at 20.0 m/s, limit 7.5 m/s",
+                  "evidence": [
+                    {
+                      "name": "horizontal_speed",
+                      "observed": 20.0,
+                      "limit": 7.5,
+                      "unit": "m/s"
+                    }
+                  ]
+                }
+              ],
+              "probability": 0.9712,
+              "trust": 2.88,
+              "action": "kick",
+              "reason": "kick: probability 0.971 from 2 rule(s) (view.pitch, movement.speed)"
+            }
+          }
+        ]
+      },
+      "WebhookEnvelope": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^evt_[0-9a-f]{32}$"
+          },
+          "type": {
+            "enum": [
+              "verdict",
+              "action",
+              "review.closed",
+              "kick",
+              "warning",
+              "ban.created",
+              "ban.activated",
+              "ban.updated",
+              "ban.revoked",
+              "ban.expired",
+              "wave.executed",
+              "appeal.filed",
+              "appeal.decided",
+              "guard.signal"
+            ]
+          },
+          "created_ms": {
+            "type": "integer",
+            "format": "uint64",
+            "minimum": 0
+          },
+          "data": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/ActionItem"
+              },
+              {
+                "$ref": "#/components/schemas/Appeal"
+              },
+              {
+                "$ref": "#/components/schemas/Ban"
+              },
+              {
+                "$ref": "#/components/schemas/GuardSignalData"
+              },
+              {
+                "$ref": "#/components/schemas/Kick"
+              },
+              {
+                "$ref": "#/components/schemas/ReviewClosedData"
+              },
+              {
+                "$ref": "#/components/schemas/VerdictData"
+              },
+              {
+                "$ref": "#/components/schemas/Warning"
+              },
+              {
+                "$ref": "#/components/schemas/Wave"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "type",
+          "created_ms",
+          "data"
+        ],
+        "description": "Body of every json format webhook.",
+        "additionalProperties": false
       }
     },
     "securitySchemes": {

@@ -1,0 +1,544 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://kwy404.github.io/valkyr/schemas/webhook-guard-signal.schema.json",
+  "title": "valkyr guard.signal webhook",
+  "description": "Body of a json format webhook with Valkyr-Event: guard.signal. Signed guard signals were accepted for a player. Verify Valkyr-Signature before trusting it.",
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^evt_[0-9a-f]{32}$"
+    },
+    "type": {
+      "const": "guard.signal"
+    },
+    "created_ms": {
+      "type": "integer",
+      "format": "uint64",
+      "minimum": 0
+    },
+    "data": {
+      "$ref": "#/$defs/GuardSignalData"
+    }
+  },
+  "required": [
+    "id",
+    "type",
+    "created_ms",
+    "data"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "Action": {
+      "enum": [
+        "none",
+        "log",
+        "review",
+        "shadow_queue",
+        "kick",
+        "restrict",
+        "ban"
+      ],
+      "description": "Ordered from weakest to strongest."
+    },
+    "Category": {
+      "enum": [
+        "movement",
+        "view",
+        "combat",
+        "aim",
+        "information",
+        "network",
+        "economy",
+        "account",
+        "client",
+        "custom"
+      ]
+    },
+    "Evidence": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "observed": {
+          "type": "number",
+          "format": "double"
+        },
+        "limit": {
+          "anyOf": [
+            {
+              "type": "number",
+              "format": "double"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "unit": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "observed",
+        "limit",
+        "unit"
+      ],
+      "description": "One measured quantity.",
+      "examples": [
+        {
+          "name": "horizontal_speed",
+          "observed": 20.0,
+          "limit": 7.5,
+          "unit": "m/s"
+        }
+      ]
+    },
+    "Explanation": {
+      "type": "object",
+      "properties": {
+        "prior_log_odds": {
+          "type": "number",
+          "format": "double"
+        },
+        "log_odds": {
+          "type": "number",
+          "format": "double"
+        },
+        "contributions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/SignalContribution"
+          }
+        },
+        "groups": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/GroupContribution"
+          }
+        },
+        "independent_sources": {
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "prior_log_odds",
+        "log_odds",
+        "contributions",
+        "groups",
+        "independent_sources"
+      ],
+      "description": "log_odds = prior_log_odds + sum(applied_llr). Enforcing actions need min_rules_for_enforcement independent sources."
+    },
+    "Flag": {
+      "type": "object",
+      "properties": {
+        "rule": {
+          "type": "string"
+        },
+        "category": {
+          "$ref": "#/$defs/Category"
+        },
+        "player": {
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0
+        },
+        "server_time_ms": {
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0
+        },
+        "severity": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "summary": {
+          "type": "string"
+        },
+        "evidence": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Evidence"
+          }
+        }
+      },
+      "required": [
+        "rule",
+        "category",
+        "player",
+        "server_time_ms",
+        "severity",
+        "summary",
+        "evidence"
+      ],
+      "description": "A rule that fired, with the numbers behind it.",
+      "examples": [
+        {
+          "rule": "movement.speed",
+          "category": "movement",
+          "player": 7,
+          "server_time_ms": 1030,
+          "severity": 0.8,
+          "summary": "moved at 20.0 m/s, limit 7.5 m/s",
+          "evidence": [
+            {
+              "name": "horizontal_speed",
+              "observed": 20.0,
+              "limit": 7.5,
+              "unit": "m/s"
+            }
+          ]
+        }
+      ]
+    },
+    "GroupContribution": {
+      "type": "object",
+      "properties": {
+        "group": {
+          "type": "string"
+        },
+        "raw_llr": {
+          "type": "number",
+          "format": "double"
+        },
+        "applied_llr": {
+          "type": "number",
+          "format": "double"
+        },
+        "cap": {
+          "type": "number",
+          "format": "double"
+        },
+        "rules": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "group",
+        "raw_llr",
+        "applied_llr",
+        "cap",
+        "rules"
+      ],
+      "description": "Contribution of one group of correlated rules."
+    },
+    "GuardSignalData": {
+      "type": "object",
+      "properties": {
+        "player": {
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0
+        },
+        "session_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "seq": {
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0
+        },
+        "signals": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/GuardSignalRecord"
+          }
+        },
+        "verdict": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Verdict"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "player",
+        "session_id",
+        "seq",
+        "signals",
+        "verdict"
+      ],
+      "additionalProperties": false,
+      "examples": [
+        {
+          "player": 7,
+          "session_id": "5f0c6e1f2a9b4d7e8c3a1b2c3d4e5f60",
+          "seq": 12,
+          "signals": [
+            {
+              "at_ms": 1764849600000,
+              "key_id": "studio-1",
+              "type": "injected_code",
+              "rule": "client.guard.injected_code",
+              "count": 1,
+              "detail": "module without signature in game process"
+            }
+          ],
+          "verdict": {
+            "player": 7,
+            "server_time_ms": 1764849600000,
+            "flags": [
+              {
+                "rule": "movement.speed",
+                "category": "movement",
+                "player": 7,
+                "server_time_ms": 1030,
+                "severity": 0.8,
+                "summary": "moved at 20.0 m/s, limit 7.5 m/s",
+                "evidence": [
+                  {
+                    "name": "horizontal_speed",
+                    "observed": 20.0,
+                    "limit": 7.5,
+                    "unit": "m/s"
+                  }
+                ]
+              }
+            ],
+            "probability": 0.9712,
+            "trust": 2.88,
+            "action": "kick",
+            "reason": "kick: probability 0.971 from 2 rule(s) (view.pitch, movement.speed)"
+          }
+        }
+      ]
+    },
+    "GuardSignalRecord": {
+      "type": "object",
+      "properties": {
+        "at_ms": {
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0
+        },
+        "key_id": {
+          "type": "string"
+        },
+        "type": {
+          "type": "string"
+        },
+        "rule": {
+          "type": "string"
+        },
+        "count": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        },
+        "detail": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "at_ms",
+        "key_id",
+        "type",
+        "rule",
+        "count"
+      ],
+      "description": "An accepted guard signal.",
+      "examples": [
+        {
+          "at_ms": 1764849600000,
+          "key_id": "studio-1",
+          "type": "injected_code",
+          "rule": "client.guard.injected_code",
+          "count": 1,
+          "detail": "module without signature in game process"
+        }
+      ]
+    },
+    "SignalContribution": {
+      "type": "object",
+      "properties": {
+        "rule": {
+          "type": "string"
+        },
+        "group": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "raw_llr": {
+          "type": "number",
+          "format": "double"
+        },
+        "applied_llr": {
+          "type": "number",
+          "format": "double"
+        },
+        "count": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "rule",
+        "group",
+        "raw_llr",
+        "applied_llr",
+        "count"
+      ],
+      "description": "Contribution of one rule to the posterior."
+    },
+    "Verdict": {
+      "type": "object",
+      "properties": {
+        "player": {
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0
+        },
+        "server_time_ms": {
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0
+        },
+        "flags": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Flag"
+          }
+        },
+        "probability": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "trust": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "action": {
+          "$ref": "#/$defs/Action"
+        },
+        "reason": {
+          "type": "string"
+        },
+        "explain": {
+          "$ref": "#/$defs/Explanation"
+        }
+      },
+      "required": [
+        "player",
+        "server_time_ms",
+        "flags",
+        "probability",
+        "trust",
+        "action",
+        "reason"
+      ],
+      "description": "Result of judging new flags. server_time_ms is the valkyr-server wall clock (Unix ms).",
+      "examples": [
+        {
+          "player": 7,
+          "server_time_ms": 1764849600000,
+          "flags": [
+            {
+              "rule": "movement.speed",
+              "category": "movement",
+              "player": 7,
+              "server_time_ms": 1030,
+              "severity": 0.8,
+              "summary": "moved at 20.0 m/s, limit 7.5 m/s",
+              "evidence": [
+                {
+                  "name": "horizontal_speed",
+                  "observed": 20.0,
+                  "limit": 7.5,
+                  "unit": "m/s"
+                }
+              ]
+            }
+          ],
+          "probability": 0.9712,
+          "trust": 2.88,
+          "action": "kick",
+          "reason": "kick: probability 0.971 from 2 rule(s) (view.pitch, movement.speed)"
+        }
+      ]
+    }
+  },
+  "examples": [
+    {
+      "id": "evt_0123456789abcdef0123456789abcdef",
+      "type": "guard.signal",
+      "created_ms": 1764849600000,
+      "data": {
+        "player": 7,
+        "session_id": "5f0c6e1f2a9b4d7e8c3a1b2c3d4e5f60",
+        "seq": 12,
+        "signals": [
+          {
+            "at_ms": 1764849600000,
+            "key_id": "studio-1",
+            "type": "injected_code",
+            "rule": "client.guard.injected_code",
+            "count": 1,
+            "detail": "module without signature in game process"
+          }
+        ],
+        "verdict": {
+          "player": 7,
+          "server_time_ms": 1764849600000,
+          "flags": [
+            {
+              "rule": "movement.speed",
+              "category": "movement",
+              "player": 7,
+              "server_time_ms": 1030,
+              "severity": 0.8,
+              "summary": "moved at 20.0 m/s, limit 7.5 m/s",
+              "evidence": [
+                {
+                  "name": "horizontal_speed",
+                  "observed": 20.0,
+                  "limit": 7.5,
+                  "unit": "m/s"
+                }
+              ]
+            }
+          ],
+          "probability": 0.9712,
+          "trust": 2.88,
+          "action": "kick",
+          "reason": "kick: probability 0.971 from 2 rule(s) (view.pitch, movement.speed)"
+        }
+      }
+    }
+  ]
+}

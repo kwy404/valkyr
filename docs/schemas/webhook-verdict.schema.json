@@ -96,6 +96,44 @@
         }
       ]
     },
+    "Explanation": {
+      "type": "object",
+      "properties": {
+        "prior_log_odds": {
+          "type": "number",
+          "format": "double"
+        },
+        "log_odds": {
+          "type": "number",
+          "format": "double"
+        },
+        "contributions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/SignalContribution"
+          }
+        },
+        "groups": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/GroupContribution"
+          }
+        },
+        "independent_sources": {
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "prior_log_odds",
+        "log_odds",
+        "contributions",
+        "groups",
+        "independent_sources"
+      ],
+      "description": "log_odds = prior_log_odds + sum(applied_llr). Enforcing actions need min_rules_for_enforcement independent sources."
+    },
     "Flag": {
       "type": "object",
       "properties": {
@@ -159,6 +197,79 @@
         }
       ]
     },
+    "GroupContribution": {
+      "type": "object",
+      "properties": {
+        "group": {
+          "type": "string"
+        },
+        "raw_llr": {
+          "type": "number",
+          "format": "double"
+        },
+        "applied_llr": {
+          "type": "number",
+          "format": "double"
+        },
+        "cap": {
+          "type": "number",
+          "format": "double"
+        },
+        "rules": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "group",
+        "raw_llr",
+        "applied_llr",
+        "cap",
+        "rules"
+      ],
+      "description": "Contribution of one group of correlated rules."
+    },
+    "SignalContribution": {
+      "type": "object",
+      "properties": {
+        "rule": {
+          "type": "string"
+        },
+        "group": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "raw_llr": {
+          "type": "number",
+          "format": "double"
+        },
+        "applied_llr": {
+          "type": "number",
+          "format": "double"
+        },
+        "count": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "rule",
+        "group",
+        "raw_llr",
+        "applied_llr",
+        "count"
+      ],
+      "description": "Contribution of one rule to the posterior."
+    },
     "Verdict": {
       "type": "object",
       "properties": {
@@ -193,6 +304,9 @@
         },
         "reason": {
           "type": "string"
+        },
+        "explain": {
+          "$ref": "#/$defs/Explanation"
         }
       },
       "required": [

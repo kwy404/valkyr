@@ -1,0 +1,756 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://kwy404.github.io/valkyr/schemas/webhook-ban-activated.schema.json",
+  "title": "valkyr ban.activated webhook",
+  "description": "Body of a json format webhook with Valkyr-Event: ban.activated. A queued ban became active in a wave. Verify Valkyr-Signature before trusting it.",
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^evt_[0-9a-f]{32}$"
+    },
+    "type": {
+      "const": "ban.activated"
+    },
+    "created_ms": {
+      "type": "integer",
+      "format": "uint64",
+      "minimum": 0
+    },
+    "data": {
+      "$ref": "#/$defs/Ban"
+    }
+  },
+  "required": [
+    "id",
+    "type",
+    "created_ms",
+    "data"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "Action": {
+      "enum": [
+        "none",
+        "log",
+        "review",
+        "shadow_queue",
+        "kick",
+        "restrict",
+        "ban"
+      ],
+      "description": "Ordered from weakest to strongest."
+    },
+    "Ban": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0
+        },
+        "player": {
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0
+        },
+        "kind": {
+          "$ref": "#/$defs/BanKind"
+        },
+        "scope": {
+          "type": "string",
+          "pattern": "^(global|(game|server|league):[A-Za-z0-9._-]{1,64})$",
+          "description": "global, game:<id>, server:<id> or league:<id>."
+        },
+        "reason": {
+          "type": "string"
+        },
+        "status": {
+          "$ref": "#/$defs/BanStatus"
+        },
+        "source": {
+          "$ref": "#/$defs/BanSource"
+        },
+        "created_by": {
+          "type": "string"
+        },
+        "created_ms": {
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0
+        },
+        "activates_ms": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "format": "uint64",
+              "minimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "started_ms": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "format": "uint64",
+              "minimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "duration_secs": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "format": "uint64",
+              "minimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "expires_ms": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "format": "uint64",
+              "minimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "wave_id": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "format": "uint64",
+              "minimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "ended_ms": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "format": "uint64",
+              "minimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "end_reason": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "match_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "evidence": {
+          "$ref": "#/$defs/BanEvidence"
+        }
+      },
+      "required": [
+        "id",
+        "player",
+        "kind",
+        "scope",
+        "reason",
+        "status",
+        "source",
+        "created_by",
+        "created_ms"
+      ],
+      "description": "A ban. Lists and webhooks carry it without evidence; GET /v1/bans/{ban_id} includes it. A queued ban waits for its wave (activates_ms).",
+      "examples": [
+        {
+          "id": 4,
+          "player": 7,
+          "kind": "temporary",
+          "scope": "game:arena",
+          "reason": "speed hack, 3 matches",
+          "status": "active",
+          "source": "manual",
+          "created_by": "moderation",
+          "created_ms": 1764849600000,
+          "activates_ms": null,
+          "started_ms": 1764849600000,
+          "duration_secs": 604800,
+          "expires_ms": 1765454400000,
+          "wave_id": null,
+          "ended_ms": null,
+          "end_reason": null,
+          "match_id": "m1",
+          "evidence": {
+            "flags": [
+              {
+                "rule": "movement.speed",
+                "category": "movement",
+                "player": 7,
+                "server_time_ms": 1030,
+                "severity": 0.8,
+                "summary": "moved at 20.0 m/s, limit 7.5 m/s",
+                "evidence": [
+                  {
+                    "name": "horizontal_speed",
+                    "observed": 20.0,
+                    "limit": 7.5,
+                    "unit": "m/s"
+                  }
+                ]
+              }
+            ],
+            "signals": [
+              {
+                "at_ms": 1764849600000,
+                "key_id": "studio-1",
+                "type": "injected_code",
+                "rule": "client.guard.injected_code",
+                "count": 1,
+                "detail": "module without signature in game process"
+              }
+            ],
+            "replay_ids": [
+              "replay-881"
+            ],
+            "model_scores": {
+              "trust_probability": 0.9712
+            },
+            "trust": {
+              "player": 7,
+              "probability": 0.9712,
+              "trust": 2.88,
+              "action": "kick",
+              "reason": "kick: probability 0.971 from 2 rule(s) (view.pitch, movement.speed)",
+              "rules": [
+                [
+                  "view.pitch",
+                  {
+                    "llr": 3.0,
+                    "count": 1,
+                    "last_ms": 1030
+                  }
+                ],
+                [
+                  "movement.speed",
+                  {
+                    "llr": 2.4,
+                    "count": 3,
+                    "last_ms": 1030
+                  }
+                ]
+              ],
+              "total_flags": 4
+            }
+          }
+        }
+      ]
+    },
+    "BanEvidence": {
+      "type": "object",
+      "properties": {
+        "flags": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Flag"
+          }
+        },
+        "signals": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/GuardSignalRecord"
+          }
+        },
+        "replay_ids": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "model_scores": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "number",
+            "format": "double"
+          }
+        },
+        "trust": {
+          "$ref": "#/$defs/TrustReport"
+        }
+      },
+      "required": [
+        "flags",
+        "signals",
+        "replay_ids",
+        "model_scores",
+        "trust"
+      ],
+      "description": "Snapshot stored with a ban: recent flags, guard signals, replay ids, model scores and the trust report."
+    },
+    "BanKind": {
+      "enum": [
+        "shadow",
+        "temporary",
+        "permanent"
+      ],
+      "description": "shadow: matchmaking with other flagged players only; temporary: until expires_ms; permanent: until revoked."
+    },
+    "BanSource": {
+      "enum": [
+        "manual",
+        "policy"
+      ]
+    },
+    "BanStatus": {
+      "enum": [
+        "queued",
+        "active",
+        "expired",
+        "revoked"
+      ]
+    },
+    "Category": {
+      "enum": [
+        "movement",
+        "view",
+        "combat",
+        "aim",
+        "information",
+        "network",
+        "economy",
+        "account",
+        "client",
+        "custom"
+      ]
+    },
+    "Evidence": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "observed": {
+          "type": "number",
+          "format": "double"
+        },
+        "limit": {
+          "anyOf": [
+            {
+              "type": "number",
+              "format": "double"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "unit": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "observed",
+        "limit",
+        "unit"
+      ],
+      "description": "One measured quantity.",
+      "examples": [
+        {
+          "name": "horizontal_speed",
+          "observed": 20.0,
+          "limit": 7.5,
+          "unit": "m/s"
+        }
+      ]
+    },
+    "Explanation": {
+      "type": "object",
+      "properties": {
+        "prior_log_odds": {
+          "type": "number",
+          "format": "double"
+        },
+        "log_odds": {
+          "type": "number",
+          "format": "double"
+        },
+        "contributions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/SignalContribution"
+          }
+        },
+        "groups": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/GroupContribution"
+          }
+        },
+        "independent_sources": {
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "prior_log_odds",
+        "log_odds",
+        "contributions",
+        "groups",
+        "independent_sources"
+      ],
+      "description": "log_odds = prior_log_odds + sum(applied_llr). Enforcing actions need min_rules_for_enforcement independent sources."
+    },
+    "Flag": {
+      "type": "object",
+      "properties": {
+        "rule": {
+          "type": "string"
+        },
+        "category": {
+          "$ref": "#/$defs/Category"
+        },
+        "player": {
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0
+        },
+        "server_time_ms": {
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0
+        },
+        "severity": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "summary": {
+          "type": "string"
+        },
+        "evidence": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Evidence"
+          }
+        }
+      },
+      "required": [
+        "rule",
+        "category",
+        "player",
+        "server_time_ms",
+        "severity",
+        "summary",
+        "evidence"
+      ],
+      "description": "A rule that fired, with the numbers behind it.",
+      "examples": [
+        {
+          "rule": "movement.speed",
+          "category": "movement",
+          "player": 7,
+          "server_time_ms": 1030,
+          "severity": 0.8,
+          "summary": "moved at 20.0 m/s, limit 7.5 m/s",
+          "evidence": [
+            {
+              "name": "horizontal_speed",
+              "observed": 20.0,
+              "limit": 7.5,
+              "unit": "m/s"
+            }
+          ]
+        }
+      ]
+    },
+    "GroupContribution": {
+      "type": "object",
+      "properties": {
+        "group": {
+          "type": "string"
+        },
+        "raw_llr": {
+          "type": "number",
+          "format": "double"
+        },
+        "applied_llr": {
+          "type": "number",
+          "format": "double"
+        },
+        "cap": {
+          "type": "number",
+          "format": "double"
+        },
+        "rules": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "group",
+        "raw_llr",
+        "applied_llr",
+        "cap",
+        "rules"
+      ],
+      "description": "Contribution of one group of correlated rules."
+    },
+    "GuardSignalRecord": {
+      "type": "object",
+      "properties": {
+        "at_ms": {
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0
+        },
+        "key_id": {
+          "type": "string"
+        },
+        "type": {
+          "type": "string"
+        },
+        "rule": {
+          "type": "string"
+        },
+        "count": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        },
+        "detail": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "at_ms",
+        "key_id",
+        "type",
+        "rule",
+        "count"
+      ],
+      "description": "An accepted guard signal.",
+      "examples": [
+        {
+          "at_ms": 1764849600000,
+          "key_id": "studio-1",
+          "type": "injected_code",
+          "rule": "client.guard.injected_code",
+          "count": 1,
+          "detail": "module without signature in game process"
+        }
+      ]
+    },
+    "RuleEvidence": {
+      "type": "object",
+      "properties": {
+        "llr": {
+          "type": "number",
+          "format": "double"
+        },
+        "count": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        },
+        "last_ms": {
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "llr",
+        "count",
+        "last_ms"
+      ],
+      "description": "Accumulated, decayed log likelihood ratio of one rule."
+    },
+    "SignalContribution": {
+      "type": "object",
+      "properties": {
+        "rule": {
+          "type": "string"
+        },
+        "group": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "raw_llr": {
+          "type": "number",
+          "format": "double"
+        },
+        "applied_llr": {
+          "type": "number",
+          "format": "double"
+        },
+        "count": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "rule",
+        "group",
+        "raw_llr",
+        "applied_llr",
+        "count"
+      ],
+      "description": "Contribution of one rule to the posterior."
+    },
+    "TrustReport": {
+      "type": "object",
+      "properties": {
+        "player": {
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0
+        },
+        "probability": {
+          "type": "number",
+          "format": "double"
+        },
+        "trust": {
+          "type": "number",
+          "format": "double"
+        },
+        "action": {
+          "$ref": "#/$defs/Action"
+        },
+        "reason": {
+          "type": "string"
+        },
+        "rules": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "prefixItems": [
+              {
+                "type": "string"
+              },
+              {
+                "$ref": "#/$defs/RuleEvidence"
+              }
+            ],
+            "minItems": 2,
+            "maxItems": 2
+          }
+        },
+        "total_flags": {
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0
+        },
+        "explain": {
+          "$ref": "#/$defs/Explanation"
+        }
+      },
+      "required": [
+        "player",
+        "probability",
+        "trust",
+        "action",
+        "reason",
+        "rules",
+        "total_flags"
+      ],
+      "description": "Current standing of a player.",
+      "examples": [
+        {
+          "player": 7,
+          "probability": 0.9712,
+          "trust": 2.88,
+          "action": "kick",
+          "reason": "kick: probability 0.971 from 2 rule(s) (view.pitch, movement.speed)",
+          "rules": [
+            [
+              "view.pitch",
+              {
+                "llr": 3.0,
+                "count": 1,
+                "last_ms": 1030
+              }
+            ],
+            [
+              "movement.speed",
+              {
+                "llr": 2.4,
+                "count": 3,
+                "last_ms": 1030
+              }
+            ]
+          ],
+          "total_flags": 4
+        }
+      ]
+    }
+  },
+  "examples": [
+    {
+      "id": "evt_0123456789abcdef0123456789abcdef",
+      "type": "ban.activated",
+      "created_ms": 1764849600000,
+      "data": {
+        "id": 5,
+        "player": 7,
+        "kind": "permanent",
+        "scope": "game:arena",
+        "reason": "kick: probability 0.971 from 2 rule(s) (view.pitch, movement.speed)",
+        "status": "active",
+        "source": "policy",
+        "created_by": "policy",
+        "created_ms": 1764849600000,
+        "activates_ms": 1764936000000,
+        "started_ms": 1764936000000,
+        "duration_secs": null,
+        "expires_ms": null,
+        "wave_id": 1,
+        "ended_ms": null,
+        "end_reason": null,
+        "match_id": "m1"
+      }
+    }
+  ]
+}

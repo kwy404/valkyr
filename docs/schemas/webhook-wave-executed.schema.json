@@ -1,0 +1,97 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://kwy404.github.io/valkyr/schemas/webhook-wave-executed.schema.json",
+  "title": "valkyr wave.executed webhook",
+  "description": "Body of a json format webhook with Valkyr-Event: wave.executed. A ban wave ran. Verify Valkyr-Signature before trusting it.",
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^evt_[0-9a-f]{32}$"
+    },
+    "type": {
+      "const": "wave.executed"
+    },
+    "created_ms": {
+      "type": "integer",
+      "format": "uint64",
+      "minimum": 0
+    },
+    "data": {
+      "$ref": "#/$defs/Wave"
+    }
+  },
+  "required": [
+    "id",
+    "type",
+    "created_ms",
+    "data"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "Wave": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0
+        },
+        "executed_ms": {
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0
+        },
+        "trigger": {
+          "$ref": "#/$defs/WaveTrigger"
+        },
+        "bans": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "format": "uint64",
+            "minimum": 0
+          }
+        }
+      },
+      "required": [
+        "id",
+        "executed_ms",
+        "trigger",
+        "bans"
+      ],
+      "description": "A ban wave: queued bans activated together.",
+      "examples": [
+        {
+          "id": 1,
+          "executed_ms": 1764936000000,
+          "trigger": "schedule",
+          "bans": [
+            5
+          ]
+        }
+      ]
+    },
+    "WaveTrigger": {
+      "enum": [
+        "schedule",
+        "manual"
+      ]
+    }
+  },
+  "examples": [
+    {
+      "id": "evt_0123456789abcdef0123456789abcdef",
+      "type": "wave.executed",
+      "created_ms": 1764849600000,
+      "data": {
+        "id": 1,
+        "executed_ms": 1764936000000,
+        "trigger": "schedule",
+        "bans": [
+          5
+        ]
+      }
+    }
+  ]
+}

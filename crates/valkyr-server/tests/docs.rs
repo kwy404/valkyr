@@ -112,7 +112,8 @@ fn component_examples_parse_as_rust_types() {
                 "Vec3" => check::<Vec3>(name, schema, ex),
                 "World" => check::<World>(name, schema, ex),
                 "Event" | "Frame" | "Shot" | "AbilityUse" | "EconomyChange" | "ItemEvent"
-                | "SoundEvent" | "Spawn" | "Profile" | "Decoy" | "MatchEnd" | "ClientReport" => {
+                | "SoundEvent" | "Spawn" | "Profile" | "Decoy" | "MatchEnd" | "ClientReport"
+                | "StateReport" => {
                     let e: Event = serde_json::from_value(ex.clone())
                         .unwrap_or_else(|e| panic!("{name}: {e}"));
                     check::<Event>(name, schema, &serde_json::to_value(e).unwrap());
@@ -155,6 +156,33 @@ fn component_examples_parse_as_rust_types() {
                 "Error" => check::<ErrorBody>(name, schema, ex),
                 "VerdictData" => check::<VerdictData>(name, schema, ex),
                 "ReviewClosedData" => check::<ReviewClosedData>(name, schema, ex),
+                "GuardSignalRecord" => check::<GuardSignalRecord>(name, schema, ex),
+                "Ban" => check::<Ban>(name, schema, ex),
+                "BanRequest" => check::<BanRequest>(name, schema, ex),
+                "BanList" => check::<BanList>(name, schema, ex),
+                "Appeal" => check::<Appeal>(name, schema, ex),
+                "AppealRequest" => check::<AppealRequest>(name, schema, ex),
+                "DecisionRequest" => check::<DecisionRequest>(name, schema, ex),
+                "AppealList" => check::<AppealList>(name, schema, ex),
+                "WarningRequest" => check::<WarningRequest>(name, schema, ex),
+                "Warning" => check::<Warning>(name, schema, ex),
+                "KickRequest" => check::<KickRequest>(name, schema, ex),
+                "Kick" => check::<Kick>(name, schema, ex),
+                "Wave" => check::<Wave>(name, schema, ex),
+                "WavesResponse" => check::<WavesResponse>(name, schema, ex),
+                "LinkRequest" => check::<LinkRequest>(name, schema, ex),
+                "PlayerLinks" => check::<PlayerLinks>(name, schema, ex),
+                "Standing" => check::<Standing>(name, schema, ex),
+                "GuardPayload" => check::<GuardPayload>(name, schema, ex),
+                "GuardEnvelope" => {
+                    check::<GuardEnvelope>(name, schema, ex);
+                    // The signed payload text is a valid payload too.
+                    let inner: GuardPayload =
+                        serde_json::from_str(ex["payload"].as_str().unwrap()).unwrap();
+                    assert_eq!(inner.version, 1);
+                }
+                "GuardResponse" => check::<GuardResponse>(name, schema, ex),
+                "GuardSignalData" => check::<GuardSignalData>(name, schema, ex),
                 other => panic!("no Rust type mapped for the example of {other}"),
             }
         }
@@ -167,12 +195,12 @@ fn component_examples_parse_as_rust_types() {
 #[test]
 fn schema_and_webhook_examples_parse() {
     let doc = load("openapi.json");
-    let files = [
-        ("webhook-verdict.schema.json", "verdict"),
-        ("webhook-action.schema.json", "action"),
-        ("webhook-review-closed.schema.json", "review.closed"),
-    ];
-    for (file, kind) in files {
+    let files: Vec<(String, &str)> = valkyr_server::webhook::EVENT_TYPES
+        .iter()
+        .map(|k| (format!("webhook-{}.schema.json", k.replace('.', "-")), *k))
+        .collect();
+    for (file, kind) in &files {
+        let (file, kind) = (file.as_str(), *kind);
         let s = load(&format!("schemas/{file}"));
         assert_eq!(s["$schema"], "https://json-schema.org/draft/2020-12/schema");
         let examples = s["examples"].as_array().unwrap();
@@ -187,7 +215,14 @@ fn schema_and_webhook_examples_parse() {
             match kind {
                 "verdict" => check::<WebhookEnvelope<VerdictData>>(file, &s, ex),
                 "action" => check::<WebhookEnvelope<ActionItem>>(file, &s, ex),
-                _ => check::<WebhookEnvelope<ReviewClosedData>>(file, &s, ex),
+                "review.closed" => check::<WebhookEnvelope<ReviewClosedData>>(file, &s, ex),
+                "kick" => check::<WebhookEnvelope<Kick>>(file, &s, ex),
+                "warning" => check::<WebhookEnvelope<Warning>>(file, &s, ex),
+                "wave.executed" => check::<WebhookEnvelope<Wave>>(file, &s, ex),
+                "appeal.filed" | "appeal.decided" => check::<WebhookEnvelope<Appeal>>(file, &s, ex),
+                "guard.signal" => check::<WebhookEnvelope<GuardSignalData>>(file, &s, ex),
+                k if k.starts_with("ban.") => check::<WebhookEnvelope<Ban>>(file, &s, ex),
+                other => panic!("no Rust type for webhook {other}"),
             }
         }
         // Every $ref resolves inside the file.
@@ -196,6 +231,10 @@ fn schema_and_webhook_examples_parse() {
             let name = &part[..part.find('"').unwrap()];
             assert!(s["$defs"][name].is_object(), "{file}: dangling $ref {name}");
         }
+    }
+    let g = load("schemas/guard-signal.schema.json");
+    for ex in g["examples"].as_array().unwrap() {
+        check::<GuardEnvelope>("guard-signal", &g, ex);
     }
     let t = load("schemas/telemetry-batch.schema.json");
     for ex in t["examples"].as_array().unwrap() {

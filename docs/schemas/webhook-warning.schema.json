@@ -1,0 +1,109 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://kwy404.github.io/valkyr/schemas/webhook-warning.schema.json",
+  "title": "valkyr warning webhook",
+  "description": "Body of a json format webhook with Valkyr-Event: warning. A moderator warned a player (POST /v1/warnings). Verify Valkyr-Signature before trusting it.",
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^evt_[0-9a-f]{32}$"
+    },
+    "type": {
+      "const": "warning"
+    },
+    "created_ms": {
+      "type": "integer",
+      "format": "uint64",
+      "minimum": 0
+    },
+    "data": {
+      "$ref": "#/$defs/Warning"
+    }
+  },
+  "required": [
+    "id",
+    "type",
+    "created_ms",
+    "data"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "Warning": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0
+        },
+        "player": {
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0
+        },
+        "reason": {
+          "type": "string"
+        },
+        "scope": {
+          "type": "string",
+          "pattern": "^(global|(game|server|league):[A-Za-z0-9._-]{1,64})$",
+          "description": "global, game:<id>, server:<id> or league:<id>."
+        },
+        "match_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "by": {
+          "type": "string"
+        },
+        "at_ms": {
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "id",
+        "player",
+        "reason",
+        "scope",
+        "by",
+        "at_ms"
+      ],
+      "examples": [
+        {
+          "id": 1,
+          "player": 7,
+          "reason": "toxic chat",
+          "scope": "global",
+          "match_id": null,
+          "by": "moderation",
+          "at_ms": 1764849600000
+        }
+      ]
+    }
+  },
+  "examples": [
+    {
+      "id": "evt_0123456789abcdef0123456789abcdef",
+      "type": "warning",
+      "created_ms": 1764849600000,
+      "data": {
+        "id": 1,
+        "player": 7,
+        "reason": "toxic chat",
+        "scope": "global",
+        "match_id": null,
+        "by": "moderation",
+        "at_ms": 1764849600000
+      }
+    }
+  ]
+}
