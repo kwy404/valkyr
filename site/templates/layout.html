@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="{{=htmlLang}}" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{=title}}</title>
+<meta name="description" content="{{=description}}">
+<link rel="canonical" href="{{=canonical}}">
+{{=alternates}}
+<meta name="theme-color" content="#07090d" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#f3f1ec" media="(prefers-color-scheme: light)">
+<meta name="color-scheme" content="dark light">
+<meta property="og:type" content="{{=ogType}}">
+<meta property="og:site_name" content="valkyr">
+<meta property="og:title" content="{{=title}}">
+<meta property="og:description" content="{{=description}}">
+<meta property="og:url" content="{{=canonical}}">
+<meta property="og:image" content="{{=site}}og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="{{meta.ogAlt}}">
+<meta property="og:locale" content="{{meta.locale}}">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="{{=title}}">
+<meta name="twitter:description" content="{{=description}}">
+<meta name="twitter:image" content="{{=site}}og.png">
+{{=robots}}
+<link rel="icon" href="{{=base}}favicon.svg" type="image/svg+xml">
+<link rel="icon" href="{{=base}}assets/brand/app-icon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="{{=base}}assets/brand/app-icon-256.png">
+<script>
+  // Theme before first paint: the stored choice, else the OS scheme. Monsoon
+  // and the page tokens both read data-theme on <html>. On the root page only,
+  // a first visit goes to the visitor's language when that translation is done.
+  (function () {
+    var d = document.documentElement;
+    var t = null;
+    try { t = localStorage.getItem('valkyr-theme'); } catch (e) {}
+    if (t !== 'dark' && t !== 'light') t = matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+    d.setAttribute('data-theme', t);
+    d.classList.add('js');
+    if ({{=isRoot}}) {
+      try {
+        if (!localStorage.getItem('valkyr-lang')) {
+          var nav = ((navigator.languages && navigator.languages[0]) || navigator.language || '').slice(0, 2).toLowerCase();
+          if ({{=autoLangs}}.indexOf(nav) >= 0) {
+            localStorage.setItem('valkyr-lang', nav);
+            location.replace(nav + '/' + location.hash);
+          }
+        }
+      } catch (e) {}
+    }
+  })();
+</script>
+<style>
+/* First paint background before the stylesheet arrives, per theme. */
+:root { background: #06080c; }
+:root[data-theme="light"] { background: #f2f0ea; }
+
+/* Opera GX and other forced dark modes: keep the chosen theme. !important beats inline color-scheme written by scripts. */
+:root { color-scheme: only light !important; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { color-scheme: only dark !important; } }
+:root[data-theme="light"], :root.light { color-scheme: only light !important; }
+:root[data-theme="dark"], :root.dark { color-scheme: only dark !important; }
+</style>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Manrope:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/monsooncss@0.2.0/dist/monsoon.min.css">
+<link rel="stylesheet" href="{{=cssHref}}">
+<script src="https://cdn.jsdelivr.net/npm/voodoojs@1.1.0/dist/voodoo.min.js" defer></script>
+<script src="{{=jsHref}}" defer></script>
+{{=jsonld}}
+</head>
+<body class="bg-background text-foreground antialiased {{=bodyClass}}" data-base="{{=base}}" data-lang="{{=lang}}">
+<a class="skip" href="#main">{{a11y.skip}}</a>
+{{=header}}
+<main id="main" tabindex="-1">
+{{=main}}
+</main>
+{{=footer}}
+</body>
+</html>

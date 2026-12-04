@@ -1,0 +1,10 @@
+{
+  "name": "valkyr-site",
+  "private": true,
+  "description": "Build of the valkyr website (docs/). Run node scripts/build-site.mjs from the repository root.",
+  "license": "MIT OR Apache-2.0",
+  "type": "module",
+  "devDependencies": {
+    "glyphfox": "1.3.1"
+  }
+}

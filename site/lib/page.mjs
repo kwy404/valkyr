@@ -1,0 +1,143 @@
+// Page shell shared by the landing page and the docs: layout template,
+// header with language menu and theme switch, footer, alternates and
+// JSON-LD. Template placeholders: {{=var}} page values, {{icon:name}}
+// glyphfox icons, {{key}} strings from site/i18n.
+import { escHtml } from './md.mjs';
+
+export function fill(tpl, t, vars, icon) {
+  // Strings and icons first, page values last, so inserted content is never re-read.
+  return tpl
+    .replace(/\{\{icon:([\w-]+)(?::(\d+))?\}\}/g, (_, n, s) => icon(n, s ? +s : 20))
+    .replace(/\{\{([a-zA-Z][\w.:-]*)\}\}/g, (_, k) => t(k))
+    .replace(/\{\{=(\w+)\}\}/g, (m, k) => (vars[k] !== undefined ? vars[k] : m));
+}
+
+const LANG_NAMES = { en: 'English', pt: 'Portugues (Brasil)', es: 'Espanol', ja: 'Nihongo' };
+
+/** Relative prefix from a page to the docs/ root. */
+export const baseOf = (rel) => '../'.repeat(rel.split('/').length - 1);
+
+export function header(S, t, lang, path, rel, baseOverride) {
+  const { icon, LANGS } = S;
+  const base = baseOverride ?? baseOf(rel);
+  const L = LANGS.find((l) => l.code === lang);
+  const home = `${base}${L.dir}`;
+  const homeHref = home || './';
+  const isHome = path === '';
+  const anchor = (id) => (isHome ? `#${id}` : `${homeHref}#${id}`);
+  const links = [
+    ['radar', t('nav.radar')],
+    ['how', t('nav.how')],
+    ['ml', t('nav.ml')],
+    ['integrations', t('nav.integrations')],
+    ['download', t('nav.download')],
+  ];
+  const langItems = LANGS.map((l, k) => {
+    const href = `${base}${l.dir}${path === '404.html' ? '' : path}` || './';
+    const name = S.translator(l.code)('lang.name');
+    return `<li role="option" id="lang-opt-${k}" data-href="${href}" data-code="${l.code}" aria-selected="${l.code === lang}" :class="{ active: active === ${k} }" @click="pick(${k})" @mousemove="active = ${k}" lang="${l.hreflang}"><span>${escHtml(name || LANG_NAMES[l.code])}</span>${l.code === lang ? icon('check', 16) : ''}</li>`;
+  }).join('');
+  return `<header class="site-header" id="top" v-data="navMenu()" :class="{ 'menu-open': open }" @keydown.esc="close()">
+<div class="wrap header-row">
+<a class="brand" href="${homeHref}" aria-label="valkyr, ${escHtml(t('nav.home'))}">${S.art.lockupSvg(30)}</a>
+<nav class="main-nav" aria-label="${escHtml(t('nav.main'))}" id="main-nav">
+<ul>${links.map(([id, label]) => `<li><a href="${anchor(id)}" @click="close()">${escHtml(label)}</a></li>`).join('')}<li><a href="${home}docs/" class="${path.startsWith('docs/') ? 'current' : ''}"${path.startsWith('docs/') ? ' aria-current="page"' : ''}>${escHtml(t('nav.docs'))}</a></li></ul>
+</nav>
+<div class="header-tools">
+<a class="iconbtn" href="${S.REPO}" aria-label="${escHtml(t('nav.github'))}">${icon('brand-github', 20)}</a>
+<div class="lb" v-data="langMenu(${LANGS.findIndex((l) => l.code === lang)})" @click.outside="close(false)">
+<button type="button" class="iconbtn lang-btn" id="lang-btn" aria-haspopup="listbox" aria-controls="lang-list" aria-expanded="false" :aria-expanded="String(open)" @click="toggle()" @keydown="buttonKey($event)"><span class="sr-only">${escHtml(t('nav.language'))}: </span>${icon('globe', 18)}<span class="lang-code" aria-hidden="true">${escHtml(t('lang.short'))}</span></button>
+<ul class="lb-list" id="lang-list" role="listbox" tabindex="-1" aria-label="${escHtml(t('nav.language'))}" hidden :hidden="!open" :aria-activedescendant="'lang-opt-' + active" @keydown="listKey($event)">${langItems}</ul>
+</div>
+<button type="button" class="iconbtn themebtn" role="switch" aria-checked="true" v-data="themeSwitch()" :aria-checked="String(dark)" aria-label="${escHtml(t('nav.theme'))}" @click="toggle()" @themechange="dark = isDark()"><span class="ic-moon">${icon('moon', 18)}</span><span class="ic-sun">${icon('sun', 18)}</span></button>
+<button type="button" class="iconbtn menubtn" aria-controls="main-nav" aria-expanded="false" :aria-expanded="String(open)" @click="toggle()"><span class="sr-only" v-text="open ? '${escHtml(t('nav.close'))}' : '${escHtml(t('nav.menu'))}'">${escHtml(t('nav.menu'))}</span>${icon('menu', 20)}</button>
+</div>
+</div>
+</header>`;
+}
+
+export function footer(S, t, lang, rel, baseOverride) {
+  const { icon, LANGS, REPO } = S;
+  const base = baseOverride ?? baseOf(rel);
+  const L = LANGS.find((l) => l.code === lang);
+  const home = `${base}${L.dir}`;
+  const homeHref = home || './';
+  const col = (title, items) => `<div class="fcol"><h2>${escHtml(title)}</h2><ul>${items.map(([href, label]) => `<li><a href="${href}">${escHtml(label)}</a></li>`).join('')}</ul></div>`;
+  return `<footer class="site-footer">
+<div class="wrap footer-grid">
+<div class="fbrand"><a class="brand" href="${homeHref}" aria-label="valkyr, ${escHtml(t('nav.home'))}">${S.art.lockupSvg(36)}</a><p>${escHtml(t('footer.tagline'))}</p></div>
+${col(t('footer.product'), [
+  [`${homeHref}#radar`, t('footer.radar')],
+  [`${homeHref}#eval`, t('footer.eval')],
+  [`${homeHref}#why`, t('footer.compare')],
+  [`${homeHref}#download`, t('footer.download')],
+])}
+${col(t('footer.docs'), [
+  [`${home}docs/quick-start.html`, t('footer.quickstart')],
+  [`${home}docs/api.html`, t('footer.api')],
+  [`${home}docs/privacy.html`, t('footer.privacy')],
+  [`${home}docs/threat-model.html`, t('footer.threat')],
+])}
+${col(t('footer.project'), [
+  [REPO, t('footer.source')],
+  [`${REPO}/issues`, t('footer.issues')],
+  [`${REPO}/releases`, t('footer.releases')],
+  [`${home}docs/changelog.html`, t('footer.changelog')],
+])}
+</div>
+<div class="wrap footer-legal">
+<p>${t('footer.license')}</p>
+<p class="built">${icon('sparkles', 16)} ${t('footer.builtWith')}</p>
+<p class="tm">${escHtml(t('footer.trademark'))}</p>
+<p class="langs">${LANGS.map((l) => `<a href="${base}${l.dir}" hreflang="${l.hreflang}" lang="${l.hreflang}">${escHtml(S.translator(l.code)('lang.name'))}</a>`).join('')}</p>
+</div>
+</footer>`;
+}
+
+/**
+ * Renders one page in one language and records it for the sitemap.
+ * `path` is relative to the language root: '' for home, 'docs/x.html'.
+ */
+export function renderPage(S, put, o) {
+  const { LANGS, SITE } = S;
+  const t = S.translator(o.lang);
+  const L = LANGS.find((l) => l.code === o.lang);
+  const rel = (L.dir + o.path) || 'index.html';
+  const relFile = rel.endsWith('/') || rel === '' ? rel + 'index.html' : rel;
+  const base = o.base || baseOf(relFile);
+  const urlOf = (l) => SITE + l.dir + o.path;
+  const alternates = LANGS.map((l) => ({ hreflang: l.hreflang, href: urlOf(l) }));
+  alternates.push({ hreflang: 'x-default', href: urlOf(LANGS[0]) });
+  const altTags = alternates.map((a) => `<link rel="alternate" hreflang="${a.hreflang}" href="${a.href}">`).join('\n');
+  const jsonld = (o.jsonld || []).map((j) => `<script type="application/ld+json">${JSON.stringify(j).replace(/</g, '\\u003c')}</script>`).join('\n');
+  const html = fill(
+    S.layout,
+    t,
+    {
+      htmlLang: L.hreflang,
+      lang: o.lang,
+      title: escHtml(o.title),
+      description: escHtml(o.description),
+      canonical: urlOf(L),
+      alternates: altTags,
+      ogType: o.ogType || 'website',
+      site: SITE,
+      base,
+      isRoot: o.lang === 'en' && o.path === '' ? 'true' : 'false',
+      // Only finished translations get the automatic first visit redirect.
+      autoLangs: JSON.stringify(LANGS.filter((l) => l.code !== 'en' && !S.translator(l.code).untranslated).map((l) => l.code)),
+      cssHref: S.cssHref(base),
+      jsHref: S.jsHref(base),
+      jsonld,
+      robots: o.noindex ? '<meta name="robots" content="noindex">' : '',
+      bodyClass: o.bodyClass || '',
+      header: header(S, t, o.lang, o.path, relFile, o.base),
+      main: o.main,
+      footer: footer(S, t, o.lang, relFile, o.base),
+    },
+    S.icon,
+  );
+  put(relFile, html);
+  if (!o.noindex) S.pages.push({ loc: urlOf(L), alternates });
+  return relFile;
+}
