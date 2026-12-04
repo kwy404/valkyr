@@ -1,0 +1,39 @@
+[package]
+name = "valkyr-installer"
+description = "Branded user mode installer for valkyr: verifies a signed release manifest, installs, repairs, updates and uninstalls"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+homepage.workspace = true
+publish = false
+
+[features]
+default = ["net"]
+# HTTPS downloads from GitHub Releases (ureq + rustls). Without it the
+# installer only installs from an adjacent or `--payload` directory.
+net = ["dep:ureq"]
+# Also trust the development signing key in keys/dev.pub. Never enable this
+# for release builds.
+dev-key = []
+
+[dependencies]
+serde = { workspace = true }
+serde_json = { workspace = true }
+sha2 = { workspace = true }
+ed25519-dalek = { workspace = true }
+getrandom = { workspace = true }
+tiny-skia = { version = "0.11", default-features = false, features = ["std", "simd"] }
+fontdue = { version = "0.9", default-features = false, features = ["std"] }
+minifb = { version = "0.29", default-features = false, features = ["x11"] }
+miniz_oxide = "0.8"
+ureq = { version = "2", default-features = false, features = ["tls"], optional = true }
+
+[target.'cfg(windows)'.dependencies]
+winreg = "0.52"
+
+[[bin]]
+name = "valkyr-installer"
+path = "src/main.rs"

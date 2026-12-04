@@ -7,6 +7,7 @@ members = [
     "crates/valkyr-ffi",
     "crates/valkyr-server",
     "examples/sim",
+    "installer",
 ]
 default-members = [
     "crates/valkyr-core",
@@ -50,3 +51,20 @@ debug = false
 [profile.release]
 lto = "thin"
 codegen-units = 4
+
+# The installer draws its window in software every frame; optimize its
+# drawing and font crates even in debug builds so it stays smooth.
+[profile.dev.package.tiny-skia]
+opt-level = 3
+
+[profile.dev.package.tiny-skia-path]
+opt-level = 3
+
+[profile.dev.package.fontdue]
+opt-level = 3
+
+[profile.dev.package.ttf-parser]
+opt-level = 3
+
+[profile.dev.package.miniz_oxide]
+opt-level = 3

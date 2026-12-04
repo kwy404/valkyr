@@ -1,0 +1,9 @@
+# valkyr release signing public key (ed25519, 32 bytes as 64 hex digits).
+#
+# Put the hex public key on the first non comment line. The matching private
+# key lives only in the VALKYR_SIGNING_KEY GitHub Actions secret, never in
+# this repository. The release workflow can also inject the key at build time
+# through the VALKYR_RELEASE_PUBKEY repository variable, which wins over this
+# file. See packaging/SIGNING.md for key generation.
+#
+# No key is configured yet: builds without a key require --allow-unsigned.
