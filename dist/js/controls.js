@@ -311,9 +311,9 @@
     var prev = document.activeElement;
     var sel = 'button:not([disabled]), [href], input:not([disabled]), textarea, [tabindex]:not([tabindex="-1"])';
     setTimeout(function () {
-      var first = el.querySelector('[data-autofocus]') || el.querySelector(sel);
+      var first = el.querySelector('[data-autofocus]') || el.querySelector('input, textarea') || el.querySelector(sel);
       if (first) first.focus();
-    }, 30);
+    }, 120);
     el.addEventListener('keydown', function (e) {
       if (e.key !== 'Tab') return;
       var f = Array.prototype.slice.call(el.querySelectorAll(sel)).filter(function (x) { return x.offsetParent !== null; });

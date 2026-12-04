@@ -287,6 +287,7 @@
   function load(route, arg) {
     if (route === 'overview') demo ? demoOverview() : liveOverview();
     if (route === 'matches') { if (arg) S.live.sel = arg; if (demo) demoMatches(); }
+    if (route === 'player' && demo && (arg === 'featured' || !arg)) { arg = String(demo.players[3].id); history.replaceState(null, '', '#/player/' + arg); }
     if (route === 'player') { if (arg) { S.prof.id = arg; S.prof.tab = 'overview'; demo ? demoPlayer(arg) : livePlayer(arg); } }
     if (route === 'review') { demo ? demoReview() : liveReview(); }
     if (route === 'rules') { if (demo) demoRules(); }
