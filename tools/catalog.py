@@ -9,7 +9,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import catalog_art as art  # noqa: E402
 from catalog_data import ENTRIES, NAMING, NOT_BUILT, OWN  # noqa: E402
-from catalog_i18n import (ACTIONS, EVENTS, LANG_NAMES, LANGS, LIMITS, OPT_RP, OPT_SDK, PROBLEM, README_NAME, SECTIONS, STATUS,  # noqa: E402
+from catalog_i18n import (CREDIT, ACTIONS, EVENTS, LANG_NAMES, LANGS, LIMITS, OPT_RP, OPT_SDK, PROBLEM, README_NAME, SECTIONS, STATUS,  # noqa: E402
                           STEP, T)
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
@@ -41,6 +41,17 @@ SUBSET = {
 }
 
 EXTRA_OPTS = {
+    "valkyr-store": [
+        ("url", "(none)", "Connection string: mysql://, mariadb://, postgres://, sqlite:path or an oxmysql style string. Empty means memory only.", "String de conexão: mysql://, mariadb://, postgres://, sqlite:caminho ou no estilo do oxmysql. Vazio significa só memória.", "Cadena de conexión: mysql://, mariadb://, postgres://, sqlite:ruta o estilo oxmysql. Vacío significa solo memoria.", "接続文字列: mysql://、mariadb://、postgres://、sqlite:パス、またはoxmysql形式。空ならメモリのみ。"),
+        ("adapter", "(none)", "A Kastor adapter you built yourself. Wins over url.", "Um adaptador Kastor criado por você. Tem prioridade sobre url.", "Un adaptador Kastor creado por ti. Tiene prioridad sobre url.", "自作のKastorアダプター。urlより優先。"),
+        ("migrate", "true", "Apply the packaged SQL migrations at start.", "Aplica as migrations SQL do pacote ao iniciar.", "Aplica las migraciones SQL del paquete al iniciar.", "起動時に同梱のSQLマイグレーションを適用。"),
+        ("maxQueueRows", "2000", "Cap of queued batches, oldest dropped first.", "Limite de lotes na fila, os mais antigos caem primeiro.", "Límite de lotes en cola, los más antiguos se descartan primero.", "キューのバッチ上限。古いものから破棄。"),
+        ("queueTtlMs", "600000", "Queued batches older than this are discarded instead of replayed.", "Lotes mais velhos que isso são descartados em vez de reenviados.", "Los lotes más antiguos que esto se descartan en lugar de reenviarse.", "これより古いバッチは再送せず破棄。"),
+    ],
+    "fivem-rp-store": [
+        ("valkyr_store_url", "(mysql_connection_string)", "Connection string for the store. When empty the oxmysql convar mysql_connection_string is used, in either of its two formats.", "String de conexão do store. Vazia, usa a convar mysql_connection_string do oxmysql, nos dois formatos.", "Cadena de conexión del store. Vacía, usa la convar mysql_connection_string de oxmysql, en sus dos formatos.", "ストアの接続文字列。空ならoxmysqlのConVar mysql_connection_string（どちらの形式も可）を使用。"),
+        ("exports", "AddBan, PeekBan, ActiveBan, RemoveBan, SaveTrust, GetTrust, QueuePush, QueueTake, QueueDone", "Server exports of valkyr-store. fivem-rp calls them when the resource is started and ignores them otherwise.", "Exports de servidor do valkyr-store. O fivem-rp os chama quando o resource está iniciado e os ignora caso contrário.", "Exports de servidor de valkyr-store. fivem-rp los llama cuando el recurso está iniciado y los ignora en caso contrario.", "valkyr-storeのサーバーエクスポート。リソースが起動中ならfivem-rpが呼び出し、なければ無視します。"),
+    ],
     "league-webhook": [
         ("listen.host / listen.port", "127.0.0.1 / 7430", "Where the adapter listens. Put a TLS proxy in front when match servers are remote.", "Onde o adaptador escuta. Coloque um proxy TLS na frente se os servidores de partida forem remotos.", "Dónde escucha el adaptador. Pon un proxy TLS delante si los servidores de partida son remotos.", "アダプターの待ち受け先。試合サーバーがリモートならTLSプロキシを置きます。"),
         ("valkyr.*", "see table above", "Connection options (base_url, api_key, signing_secret, min_action, enforce, frame_hz).", "Opções de conexão (base_url, api_key, signing_secret, min_action, enforce, frame_hz).", "Opciones de conexión (base_url, api_key, signing_secret, min_action, enforce, frame_hz).", "接続オプション（base_url, api_key, signing_secret, min_action, enforce, frame_hz）。"),
@@ -158,6 +169,9 @@ def readme(e, lang, others):
     out.append(" | ".join(("**%s**" % LANG_NAMES[l]) if l == lang else "[%s](%s)" % (LANG_NAMES[l], README_NAME[l]) for l in LANGS) + "\n")
     out.append("%s\n" % e["summary"][lang])
     out.append("%s %s: %s  \n%s %s: %s  \n%s %s: **%s**\n" % (img(rel, "platform-" + e["plat"]), STEP["method"][lang], e["method"], img(rel, "cat-" + e["cat"]), STEP["category"][lang], CATS[e["cat"]][lang], img(rel, "step-verify"), L("status"), STATUS[e["status"]][lang]))
+    if e["credit"]:
+        out.append("## %s" % L("credit"))
+        out.append(CREDIT[lang] + chr(10))
     if e["tags"]:
         out.append("%s: %s\n" % (STEP["tags"][lang], ", ".join("`%s`" % t for t in e["tags"])))
     if others:
@@ -190,6 +204,7 @@ def site_entry(e):
         "summary": e["summary"], "illustration": "docs/art/headers/%s.svg" % e["id"],
         "icons": {"platform": "docs/art/icons/platform-%s.svg" % e["plat"], "category": "docs/art/icons/cat-%s.svg" % e["cat"]},
         "install_steps": steps, "guide": gd,
+        **({"credits": [{"name": "Kastor", "package": "kastor-orm", "version": "0.2.0", "url": "https://github.com/kwy404/kastor", "author": "kwy404", "optional": True, "note": CREDIT}]} if e["credit"] else {}),
     }
 
 
@@ -280,6 +295,8 @@ def top_readme(lang):
             link = "%s/%s" % (e["dir"], README_NAME[lang]) if not e["main"] else path
             out.append("- %s [%s](%s) %s %s" % (img(".", "platform-" + e["plat"], 18), e["game"], link, img(".", "step-verify", 14), STATUS[e["status"]][lang]))
         out.append("")
+    out.append("## " + SECTIONS["credit"][lang] + chr(10))
+    out.append(CREDIT[lang] + chr(10))
     return "\n".join(out)
 
 
@@ -312,6 +329,7 @@ def main():
         "statuses": {k: v for k, v in STATUS.items()},
         "events": {k: {"label": v, "icon": "docs/art/icons/event-%s.svg" % k} for k, v in EVENTS.items()},
         "actions": {k: {"label": v, "icon": "docs/art/icons/action-%s.svg" % k} for k, v in ACTIONS.items()},
+        "credits": [{"name": "Kastor", "package": "kastor-orm", "version": "0.2.0", "url": "https://github.com/kwy404/kastor", "author": "kwy404", "note": CREDIT}],
         "integrations": [site_entry(e) for e in ENTRIES],
         "your_own_game": {"id": "your-own-game", "name": OWN_TEXT["title"], "illustration": "docs/art/headers/own-game.svg",
                           "intro": OWN_TEXT["intro"], "guides": own_guides(), "pages": {l: "docs/your-own-game.%s.md" % l for l in LANGS}},

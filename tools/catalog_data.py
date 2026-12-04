@@ -30,10 +30,10 @@ NAMING = {
 
 
 def E(id, game, cat, dir, method, plat, summary, req, artifact, dest, cfg, events, actions=STD_ACT, limits=(), status="untested",
-      build="", opts="sdk", naming="plain", tags=(), extra_problems=(), main=False):
+      build="", opts="sdk", naming="plain", tags=(), extra_problems=(), main=False, credit=False):
     return dict(id=id, game=game, cat=cat, dir=dir, method=method, plat=plat, summary=summary, req=list(req), artifact=artifact,
                 dest=dest, cfg=cfg, events=list(events), actions=list(actions), limits=list(limits), status=status, build=build,
-                opts=opts, naming=naming, tags=list(tags), extra_problems=list(extra_problems), main=main)
+                opts=opts, naming=naming, tags=list(tags), extra_problems=list(extra_problems), main=main, credit=credit)
 
 
 def S(en, pt, es, ja):
@@ -85,6 +85,14 @@ ENTRIES = [
         "バッチ、レート制限、再試行、HMAC署名、判定コールバック付きクライアント。正確な64ビットID。"),
       ["Node.js 18 or later"], "sdk/node", "your project: npm install ./sdk/node", "options object passed to new ValkyrClient()",
       STD_EV, status="tested", build="npm test"),
+    E("valkyr-store", "Node store (Kastor ORM)", "sdk", "sdk/node-store", "npm package, optional Kastor ORM backend", "js",
+      S("An optional store for the Node SDK: a ban cache, a trust cache and an offline queue with a Kastor schema and readable migrations. It falls back to memory with a clear log line when there is no database.",
+        "Um armazenamento opcional para o SDK Node: cache de banimentos, cache de confiança e fila offline com schema Kastor e migrations legíveis. Cai para memória, com uma linha de log clara, quando não há banco.",
+        "Un almacén opcional para el SDK de Node: caché de baneos, caché de confianza y cola offline con esquema Kastor y migraciones legibles. Vuelve a memoria, con una línea de log clara, cuando no hay base de datos.",
+        "Node SDK用の任意のストア。BANキャッシュ、信頼度キャッシュ、オフラインキューをKastorスキーマと読みやすいマイグレーションで提供します。データベースがない場合は明確なログとともにメモリに切り替わります。"),
+      ["Node.js 18.18 or later", "kastor-orm 0.2.0 and a driver (mysql2, pg or better-sqlite3) only when you want a database"], "sdk/node-store", "your project: npm install ./sdk/node-store", "options object passed to createStore()",
+      ["join", "kill", "ping"], opts="store", tags=["Kastor", "MySQL", "MariaDB", "Postgres", "SQLite"],
+      limits=["store_untested_db"], status="tested", build="npm test", credit=True),
     E("sdk-python", "Python", "sdk", "sdk/python", "single module, standard library only", "python",
       S("Threaded client with the same delivery rules as every other integration.",
         "Cliente com threads e as mesmas regras de entrega de todas as outras integrações.",
@@ -250,7 +258,15 @@ ENTRIES = [
         "FiveMのロールプレイ向け総合保護スイート。ハニーポット付きイベントファイアウォール、エンティティ・状態チェック、ESX/QBCore/Qbox/ox_core/vRPの経済フック、txAdmin連携、ポルトガル語のDiscordアラート。"),
       ["FiveM server build 6000 or later", "One of ESX, QBCore, Qbox, ox_core, vRP, vRPex (or none: standalone)", "OneSync enabled"], "roleplay/fivem-rp", "resources/[valkyr]/valkyr-rp (add `ensure valkyr-rp` after your framework)", "resources/[valkyr]/valkyr-rp/config.lua",
       RP_EV + ["txadmin"], opts="rp", tags=["ESX", "QBCore", "Qbox", "ox_core", "vRP", "vRPex", "txAdmin"],
-      limits=["replaces_fivem", "third_party_monitor", "txadmin_no_api", "vrp_polling", "no_ground", "enforce_off"], status="checked"),
+      limits=["replaces_fivem", "third_party_monitor", "txadmin_no_api", "vrp_polling", "no_ground", "enforce_off"], status="checked", credit=True),
+    E("fivem-rp-store", "GTA V roleplay database (FiveM, ESX, QBCore, vRP)", "roleplay", "roleplay/fivem-rp-store", "Optional JS resource using the Kastor ORM", "js",
+      S("An optional companion for fivem-rp: keeps the ban cache and the trust cache in the database your server already runs (MySQL or MariaDB through the oxmysql convar), with readable SQL migrations. Without it, or without a database, fivem-rp works exactly as before.",
+        "Um complemento opcional do fivem-rp: guarda o cache de banimentos e o cache de confiança no banco que o servidor já usa (MySQL ou MariaDB pela convar do oxmysql), com migrations SQL legíveis. Sem ele, ou sem banco, o fivem-rp funciona como antes.",
+        "Un complemento opcional de fivem-rp: guarda la caché de baneos y la caché de confianza en la base de datos que tu servidor ya usa (MySQL o MariaDB mediante la convar de oxmysql), con migraciones SQL legibles. Sin él, o sin base de datos, fivem-rp funciona igual que antes.",
+        "fivem-rp用の任意の補助リソース。BANキャッシュと信頼度キャッシュを、サーバーが既に使っているデータベース（oxmysqlのConVar経由のMySQLまたはMariaDB）に保存し、読みやすいSQLマイグレーションを備えます。なくてもデータベースがなくても、fivem-rpは従来通り動作します。"),
+      ["FiveM server build 6000 or later", "valkyr-rp (fivem-rp) installed", "Node 22 runtime (FiveM node_version 22)", "A MySQL or MariaDB database is optional"], "roleplay/fivem-rp-store", "resources/[valkyr]/valkyr-store (add `ensure valkyr-store` before `ensure valkyr-rp`, then run `npm install` inside the folder)", "convar valkyr_store_url in server.cfg (defaults to mysql_connection_string)",
+      ["join", "kill", "ping"], opts="store", tags=["ESX", "QBCore", "vRP", "MySQL", "MariaDB", "Kastor"],
+      limits=["store_untested_db", "store_queue_node_only"], status="checked", credit=True),
     E("redm-rp", "RDR2 roleplay (RedM)", "roleplay", "roleplay/redm-rp", "Lua resource with framework adapters", "lua",
       S("The FiveM roleplay suite adapted to RedM: firewall, honeypots, entity and state checks and economy hooks for VORP, RSG and RedEM:RP.",
         "A suíte de roleplay do FiveM adaptada ao RedM: firewall, honeypots, checagens de entidade e estado e ganchos de economia para VORP, RSG e RedEM:RP.",

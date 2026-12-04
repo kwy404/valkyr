@@ -10,7 +10,13 @@ def T(en, pt, es, ja):
     return {"en": en, "pt": pt, "es": es, "ja": ja}
 
 
+CREDIT = T("Storage is built on [Kastor](https://github.com/kwy404/kastor) (`kastor-orm` 0.2.0 on npm), the TypeScript ORM by the same author, used through a plain TypeScript schema and readable SQL migrations. It is optional.",
+           "O armazenamento usa o [Kastor](https://github.com/kwy404/kastor) (`kastor-orm` 0.2.0 no npm), o ORM TypeScript do mesmo autor, com schema em TypeScript simples e migrations SQL legíveis. É opcional.",
+           "El almacenamiento usa [Kastor](https://github.com/kwy404/kastor) (`kastor-orm` 0.2.0 en npm), el ORM TypeScript del mismo autor, con un esquema TypeScript simple y migraciones SQL legibles. Es opcional.",
+           "保存には同じ作者のTypeScript製ORM [Kastor](https://github.com/kwy404/kastor)（npmの `kastor-orm` 0.2.0）を使い、素のTypeScriptスキーマと読みやすいSQLマイグレーションで定義します。任意機能です。")
+
 SECTIONS = {
+    "credit": T("Built with Kastor", "Feito com Kastor", "Hecho con Kastor", "Kastorを使用"),
     "how": T("How it works", "Como funciona", "Cómo funciona", "仕組み"),
     "req": T("Requirements", "Requisitos", "Requisitos", "前提条件"),
     "install": T("Install", "Instalação", "Instalación", "インストール"),
@@ -65,6 +71,14 @@ ACTIONS = {
 }
 
 LIMITS = {
+    "store_untested_db": T("The SQLite path is tested against a real database. The MySQL, MariaDB and Postgres adapters and their migrations are generated and reviewed, but were not run against a live server.",
+                           "O caminho SQLite é testado em um banco real. Os adaptadores MySQL, MariaDB e Postgres e suas migrations são gerados e revisados, mas não foram executados em um servidor real.",
+                           "La ruta SQLite está probada con una base de datos real. Los adaptadores MySQL, MariaDB y Postgres y sus migraciones se generan y revisan, pero no se ejecutaron en un servidor real.",
+                           "SQLiteは実データベースでテスト済みです。MySQL、MariaDB、Postgresのアダプターとマイグレーションは生成・確認済みですが、実サーバーでは実行していません。"),
+    "store_queue_node_only": T("The offline queue is available to Node code through the SDK. The Lua client of fivem-rp does not use it, only the ban and trust caches are bridged.",
+                               "A fila offline está disponível para código Node pelo SDK. O cliente Lua do fivem-rp não a usa, apenas os caches de banimento e confiança são ligados.",
+                               "La cola offline está disponible para código Node mediante el SDK. El cliente Lua de fivem-rp no la usa, solo se conectan las cachés de baneos y confianza.",
+                               "オフラインキューはSDK経由でNodeコードから使えます。fivem-rpのLuaクライアントは使わず、BANと信頼度のキャッシュのみ連携します。"),
     "enforce_off": T("Verdicts are only logged until enforce is switched on (the default is off).", "Vereditos só são registrados até ligar enforce (padrão desligado).", "Los veredictos solo se registran hasta activar enforce (por defecto apagado).", "enforceを有効にするまで判定はログのみ（既定は無効）。"),
     "no_hmac": T("No HMAC primitive on this platform: Valkyr-Signature is not sent. Use a private link or a signing relay.", "Sem primitiva HMAC nesta plataforma: Valkyr-Signature não é enviado. Use rede privada ou um relay que assina.", "Sin primitiva HMAC en esta plataforma: no se envía Valkyr-Signature. Usa una red privada o un relay que firme.", "このプラットフォームにはHMACがないためValkyr-Signatureは送りません。専用回線か署名リレーを使ってください。"),
     "no_aim": T("The server does not expose aim or shot data here: movement, joins and economy only.", "O servidor não expõe mira nem tiros aqui: apenas movimento, entradas e economia.", "El servidor no expone puntería ni disparos aquí: solo movimiento, entradas y economía.", "ここではサーバーがエイムや射撃を公開しないため、移動・参加・経済のみ。"),
