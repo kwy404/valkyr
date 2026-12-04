@@ -1,0 +1,4 @@
+name: Valkyr
+main: dev.valkyr.mc.ValkyrBungee
+version: 0.1.0
+author: kwy404

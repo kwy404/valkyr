@@ -1,0 +1,17 @@
+modLoader = "javafml"
+loaderVersion = "[4,)"
+license = "MIT OR Apache-2.0"
+
+[[mods]]
+modId = "valkyr"
+version = "0.1.0"
+displayName = "Valkyr"
+authors = "kwy404"
+description = "Streams server events to Valkyr and applies verdicts. Server side only."
+
+[[dependencies.valkyr]]
+modId = "neoforge"
+type = "required"
+versionRange = "[21.1,)"
+ordering = "NONE"
+side = "SERVER"
