@@ -55,6 +55,7 @@
   "progress.finishing": "Gravando o recibo de instalação",
   "finish.title": "O valkyr está pronto",
   "finish.body": "{n} arquivos foram instalados e cada um conferiu com o manifesto assinado da versão.",
+  "finish.body.unsigned": "{n} arquivos foram instalados e cada um conferiu com o hash SHA-256 do manifesto da versão.",
   "finish.open": "Abrir pasta",
   "error.title": "A instalação não terminou",
   "error.body": "Nada fora da pasta de instalação foi alterado. Detalhes:",

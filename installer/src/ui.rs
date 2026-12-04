@@ -1813,9 +1813,15 @@ impl App {
         badge(cv, X0 + 28.0, 150.0, color::OK, self.t);
         let title = self.strings.t("finish.title").to_string();
         fonts.draw_bold(cv, &title, X0 + 70.0, 160.0, 26.0, rgb(color::TEXT, 1.0));
+        let signed = matches!(&self.manifest, Load::Ready(l) if l.signed);
+        let key = if signed {
+            "finish.body"
+        } else {
+            "finish.body.unsigned"
+        };
         let body = self
             .strings
-            .f("finish.body", &[("n", &self.installed_files.to_string())]);
+            .f(key, &[("n", &self.installed_files.to_string())]);
         let mut y = paragraph(
             cv,
             fonts,

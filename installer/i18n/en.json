@@ -55,6 +55,7 @@
   "progress.finishing": "Writing the install receipt",
   "finish.title": "valkyr is ready",
   "finish.body": "{n} files were installed and each one matched the signed release manifest.",
+  "finish.body.unsigned": "{n} files were installed and each one matched its SHA-256 hash in the release manifest.",
   "finish.open": "Open folder",
   "error.title": "Setup did not finish",
   "error.body": "Nothing outside the install folder was changed. Details:",

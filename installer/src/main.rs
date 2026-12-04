@@ -228,8 +228,14 @@ fn run(args: &Args) -> Result<(), String> {
         .get("lang")
         .and_then(Lang::from_code)
         .unwrap_or_else(i18n::detect);
-    let ctx = Arc::new(context(args));
-    let mut app = App::new(lang, dir, Some(ctx));
+    let mut ctx = context(args);
+    // A build without a release key still installs from the window: every
+    // file is checked against the SHA-256 hashes in the release manifest and
+    // the window says the build is unsigned. The command line stays strict.
+    if ctx.keys.is_empty() {
+        ctx.allow_unsigned = true;
+    }
+    let mut app = App::new(lang, dir, Some(Arc::new(ctx)));
     if args.has("uninstall") {
         app.start_uninstall();
     } else if args.has("repair") || args.has("update") {

@@ -55,6 +55,7 @@
   "progress.finishing": "Escribiendo el recibo de instalación",
   "finish.title": "valkyr está listo",
   "finish.body": "Se instalaron {n} archivos y cada uno coincidió con el manifiesto firmado de la versión.",
+  "finish.body.unsigned": "Se instalaron {n} archivos y cada uno coincidió con su hash SHA-256 del manifiesto de la versión.",
   "finish.open": "Abrir carpeta",
   "error.title": "La instalación no terminó",
   "error.body": "No se cambió nada fuera de la carpeta de instalación. Detalles:",
