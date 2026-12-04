@@ -7,6 +7,7 @@ use crate::engine::Engine;
 use crate::event::{Event, World};
 use crate::flag::Verdict;
 use crate::model::LogisticModel;
+use crate::seq::SeqModel;
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 
@@ -23,6 +24,9 @@ pub struct Recording {
     pub aim_model: LogisticModel,
     /// Every event, in ingest order.
     pub events: Vec<Event>,
+    /// Sequence aim model used (`None`: window scoring was off).
+    #[serde(default)]
+    pub seq_model: Option<SeqModel>,
 }
 
 impl Recording {
@@ -34,6 +38,7 @@ impl Recording {
             world,
             aim_model,
             events: Vec::new(),
+            seq_model: None,
         }
     }
 
@@ -43,6 +48,7 @@ impl Recording {
         let mut e = Engine::new(self.config.clone());
         e.set_world(self.world.clone());
         e.set_aim_model(self.aim_model.clone());
+        e.set_seq_model(self.seq_model.clone());
         e.ingest_all(self.events.iter())
     }
 

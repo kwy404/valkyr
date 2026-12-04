@@ -49,6 +49,7 @@ pub mod engine;
 pub mod event;
 pub mod flag;
 pub mod info;
+pub mod learning;
 pub mod math;
 pub mod model;
 pub mod movement;

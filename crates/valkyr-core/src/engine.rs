@@ -47,6 +47,7 @@ pub struct PlayerState {
     /// Latency reported with the player's latest shot, in ms.
     latency_ms: Option<u64>,
     state: crate::state::StateTracker,
+    seq: crate::seq::SeqState,
 }
 
 impl PlayerState {
@@ -73,6 +74,9 @@ pub struct MatchReport {
     pub aim_probability: f64,
     /// Standing after the match.
     pub trust: TrustReport,
+    /// Sequence model windows and aggregate of the match.
+    #[serde(default)]
+    pub seq: crate::seq::SeqSummary,
 }
 
 /// Which direction of a feature looks suspicious: +1 high, -1 low.
@@ -102,6 +106,7 @@ pub struct Engine {
     recording: Option<Recording>,
     rules: Vec<Box<dyn CustomRule>>,
     reports: Vec<MatchReport>,
+    seq: crate::seq::EngineSeq,
 }
 
 impl std::fmt::Debug for Engine {
@@ -140,6 +145,7 @@ impl Engine {
             recording: None,
             rules: Vec::new(),
             reports: Vec::new(),
+            seq: crate::seq::EngineSeq::new(),
         }
     }
 
@@ -165,6 +171,35 @@ impl Engine {
     /// The aim model in use.
     pub fn aim_model(&self) -> &LogisticModel {
         &self.aim_model
+    }
+    /// Replaces the sequence aim model; `None` turns window scoring and
+    /// the `aim.seq` rule off (window capture still works).
+    pub fn set_seq_model(&mut self, model: Option<crate::seq::SeqModel>) {
+        if let Some(r) = self.recording.as_mut() {
+            r.seq_model = model.clone();
+        }
+        self.seq.model = model;
+    }
+    /// The sequence aim model in use.
+    pub fn seq_model(&self) -> Option<&crate::seq::SeqModel> {
+        self.seq.model.as_ref()
+    }
+    /// Starts or stops keeping every finished input window (for training
+    /// and offline analysis). Stopping drops the kept windows.
+    pub fn set_seq_capture(&mut self, on: bool) {
+        self.seq.capture = on.then(Vec::new);
+    }
+    /// Takes the windows kept since the last call.
+    pub fn take_seq_windows(&mut self) -> Vec<crate::seq::SeqWindow> {
+        self.seq
+            .capture
+            .as_mut()
+            .map(std::mem::take)
+            .unwrap_or_default()
+    }
+    /// Calibrated window scores of a player in the current match.
+    pub fn seq_scores(&self, player: PlayerId) -> &[crate::seq::WindowScore] {
+        self.players.get(&player).map_or(&[], |st| st.seq.scores())
     }
     /// Population baselines (persist them between matches with serde).
     pub fn population(&self) -> &PopulationStats {
@@ -212,6 +247,9 @@ impl Engine {
             self.world.clone(),
             self.aim_model.clone(),
         ));
+        if let Some(r) = self.recording.as_mut() {
+            r.seq_model = self.seq.model.clone();
+        }
     }
     /// Stops recording and returns what was recorded.
     pub fn take_recording(&mut self) -> Option<Recording> {
@@ -282,6 +320,7 @@ impl Engine {
                     &self.aim_model,
                     &mut out,
                 );
+                crate::seq::on_shot(&self.config.aim.seq, &mut st.seq, s, chk.hit_valid);
             }
             Event::Ability(a) => {
                 let st = self.players.entry(a.player).or_default();
@@ -310,6 +349,7 @@ impl Engine {
                 st.team = sp.team;
                 st.movement.reset(sp.position, sp.server_time_ms);
                 st.aim.reset_view();
+                st.seq.reset_view();
                 st.velocity = Vec3::ZERO;
                 if let Some(f) = st.last_frame.as_mut() {
                     f.position = sp.position;
@@ -329,6 +369,7 @@ impl Engine {
                 }
                 if pr.mouse_step_deg.is_some() {
                     st.aim.set_mouse_step(pr.mouse_step_deg);
+                    st.seq.set_mouse_step(pr.mouse_step_deg);
                 }
             }
             Event::Decoy(d) => match d.position {
@@ -499,6 +540,7 @@ impl Engine {
             .map(|(id, (p, _))| (*id, p.add(Vec3::new(0.0, half_h, 0.0))))
             .collect();
         aim::on_frame(&cfg.aim, &mut st.aim, f, eye, &targets);
+        crate::seq::engine_frame(&mut self.seq, &cfg.aim, &mut st.seq, f, eye, &targets, out);
         info::on_frame(
             &cfg.info,
             &mut st.info,
@@ -636,6 +678,11 @@ impl Engine {
                 zscores,
                 aim_probability: pred.probability,
                 trust: self.ledger.report(*id, now),
+                seq: crate::seq::summary(
+                    &self.config.aim.seq,
+                    &self.players[id].seq,
+                    self.seq.model.as_ref(),
+                ),
             });
         }
         // Learn baselines only from players that look clean.

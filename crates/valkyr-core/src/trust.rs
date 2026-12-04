@@ -7,6 +7,14 @@
 //! evidence from several distinct rules. The posterior picks an action from
 //! the policy the game configured. There is no automatic permanent ban unless
 //! the game sets one explicitly.
+//!
+//! Correlated detectors are grouped (see [`EvidenceGroup`]): the learned
+//! aim signals (`aim.model`, `aim.seq`, `stats.outlier`, `aim.outlier`,
+//! `aim.reaction`) all measure the same engagements, so their evidence is
+//! combined as "strongest signal plus a discounted share of the others"
+//! and capped before it enters the posterior, and a group counts as one
+//! independent source for enforcement. Every report and verdict carries an
+//! [`Explanation`]: the log odds each rule and each group contributed.
 
 use crate::event::PlayerId;
 use crate::flag::{Action, Flag, Verdict};
@@ -68,6 +76,61 @@ pub struct TrustConfig {
     pub evidence_capacity: usize,
     /// Action policy.
     pub policy: Policy,
+    /// Groups of correlated rules whose evidence is combined and capped.
+    /// A rule belongs to the first group that lists it.
+    pub groups: Vec<EvidenceGroup>,
+}
+
+/// Rules whose evidence is correlated (they look at the same behavior).
+/// Their log likelihood ratios are combined as the largest one plus
+/// `discount` times the others, capped at `cap`, before they are added to
+/// the posterior; the group counts as one source for enforcement.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct EvidenceGroup {
+    /// Group name shown in explanations.
+    pub name: String,
+    /// Rule ids in the group.
+    pub rules: Vec<String>,
+    /// Largest total log likelihood ratio of the group.
+    pub cap: f64,
+    /// Weight of every member after the strongest, 0 to 1.
+    pub discount: f64,
+}
+
+/// Default groups: the learned and statistical aim signals, and the weak
+/// account level signals.
+pub fn default_groups() -> Vec<EvidenceGroup> {
+    let g = |name: &str, rules: &[&str], cap: f64, discount: f64| EvidenceGroup {
+        name: name.into(),
+        rules: rules.iter().map(|r| r.to_string()).collect(),
+        cap,
+        discount,
+    };
+    vec![
+        g(
+            "aim_learned",
+            &[
+                "aim.model",
+                "aim.seq",
+                "stats.outlier",
+                "aim.outlier",
+                "aim.reaction",
+            ],
+            4.5,
+            0.5,
+        ),
+        g(
+            "account",
+            &[
+                "account.smurf",
+                "account.alt",
+                "account.linked",
+                "account.evasion",
+            ],
+            1.5,
+            0.5,
+        ),
+    ]
 }
 
 /// Default log likelihood ratios, from strong (impossible physics) to weak
@@ -94,6 +157,7 @@ pub fn default_rule_llr() -> BTreeMap<String, f64> {
         ("aim.trigger", 2.5),
         ("aim.reaction", 2.0),
         ("aim.model", 2.5),
+        ("aim.seq", 2.0),
         ("aim.outlier", 1.2),
         ("stats.outlier", 1.2),
         ("info.wallhack", 2.6),
@@ -113,6 +177,7 @@ pub fn default_rule_llr() -> BTreeMap<String, f64> {
         ("account.smurf", 0.5),
         ("account.alt", 0.3),
         ("account.linked", 0.7),
+        ("account.evasion", 0.4),
         ("client.problem", 1.0),
         ("client.signal", 0.4),
     ]
@@ -131,6 +196,7 @@ impl Default for TrustConfig {
             rule_cap: 3.0,
             evidence_capacity: 256,
             policy: Policy::default(),
+            groups: default_groups(),
         }
     }
 }
@@ -176,6 +242,137 @@ pub struct TrustReport {
     pub rules: Vec<(String, RuleEvidence)>,
     /// Total flags recorded.
     pub total_flags: u64,
+    /// How much log odds every rule and group contributed.
+    #[serde(default)]
+    pub explain: Explanation,
+}
+
+/// Contribution of one rule to the posterior.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct SignalContribution {
+    /// Rule id.
+    pub rule: String,
+    /// Group the rule belongs to, if any.
+    pub group: Option<String>,
+    /// Decayed log likelihood ratio the rule accumulated on its own.
+    pub raw_llr: f64,
+    /// Log odds it adds to the posterior after its group was combined.
+    pub applied_llr: f64,
+    /// Flags of the rule.
+    pub count: u32,
+}
+
+/// Contribution of one group of correlated rules.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct GroupContribution {
+    /// Group name.
+    pub group: String,
+    /// Sum of the members' own log likelihood ratios.
+    pub raw_llr: f64,
+    /// Combined value added to the posterior.
+    pub applied_llr: f64,
+    /// Cap of the group.
+    pub cap: f64,
+    /// Members with evidence, strongest first.
+    pub rules: Vec<String>,
+}
+
+/// Per signal explanation of a posterior: `log_odds = prior_log_odds +
+/// sum(applied_llr)` over the contributions.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct Explanation {
+    /// Log odds of the prior.
+    pub prior_log_odds: f64,
+    /// Log odds of the posterior.
+    pub log_odds: f64,
+    /// Per rule contributions, largest applied value first.
+    pub contributions: Vec<SignalContribution>,
+    /// Per group contributions, largest applied value first.
+    pub groups: Vec<GroupContribution>,
+    /// Independent sources with at least 0.5 log odds (a group counts
+    /// once); enforcing actions need `min_rules_for_enforcement` of them.
+    pub independent_sources: usize,
+}
+
+/// Combines decayed per rule evidence with the groups. Returns the
+/// explanation (its `prior_log_odds` and `log_odds` are filled in).
+pub fn explain(config: &TrustConfig, rules: &[(String, RuleEvidence)]) -> Explanation {
+    let group_of = |rule: &str| {
+        config
+            .groups
+            .iter()
+            .position(|g| g.rules.iter().any(|r| r == rule))
+    };
+    let mut contributions: Vec<SignalContribution> = rules
+        .iter()
+        .map(|(name, r)| SignalContribution {
+            rule: name.clone(),
+            group: group_of(name).map(|g| config.groups[g].name.clone()),
+            raw_llr: r.llr,
+            applied_llr: r.llr,
+            count: r.count,
+        })
+        .collect();
+    let mut groups = Vec::new();
+    let mut sources = 0;
+    for (gi, g) in config.groups.iter().enumerate() {
+        let mut idx: Vec<usize> = (0..contributions.len())
+            .filter(|i| group_of(&contributions[*i].rule) == Some(gi))
+            .collect();
+        if idx.is_empty() {
+            continue;
+        }
+        idx.sort_by(|a, b| {
+            contributions[*b]
+                .raw_llr
+                .total_cmp(&contributions[*a].raw_llr)
+                .then_with(|| contributions[*a].rule.cmp(&contributions[*b].rule))
+        });
+        let raw: f64 = idx.iter().map(|i| contributions[*i].raw_llr).sum();
+        let top = contributions[idx[0]].raw_llr;
+        let combined = (top + g.discount.clamp(0.0, 1.0) * (raw - top)).min(g.cap.max(0.0));
+        let k = if raw.abs() > 1e-12 {
+            combined / raw
+        } else {
+            0.0
+        };
+        for i in &idx {
+            contributions[*i].applied_llr = contributions[*i].raw_llr * k;
+        }
+        if combined >= 0.5 {
+            sources += 1;
+        }
+        groups.push(GroupContribution {
+            group: g.name.clone(),
+            raw_llr: raw,
+            applied_llr: combined,
+            cap: g.cap,
+            rules: idx.iter().map(|i| contributions[*i].rule.clone()).collect(),
+        });
+    }
+    sources += contributions
+        .iter()
+        .filter(|c| c.group.is_none() && c.applied_llr >= 0.5)
+        .count();
+    contributions.sort_by(|a, b| {
+        b.applied_llr
+            .total_cmp(&a.applied_llr)
+            .then_with(|| a.rule.cmp(&b.rule))
+    });
+    groups.sort_by(|a, b| {
+        b.applied_llr
+            .total_cmp(&a.applied_llr)
+            .then_with(|| a.group.cmp(&b.group))
+    });
+    let prior = logit(config.prior);
+    let total: f64 = contributions.iter().map(|c| c.applied_llr).sum();
+    Explanation {
+        prior_log_odds: prior,
+        log_odds: prior + total,
+        contributions,
+        groups,
+        independent_sources: sources,
+    }
 }
 
 /// Everything a reviewer or the player needs to understand a decision.
@@ -273,6 +470,7 @@ impl TrustLedger {
             trust: report.trust,
             action: report.action,
             reason: report.reason,
+            explain: report.explain,
         }
     }
 
@@ -291,10 +489,9 @@ impl TrustLedger {
             total = pt.total_flags;
         }
         rules.sort_by(|a, b| b.1.llr.total_cmp(&a.1.llr));
-        let sum: f64 = rules.iter().map(|r| r.1.llr).sum();
-        let l = logit(self.config.prior) + sum;
-        let probability = 1.0 / (1.0 + (-l).exp());
-        let distinct = rules.iter().filter(|r| r.1.llr >= 0.5).count();
+        let ex = explain(&self.config, &rules);
+        let probability = 1.0 / (1.0 + (-ex.log_odds).exp());
+        let distinct = ex.independent_sources;
         let (action, reason) = self.choose(probability, distinct, &rules);
         TrustReport {
             player,
@@ -304,6 +501,7 @@ impl TrustLedger {
             reason,
             rules,
             total_flags: total,
+            explain: ex,
         }
     }
 
@@ -408,5 +606,73 @@ mod tests {
         assert_eq!(later.action, Action::None);
         let b = l.bundle(1, 31, None);
         assert_eq!(b.flags.len(), 22);
+    }
+
+    fn aim_flag(rule: &str, t: u64) -> Flag {
+        Flag::new(rule, Category::Aim, 1, t, 1.0, "x".into(), vec![])
+    }
+
+    #[test]
+    fn correlated_aim_signals_are_capped_and_count_once() {
+        let mut l = TrustLedger::default();
+        let mut v = l.record(1, 0, vec![]);
+        for i in 0..10 {
+            v = l.record(
+                1,
+                i,
+                vec![
+                    aim_flag("aim.model", i),
+                    aim_flag("aim.seq", i),
+                    aim_flag("stats.outlier", i),
+                ],
+            );
+        }
+        let ex = &v.explain;
+        let g = ex.groups.iter().find(|g| g.group == "aim_learned").unwrap();
+        // 7.5 + 6.0 + 3.6 of raw evidence, combined and capped at 4.5.
+        assert!(g.raw_llr > 17.0, "{:?}", g);
+        assert!((g.applied_llr - 4.5).abs() < 1e-9);
+        assert_eq!(g.rules[0], "aim.model");
+        assert_eq!(ex.independent_sources, 1);
+        // Explanations add up to the posterior.
+        let sum: f64 = ex.contributions.iter().map(|c| c.applied_llr).sum();
+        assert!((ex.prior_log_odds + sum - ex.log_odds).abs() < 1e-9);
+        assert!((1.0 / (1.0 + (-ex.log_odds).exp()) - v.probability).abs() < 1e-12);
+        // Learned signals alone may reach review but never enforcement.
+        assert!(
+            v.action >= Action::Review && v.action < Action::Kick,
+            "{:?}",
+            v
+        );
+        // An independent rule (snaps) is a second source.
+        for i in 10..14 {
+            v = l.record(1, i, vec![aim_flag("aim.snap", i)]);
+        }
+        assert_eq!(v.explain.independent_sources, 2);
+        assert!(v.action >= Action::Kick, "{:?}", v.reason);
+        let rep = l.report(1, 20);
+        assert_eq!(rep.explain, l.report(1, 20).explain);
+        let c = rep
+            .explain
+            .contributions
+            .iter()
+            .find(|c| c.rule == "aim.seq")
+            .unwrap();
+        assert_eq!(c.group.as_deref(), Some("aim_learned"));
+        assert!(c.applied_llr < c.raw_llr);
+    }
+
+    #[test]
+    fn groups_can_be_turned_off() {
+        let cfg = TrustConfig {
+            groups: vec![],
+            ..TrustConfig::default()
+        };
+        let mut l = TrustLedger::new(cfg);
+        let v = l.record(1, 0, vec![aim_flag("aim.model", 0), aim_flag("aim.seq", 0)]);
+        assert!(v.explain.groups.is_empty());
+        assert_eq!(v.explain.independent_sources, 2);
+        let old: TrustConfig = serde_json::from_str(r#"{"prior":0.05}"#).unwrap();
+        assert_eq!(old.groups, default_groups());
     }
 }

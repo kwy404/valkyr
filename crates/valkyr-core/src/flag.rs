@@ -159,4 +159,7 @@ pub struct Verdict {
     pub action: Action,
     /// Why this action was chosen.
     pub reason: String,
+    /// How much log odds every rule and group contributed.
+    #[serde(default)]
+    pub explain: crate::trust::Explanation,
 }

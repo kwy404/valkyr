@@ -53,6 +53,9 @@ pub struct AimConfig {
     /// from when it was visible behind the player's back.
     #[serde(default = "default_view_half_angle")]
     pub view_half_angle_deg: f64,
+    /// Learned sequence model (`aim.seq`).
+    #[serde(default)]
+    pub seq: crate::seq::SeqConfig,
 }
 
 fn default_view_half_angle() -> f64 {
@@ -83,6 +86,7 @@ impl Default for AimConfig {
             target_padding_deg: 0.5,
             target_aspect: default_target_aspect(),
             view_half_angle_deg: default_view_half_angle(),
+            seq: crate::seq::SeqConfig::default(),
         }
     }
 }
@@ -291,7 +295,7 @@ fn fit(points: &VecDeque<(f64, f64)>) -> (f64, f64) {
 
 /// True when the view points at the target's body box: within the angular
 /// half width sideways and within the half height vertically.
-fn over_body(cfg: &AimConfig, eye: Vec3, yaw: f64, pitch: f64, tg: &Target) -> bool {
+pub(crate) fn over_body(cfg: &AimConfig, eye: Vec3, yaw: f64, pitch: f64, tg: &Target) -> bool {
     let (ty, tp) = angles_of(tg.center.sub(eye));
     let side = wrap_deg(ty - yaw).abs() * tp.to_radians().cos().abs();
     let up = (tp - pitch).abs();
