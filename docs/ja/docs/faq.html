@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="ja" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FAQ | valkyr docs</title>
+<meta name="description" content="Short answers about valkyr: kernel drivers, false positives, cost, supported games, Cheat Engine, storage, roleplay servers and how to help.">
+<link rel="canonical" href="https://kwy404.github.io/valkyr/ja/docs/faq.html">
+<link rel="alternate" hreflang="en" href="https://kwy404.github.io/valkyr/docs/faq.html">
+<link rel="alternate" hreflang="pt-BR" href="https://kwy404.github.io/valkyr/pt/docs/faq.html">
+<link rel="alternate" hreflang="es" href="https://kwy404.github.io/valkyr/es/docs/faq.html">
+<link rel="alternate" hreflang="ja" href="https://kwy404.github.io/valkyr/ja/docs/faq.html">
+<link rel="alternate" hreflang="x-default" href="https://kwy404.github.io/valkyr/docs/faq.html">
+<meta name="theme-color" content="#07090d" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#f3f1ec" media="(prefers-color-scheme: light)">
+<meta name="color-scheme" content="dark light">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="valkyr">
+<meta property="og:title" content="FAQ | valkyr docs">
+<meta property="og:description" content="Short answers about valkyr: kernel drivers, false positives, cost, supported games, Cheat Engine, storage, roleplay servers and how to help.">
+<meta property="og:url" content="https://kwy404.github.io/valkyr/ja/docs/faq.html">
+<meta property="og:image" content="https://kwy404.github.io/valkyr/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="valkyr: open anti-cheat for every game. Server first, client and kernel layers optional.">
+<meta property="og:locale" content="ja_JP">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="FAQ | valkyr docs">
+<meta name="twitter:description" content="Short answers about valkyr: kernel drivers, false positives, cost, supported games, Cheat Engine, storage, roleplay servers and how to help.">
+<meta name="twitter:image" content="https://kwy404.github.io/valkyr/og.png">
+
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="icon" href="../../assets/brand/app-icon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="../../assets/brand/app-icon-256.png">
+<script>
+  // Theme before first paint: the stored choice, else the OS scheme. Monsoon
+  // and the page tokens both read data-theme on <html>. On the root page only,
+  // a first visit goes to the visitor's language when that translation is done.
+  (function () {
+    var d = document.documentElement;
+    var t = null;
+    try { t = localStorage.getItem('valkyr-theme'); } catch (e) {}
+    if (t !== 'dark' && t !== 'light') t = matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+    d.setAttribute('data-theme', t);
+    d.classList.add('js');
+    if (false) {
+      try {
+        if (!localStorage.getItem('valkyr-lang')) {
+          var nav = ((navigator.languages && navigator.languages[0]) || navigator.language || '').slice(0, 2).toLowerCase();
+          if ([].indexOf(nav) >= 0) {
+            localStorage.setItem('valkyr-lang', nav);
+            location.replace(nav + '/' + location.hash);
+          }
+        }
+      } catch (e) {}
+    }
+  })();
+</script>
+<style>
+/* First paint background before the stylesheet arrives, per theme. */
+:root { background: #06080c; }
+:root[data-theme="light"] { background: #f2f0ea; }
+
+/* Opera GX and other forced dark modes: keep the chosen theme. !important beats inline color-scheme written by scripts. */
+:root { color-scheme: only light !important; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { color-scheme: only dark !important; } }
+:root[data-theme="light"], :root.light { color-scheme: only light !important; }
+:root[data-theme="dark"], :root.dark { color-scheme: only dark !important; }
+</style>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Manrope:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/monsooncss@0.2.0/dist/monsoon.min.css">
+<link rel="stylesheet" href="../../assets/site.css?v=e04d7922b0">
+<script src="https://cdn.jsdelivr.net/npm/voodoojs@1.1.0/dist/voodoo.min.js" defer></script>
+<script src="../../assets/site.js?v=4d561f389a" defer></script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://kwy404.github.io/valkyr/ja/"},{"@type":"ListItem","position":2,"name":"Docs","item":"https://kwy404.github.io/valkyr/ja/docs/"},{"@type":"ListItem","position":3,"name":"FAQ","item":"https://kwy404.github.io/valkyr/ja/docs/faq.html"}]}</script>
+</head>
+<body class="bg-background text-foreground antialiased page-docs" data-base="../../" data-lang="ja">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header" id="top" v-data="navMenu()" :class="{ 'menu-open': open }" @keydown.esc="close()">
+<div class="wrap header-row">
+<a class="brand" href="../../ja/" aria-label="valkyr, Home"><svg class="lockup" viewBox="0 0 212 64" width="99" height="30" aria-hidden="true" focusable="false"><path d="M2 4L26 15V35L32 47L38 35V15L62 4L32 60Z" fill="var(--mark-wing, #f5b83d)"/><path d="M29 4H35V34.5L32 40.5L29 34.5Z" fill="var(--mark-blade, #3ad7ef)"/><path transform="translate(78 19) scale(.65)" d="M0 0H8L15 25.5L22 0H30L19 40H11ZM41 0H49L60 40H52L50.4 34H39.6L38 40H30ZM41.3 27.5H48.7L45 14.5ZM70 0H77.5V32.5H93V40H70ZM100 0H107.5V16L118.5 0H127.5L114.5 19L128 40H119L107.5 23V40H100ZM137 0H145.5L151 12.5L156.5 0H165L154.75 22V40H147.25V22ZM175 0H195L202 7V17L196.5 23.5L203 40H194.5L188.5 24H182.5V40H175ZM182.5 7V17H193L195 15V9L193 7Z" fill="currentColor"/></svg></a>
+<nav class="main-nav" aria-label="Main" id="main-nav">
+<ul><li><a href="../../ja/#radar" @click="close()">Radar</a></li><li><a href="../../ja/#how" @click="close()">How it works</a></li><li><a href="../../ja/#ml" @click="close()">Aim model</a></li><li><a href="../../ja/#integrations" @click="close()">Integrations</a></li><li><a href="../../ja/#download" @click="close()">Download</a></li><li><a href="../../ja/docs/" class="current" aria-current="page">Docs</a></li></ul>
+</nav>
+<div class="header-tools">
+<a class="iconbtn" href="https://github.com/kwy404/valkyr" aria-label="GitHub"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.112" stroke-linecap="round" stroke-linejoin="round" class="glyphfox glyphfox-brand-github" aria-hidden="true"><path d="M9.5 21.5v-3c0-1.2 .3-2 .9-2.6A6.3 6.3 0 0 1 5 10a5.9 5.9 0 0 1 1.3-3.6V2.6l3.2 1.9a10.5 10.5 0 0 1 5 0l3.2-1.9v3.8A5.9 5.9 0 0 1 19 10a6.3 6.3 0 0 1-5.4 5.9c.6 .6 .9 1.4 .9 2.6v3"/><path d="M9.5 19.4c-2.7 .7-4.2-.3-5.2-1.6-.6-.8-1.2-1.2-2-1.3"/></svg></a>
+<div class="lb" v-data="langMenu(3)" @click.outside="close(false)">
+<button type="button" class="iconbtn lang-btn" id="lang-btn" aria-haspopup="listbox" aria-controls="lang-list" aria-expanded="false" :aria-expanded="String(open)" @click="toggle()" @keydown="buttonKey($event)"><span class="sr-only">Language: </span><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.18" stroke-linecap="round" stroke-linejoin="round" class="glyphfox glyphfox-globe" aria-hidden="true"><circle cx="12" cy="12" r="10"/><ellipse cx="12" cy="12" rx="4.5" ry="10"/><path d="M2 12h20"/></svg><span class="lang-code" aria-hidden="true">JA</span></button>
+<ul class="lb-list" id="lang-list" role="listbox" tabindex="-1" aria-label="Language" hidden :hidden="!open" :aria-activedescendant="'lang-opt-' + active" @keydown="listKey($event)"><li role="option" id="lang-opt-0" data-href="../../docs/faq.html" data-code="en" aria-selected="false" :class="{ active: active === 0 }" @click="pick(0)" @mousemove="active = 0" lang="en"><span>English</span></li><li role="option" id="lang-opt-1" data-href="../../pt/docs/faq.html" data-code="pt" aria-selected="false" :class="{ active: active === 1 }" @click="pick(1)" @mousemove="active = 1" lang="pt-BR"><span>Portugues (Brasil)</span></li><li role="option" id="lang-opt-2" data-href="../../es/docs/faq.html" data-code="es" aria-selected="false" :class="{ active: active === 2 }" @click="pick(2)" @mousemove="active = 2" lang="es"><span>Espanol</span></li><li role="option" id="lang-opt-3" data-href="../../ja/docs/faq.html" data-code="ja" aria-selected="true" :class="{ active: active === 3 }" @click="pick(3)" @mousemove="active = 3" lang="ja"><span>Nihongo</span><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.259" stroke-linecap="round" stroke-linejoin="round" class="glyphfox glyphfox-check" aria-hidden="true"><path d="M5 13l4 4L19 7"/></svg></li></ul>
+</div>
+<button type="button" class="iconbtn themebtn" role="switch" aria-checked="true" v-data="themeSwitch()" :aria-checked="String(dark)" aria-label="Dark theme" @click="toggle()" @themechange="dark = isDark()"><span class="ic-moon"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.18" stroke-linecap="round" stroke-linejoin="round" class="glyphfox glyphfox-moon" aria-hidden="true"><path d="M11.44 3.5A9 9 0 1 0 20.46 13.34A7 7 0 0 1 11.44 3.5Z"/><path d="M17 4.5Q17.3 6.7 19.5 7Q17.3 7.3 17 9.5Q16.7 7.3 14.5 7Q16.7 6.7 17 4.5Z"/></svg></span><span class="ic-sun"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.18" stroke-linecap="round" stroke-linejoin="round" class="glyphfox glyphfox-sun" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 4.5L12 2"/><path d="M19.5 12L22 12"/><path d="M12 19.5L12 22"/><path d="M4.5 12L2 12"/><path d="M17.66 6.34L18.72 5.28"/><path d="M17.66 17.66L18.72 18.72"/><path d="M6.34 17.66L5.28 18.72"/><path d="M6.34 6.34L5.28 5.28"/></svg></span></button>
+<button type="button" class="iconbtn menubtn" aria-controls="main-nav" aria-expanded="false" :aria-expanded="String(open)" @click="toggle()"><span class="sr-only" v-text="open ? 'Close menu' : 'Menu'">Menu</span><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.112" stroke-linecap="round" stroke-linejoin="round" class="glyphfox glyphfox-menu" aria-hidden="true"><path d="M4 6h16"/><path d="M4 12h16"/><path d="M4 18h16"/></svg></button>
+</div>
+</div>
+</header>
+<main id="main" tabindex="-1">
+<div class="docs-layout">
+<aside class="docs-side" v-data="{ open: false }" aria-label="Documentation">
+<button type="button" class="docs-menu-btn" aria-controls="docs-nav" aria-expanded="false" :aria-expanded="String(open)" @click="open = !open"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.18" stroke-linecap="round" stroke-linejoin="round" class="glyphfox glyphfox-menu" aria-hidden="true"><path d="M4 6h16"/><path d="M4 12h16"/><path d="M4 18h16"/></svg><span>Docs menu</span></button>
+<div class="docs-side-inner" id="docs-nav" :class="{ open: open }"><div class="docs-search" v-data="docSearch()" v-init="init($el)" data-index="search.json" data-root="" @click.outside="close()">
+<label class="sr-only" for="ds-input">Search the docs</label>
+<div class="ds-field"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.259" stroke-linecap="round" stroke-linejoin="round" class="glyphfox glyphfox-search" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M16 16l4 4"/><path d="M7.62 10.09A3.5 3.5 0 0 1 10.09 7.62"/></svg><input id="ds-input" type="search" autocomplete="off" spellcheck="false" placeholder="Search the docs" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="ds-list" :aria-expanded="String(open)" :aria-activedescendant="active >= 0 ? 'ds-opt-' + active : ''" v-model="q" @input="search()" @focus="load()" @keydown="key($event)"><kbd aria-hidden="true">/</kbd></div>
+<ul id="ds-list" role="listbox" class="ds-list" aria-label="Search the docs" hidden :hidden="!open">
+<li v-for="(r, i) in results" :key="r.u" role="option" :id="'ds-opt-' + i" :aria-selected="String(i === active)" :class="{ active: i === active }" @mousemove="active = i" @click="go(i)"><b v-text="r.t"></b><span v-text="r.p"></span></li>
+<li v-if="q && !results.length" class="ds-none" role="presentation">No results for this search.</li>
+</ul>
+<p class="sr-only" aria-live="polite" v-text="status"></p>
+</div><nav aria-label="Documentation"><div class="side-group"><h2>Get started</h2><ul><li><a href="index.html">Overview</a></li><li><a href="quick-start.html">Quick start</a></li><li><a href="concepts.html">Concepts</a></li><li><a href="your-own-game.html">Your own game</a></li></ul></div><div class="side-group"><h2>Detection</h2><ul><li><a href="protection-tiers.html">Protection tiers</a></li><li><a href="detectors.html">Detectors</a></li><li><a href="ml-model.html">ML model</a></li><li><a href="threat-model.html">Threat model</a></li></ul></div><div class="side-group"><h2>Server</h2><ul><li><a href="configuration.html">Configuration</a></li><li><a href="api.html">HTTP API</a></li><li><a href="webhooks.html">Webhooks</a></li><li><a href="bans-appeals.html">Bans and appeals</a></li><li><a href="community-review.html">Community review</a></li><li><a href="dashboard.html">Dashboard</a></li></ul></div><div class="side-group"><h2>SDKs</h2><ul><li><a href="client-sdk.html">Client SDK</a></li><li><a href="sdk-rust.html">Rust</a></li><li><a href="sdk-c.html">C</a></li><li><a href="sdk-cpp.html">C++ and Unreal Engine</a></li><li><a href="sdk-csharp.html">C# and Unity</a></li><li><a href="sdk-godot.html">Godot</a></li></ul></div><div class="side-group"><h2>Games</h2><ul><li><a href="games/cs2-counterstrikesharp.html">Counter-Strike 2 (CounterStrikeSharp)</a></li><li><a href="games/dota2-custom-games.html">Dota 2 custom games</a></li><li><a href="games/fivem.html">FiveM</a></li><li><a href="games/garrysmod.html">Garry's Mod</a></li><li><a href="games/http-bridge.html">Generic HTTP bridge</a></li><li><a href="games/minecraft-paper.html">Minecraft (Paper)</a></li><li><a href="games/rust-oxide.html">Rust game servers (Oxide/uMod)</a></li></ul></div><div class="side-group"><h2>Project</h2><ul><li><a href="privacy.html">Privacy</a></li><li><a href="faq.html" aria-current="page" class="current">FAQ</a></li><li><a href="changelog.html">Changelog</a></li></ul></div></nav></div>
+</aside>
+<article class="docs-main" aria-labelledby="doc-title">
+<nav class="crumbs" aria-label="Breadcrumb"><ol><li><a href="../">Home</a></li><li><a href="index.html">Docs</a></li><li><span aria-current="page">FAQ</span></li></ol></nav>
+<header class="doc-head"><p class="eyebrow"><span class="eb-mark" aria-hidden="true"></span>Project</p><h1 id="doc-title">FAQ</h1><p class="doc-lead">Short answers about valkyr: kernel drivers, false positives, cost, supported games, Cheat Engine, storage, roleplay servers and how to help.</p></header>
+<p class="untranslated"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.259" stroke-linecap="round" stroke-linejoin="round" class="glyphfox glyphfox-globe" aria-hidden="true"><circle cx="12" cy="12" r="10"/><ellipse cx="12" cy="12" rx="4.5" ry="10"/><path d="M2 12h20"/></svg><span>This page is not translated yet. You are reading the English version.</span></p>
+<div class="prose" lang="en">
+<h2 id="is-valkyr-a-kernel-anti-cheat">Is valkyr a kernel anti-cheat?<a class="anchor" href="#is-valkyr-a-kernel-anti-cheat" aria-hidden="true" tabindex="-1">#</a></h2>
+<p>Not by default. The server tier makes every decision and runs in user mode. The client scanner runs inside the game process without admin rights. The kernel sensor (a KMDF driver on Windows that each studio signs, eBPF on Linux) is off by default, runs only after the player opts in from the tray app, and only adds hints the server weighs. See <a href="protection-tiers.html">protection tiers</a>.</p>
+<h2 id="can-a-server-side-anti-cheat-really-catch-aimbots">Can a server side anti-cheat really catch aimbots?<a class="anchor" href="#can-a-server-side-anti-cheat-really-catch-aimbots" aria-hidden="true" tabindex="-1">#</a></h2>
+<p>Blatant ones at once, humanized ones over many engagements. The <a href="../#eval">evaluation</a> shows rates per cheat type in simulation, including the ones it misses. See the <a href="ml-model.html">ML model</a> and the <a href="threat-model.html">threat model</a>.</p>
+<h2 id="will-it-ban-my-best-players">Will it ban my best players?<a class="anchor" href="#will-it-ban-my-best-players" aria-hidden="true" tabindex="-1">#</a></h2>
+<p>It is designed not to. Enforcing actions need evidence from two independent rules or groups, correlated aim signals count as one, evidence decays, and permanent bans are off unless you turn them on. Start in log only mode and watch the verdicts first.</p>
+<h2 id="does-it-catch-cheat-engine-and-injected-dlls">Does it catch Cheat Engine and injected DLLs?<a class="anchor" href="#does-it-catch-cheat-engine-and-injected-dlls" aria-hidden="true" tabindex="-1">#</a></h2>
+<p>With the optional valkyr-guard layer, it reports known tools, foreign memory handles, code edits, remote threads and manually mapped modules as signed findings. They are hints: the server still needs its own evidence before it acts.</p>
+<h2 id="which-games-does-it-support">Which games does it support?<a class="anchor" href="#which-games-does-it-support" aria-hidden="true" tabindex="-1">#</a></h2>
+<p>Any game whose server you control: through a bridge for an existing game, the SDK for your engine, or plain HTTP. See the Games section in the sidebar and <a href="your-own-game.html">Your own game</a>.</p>
+<h2 id="does-it-work-with-gta-v-roleplay-servers">Does it work with GTA V roleplay servers?<a class="anchor" href="#does-it-work-with-gta-v-roleplay-servers" aria-hidden="true" tabindex="-1">#</a></h2>
+<p>Yes, through server side resources for FiveM, RedM, alt:V and RAGE:MP. The FiveM roleplay resource has adapters for ESX, QBCore, Qbox, ox_core and vRP, an event firewall with honeypots and economy checks.</p>
+<h2 id="where-is-the-data-stored">Where is the data stored?<a class="anchor" href="#where-is-the-data-stored" aria-hidden="true" tabindex="-1">#</a></h2>
+<p>On your machines: a single SQLite file by default, or a shared PostgreSQL database for a network of servers. See <a href="configuration.html#storage">Configuration</a>.</p>
+<h2 id="what-does-it-cost">What does it cost?<a class="anchor" href="#what-does-it-cost" aria-hidden="true" tabindex="-1">#</a></h2>
+<p>Nothing. valkyr is open source under MIT or Apache 2.0, you host it yourself and there is no paid tier.</p>
+<h2 id="can-i-use-it-next-to-another-anti-cheat">Can I use it next to another anti-cheat?<a class="anchor" href="#can-i-use-it-next-to-another-anti-cheat" aria-hidden="true" tabindex="-1">#</a></h2>
+<p>Yes. valkyr only reads server telemetry, so it does not conflict with a client side anti-cheat. Many games should combine both.</p>
+<h2 id="how-do-i-report-a-bug-or-a-bypass">How do I report a bug or a bypass?<a class="anchor" href="#how-do-i-report-a-bug-or-a-bypass" aria-hidden="true" tabindex="-1">#</a></h2>
+<p>Open an issue on <a href="https://github.com/kwy404/valkyr/issues" rel="noopener">GitHub</a>. For a bypass that would hurt servers today, ask for a private channel in the issue first instead of posting details.</p>
+</div>
+<p class="edit"><a href="https://github.com/kwy404/valkyr/blob/main/site/content/en/docs/faq.md"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.351" stroke-linecap="round" stroke-linejoin="round" class="glyphfox glyphfox-code" aria-hidden="true"><path d="M8 6l-6 6 6 6"/><path d="M16 6l6 6-6 6"/></svg>Edit this page on GitHub</a></p>
+<nav class="prevnext" aria-label="Previous / Next"><a class="pn prev" href="privacy.html"><small><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.351" stroke-linecap="round" stroke-linejoin="round" class="glyphfox glyphfox-arrow-left gf-rtl" aria-hidden="true"><style>[dir=rtl] .gf-rtl,.gf-rtl:dir(rtl){transform:scaleX(-1)}</style><path d="M20 12H4"/><path d="M10 6l-6 6 6 6"/></svg>Previous</small><b>Privacy</b></a><a class="pn next" href="changelog.html"><small>Next<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.351" stroke-linecap="round" stroke-linejoin="round" class="glyphfox glyphfox-arrow-right gf-rtl" aria-hidden="true"><style>[dir=rtl] .gf-rtl,.gf-rtl:dir(rtl){transform:scaleX(-1)}</style><path d="M4 12h16"/><path d="M14 6l6 6-6 6"/></svg></small><b>Changelog</b></a></nav>
+</article>
+<aside class="docs-toc"><nav class="toc" aria-labelledby="toc-h"><h2 id="toc-h">On this page</h2><ul><li class="l2"><a href="#is-valkyr-a-kernel-anti-cheat">Is valkyr a kernel anti-cheat?</a></li><li class="l2"><a href="#can-a-server-side-anti-cheat-really-catch-aimbots">Can a server side anti-cheat really catch aimbots?</a></li><li class="l2"><a href="#will-it-ban-my-best-players">Will it ban my best players?</a></li><li class="l2"><a href="#does-it-catch-cheat-engine-and-injected-dlls">Does it catch Cheat Engine and injected DLLs?</a></li><li class="l2"><a href="#which-games-does-it-support">Which games does it support?</a></li><li class="l2"><a href="#does-it-work-with-gta-v-roleplay-servers">Does it work with GTA V roleplay servers?</a></li><li class="l2"><a href="#where-is-the-data-stored">Where is the data stored?</a></li><li class="l2"><a href="#what-does-it-cost">What does it cost?</a></li><li class="l2"><a href="#can-i-use-it-next-to-another-anti-cheat">Can I use it next to another anti-cheat?</a></li><li class="l2"><a href="#how-do-i-report-a-bug-or-a-bypass">How do I report a bug or a bypass?</a></li></ul></nav></aside>
+</div>
+</main>
+<footer class="site-footer">
+<div class="wrap footer-grid">
+<div class="fbrand"><a class="brand" href="../../ja/" aria-label="valkyr, Home"><svg class="lockup" viewBox="0 0 212 64" width="119" height="36" aria-hidden="true" focusable="false"><path d="M2 4L26 15V35L32 47L38 35V15L62 4L32 60Z" fill="var(--mark-wing, #f5b83d)"/><path d="M29 4H35V34.5L32 40.5L29 34.5Z" fill="var(--mark-blade, #3ad7ef)"/><path transform="translate(78 19) scale(.65)" d="M0 0H8L15 25.5L22 0H30L19 40H11ZM41 0H49L60 40H52L50.4 34H39.6L38 40H30ZM41.3 27.5H48.7L45 14.5ZM70 0H77.5V32.5H93V40H70ZM100 0H107.5V16L118.5 0H127.5L114.5 19L128 40H119L107.5 23V40H100ZM137 0H145.5L151 12.5L156.5 0H165L154.75 22V40H147.25V22ZM175 0H195L202 7V17L196.5 23.5L203 40H194.5L188.5 24H182.5V40H175ZM182.5 7V17H193L195 15V9L193 7Z" fill="currentColor"/></svg></a><p>Open anti-cheat for every game. Server first, client and kernel layers optional.</p></div>
+<div class="fcol"><h2>Product</h2><ul><li><a href="../../ja/#radar">Threat radar</a></li><li><a href="../../ja/#eval">Evaluation</a></li><li><a href="../../ja/#why">Comparison</a></li><li><a href="../../ja/#download">Downloads</a></li></ul></div>
+<div class="fcol"><h2>Documentation</h2><ul><li><a href="../../ja/docs/quick-start.html">Quick start</a></li><li><a href="../../ja/docs/api.html">HTTP API</a></li><li><a href="../../ja/docs/privacy.html">Privacy</a></li><li><a href="../../ja/docs/threat-model.html">Threat model</a></li></ul></div>
+<div class="fcol"><h2>Project</h2><ul><li><a href="https://github.com/kwy404/valkyr">Source code</a></li><li><a href="https://github.com/kwy404/valkyr/issues">Issues</a></li><li><a href="https://github.com/kwy404/valkyr/releases">Releases</a></li><li><a href="../../ja/docs/changelog.html">Changelog</a></li></ul></div>
+</div>
+<div class="wrap footer-legal">
+<p>MIT or Apache 2.0 licensed. Made by <a href="https://github.com/kwy404">Alexandre Kohler</a>.</p>
+<p class="built"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.259" stroke-linecap="round" stroke-linejoin="round" class="glyphfox glyphfox-sparkles" aria-hidden="true"><path d="M10 5Q10.96 12.04 18 13Q10.96 13.96 10 21Q9.04 13.96 2 13Q9.04 12.04 10 5Z"/><path d="M19 2Q19.36 4.64 22 5Q19.36 5.36 19 8Q18.64 5.36 16 5Q18.64 4.64 19 2Z"/></svg> Built with <a href="https://github.com/kwy404/monsoon">Monsoon</a>, <a href="https://github.com/kwy404/Voodoo.js">Voodoo.js</a> and <a href="https://github.com/kwy404/glyphfox">glyphfox</a>.</p>
+<p class="tm">Game and platform names belong to their owners. They are used only to describe compatibility; valkyr is not affiliated with them.</p>
+<p class="langs"><a href="../../" hreflang="en" lang="en">English</a><a href="../../pt/" hreflang="pt-BR" lang="pt-BR">Portugues (Brasil)</a><a href="../../es/" hreflang="es" lang="es">Espanol</a><a href="../../ja/" hreflang="ja" lang="ja">Nihongo</a></p>
+</div>
+</footer>
+</body>
+</html>
