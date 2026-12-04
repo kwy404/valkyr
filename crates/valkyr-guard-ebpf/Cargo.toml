@@ -1,0 +1,39 @@
+# Linux kernel sensor (protection tier 3): eBPF programs loaded by the
+# valkyr agent with aya while a protected game runs.
+#
+# Excluded from the main workspace: it builds for the bpfel-unknown-none
+# target with a nightly toolchain and bpf-linker. CI builds it on Linux:
+#   cargo install bpf-linker
+#   cargo build --release
+# and passes target/bpfel-unknown-none/release/valkyr-guard-ebpf to the
+# agent build as VALKYR_EBPF_OBJECT. See docs/kernel-sensor.md.
+[package]
+name = "valkyr-guard-ebpf"
+description = "eBPF programs of the valkyr Linux sensor: BPF LSM ptrace_access_check plus reporting tracepoints"
+version = "0.1.0"
+edition = "2021"
+license = "MIT OR Apache-2.0"
+authors = ["Alexandre Kohler (https://github.com/kwy404)"]
+repository = "https://github.com/kwy404/valkyr"
+publish = false
+
+[dependencies]
+aya-ebpf = "0.1"
+
+[[bin]]
+name = "valkyr-guard-ebpf"
+path = "src/main.rs"
+test = false
+bench = false
+
+[profile.dev]
+opt-level = 3
+debug = false
+panic = "abort"
+overflow-checks = false
+
+[profile.release]
+panic = "abort"
+debug = 2
+lto = true
+codegen-units = 1

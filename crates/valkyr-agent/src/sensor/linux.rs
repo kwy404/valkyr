@@ -14,7 +14,7 @@
 //! agent does both itself, so the events need no signature.
 
 use super::{Output, Sensor};
-use aya::maps::{HashMap as BpfHashMap, RingBuf};
+use aya::maps::{Array as BpfArray, HashMap as BpfHashMap, RingBuf};
 use aya::programs::{Lsm, TracePoint};
 use aya::{Btf, Ebpf};
 use valkyr_sensor_proto::access::MAX_TRUSTED;
@@ -79,7 +79,19 @@ impl Sensor for EbpfSensor {
 
     fn arm(&mut self, pid: u32, trusted: [u32; MAX_TRUSTED], _session: Session) -> Result<(), String> {
         let mut bpf = Ebpf::load(OBJECT).map_err(|e| format!("load eBPF object: {e}"))?;
-        self.blocking = Self::bpf_lsm_enabled();
+        // The LSM program needs the offset of task_struct.tgid in this
+        // kernel; without it only the report only tracepoints are used.
+        let tgid_offset = std::fs::read("/sys/kernel/btf/vmlinux")
+            .ok()
+            .and_then(|b| super::btf::member_offset(&b, "task_struct", "tgid"))
+            .unwrap_or(0);
+        self.blocking = Self::bpf_lsm_enabled() && tgid_offset != 0;
+        {
+            let mut config: BpfArray<_, u32> =
+                BpfArray::try_from(bpf.map_mut("CONFIG").ok_or("missing CONFIG map")?).map_err(|e| format!("{e}"))?;
+            config.set(0, tgid_offset, 0).map_err(|e| format!("{e}"))?;
+            config.set(1, u32::from(self.blocking), 0).map_err(|e| format!("{e}"))?;
+        }
         if self.blocking {
             let btf = Btf::from_sys_fs().map_err(|e| format!("BTF: {e}"))?;
             let prog: &mut Lsm = bpf

@@ -12,6 +12,7 @@ use valkyr_sensor_proto::command::Session;
 use valkyr_sensor_proto::event::Event;
 use valkyr_tiers::SensorAvailability;
 
+pub mod btf;
 #[cfg(all(target_os = "linux", feature = "ebpf"))]
 pub mod linux;
 pub mod sim;
