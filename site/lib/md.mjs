@@ -8,6 +8,37 @@
 
 export const escHtml = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
+/**
+ * Line breaks for inline code. `s` is escaped text. A token may only break
+ * where a reader expects it: after '/', '.', '_' and ',', between the
+ * parts of a '::' path and before the '?' and '&' of a query, marked with
+ * <wbr>. Each part that holds a hyphen or other
+ * punctuation the browser would break at is kept whole in a nowrap span, so
+ * valkyr-core never ends up as "valkyr-" and "core" on two lines. Parts
+ * longer than 30 characters are left alone so they can still wrap at their
+ * own hyphens instead of overflowing a narrow screen.
+ */
+export function codeBreaks(s) {
+  return String(s).replace(/[^\s]+/g, (tok) => {
+    // Numbers such as 0.97 and v1.2 stay whole: a dot only breaks before a letter.
+    // Query strings break before '?' and '&' and after a comma.
+    const raw = tok.split(/(?<=[^/.:_]\/)(?=[\p{L}\p{N}_<&{*])|(?<=[\p{L}\p{N})\]]\.)(?=[\p{L}_])|(?<=[\p{L}\p{N}]_)(?=[\p{L}\p{N}])|(?<=[\p{L}\p{N}>)]::)(?=[\p{L}_<&*])|(?<=[\p{L}\p{N};])(?=\?|&amp;)|(?<=,)(?=[^\s,])/u);
+    // Pieces under three characters (the "e." of e.g.) join the next one.
+    const parts = [];
+    for (const p of raw) {
+      if (parts.length && parts[parts.length - 1].length < 3) parts[parts.length - 1] += p;
+      else parts.push(p);
+    }
+    if (parts.length > 1 && parts[parts.length - 1].length < 3) parts[parts.length - 2] += parts.pop();
+    return parts
+      .map((p) => {
+        const plain = p.replace(/&[a-z]+;/g, '<');
+        return /[^\p{L}\p{N}_./:]/u.test(plain) && plain.length <= 30 ? `<span class="nw">${p}</span>` : p;
+      })
+      .join('<wbr>');
+  });
+}
+
 export function slugify(s) {
   return String(s)
     .toLowerCase()
@@ -38,7 +69,7 @@ export function parseFrontMatter(src) {
 export function inline(text, link = (h) => h) {
   const codes = [];
   let s = text.replace(/`([^`]+)`/g, (_, c) => {
-    codes.push(`<code>${escHtml(c)}</code>`);
+    codes.push(`<code>${codeBreaks(escHtml(c))}</code>`);
     return `\u0000${codes.length - 1}\u0000`;
   });
   // Raw inline HTML tags the content may use are kept; everything else is escaped.

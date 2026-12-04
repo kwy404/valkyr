@@ -2,7 +2,7 @@
 // header with language menu and theme switch, footer, alternates and
 // JSON-LD. Template placeholders: {{=var}} page values, {{icon:name}}
 // glyphfox icons, {{key}} strings from site/i18n.
-import { escHtml } from './md.mjs';
+import { escHtml, codeBreaks } from './md.mjs';
 
 export function fill(tpl, t, vars, icon) {
   // Strings and icons first, page values last, so inserted content is never re-read.
@@ -137,9 +137,27 @@ export function renderPage(S, put, o) {
     },
     S.icon,
   );
-  put(relFile, keepHyphenWords(html));
+  put(relFile, breakInlineCode(keepHyphenWords(html)));
   if (!o.noindex) S.pages.push({ loc: urlOf(L), alternates });
   return relFile;
+}
+
+/**
+ * Gives every inline <code> outside <pre> the same break points as code in
+ * Markdown (codeBreaks in md.mjs): tables, option lists and the API pages
+ * build their <code> by hand. Code that already has them is left as is.
+ */
+export function breakInlineCode(html) {
+  return html
+    .split(/(<(?:pre|script|style|textarea)\b[\s\S]*?<\/(?:pre|script|style|textarea)>)/)
+    .map((part, k) =>
+      k % 2
+        ? part
+        : part.replace(/(<code\b[^>]*>)([\s\S]*?)(<\/code>)/g, (m, open, inner, close) =>
+            /<wbr>|class="nw"/.test(inner) ? m : open + inner.split(/(<[^>]*>)/).map((x, j) => (j % 2 ? x : codeBreaks(x))).join('') + close,
+          ),
+    )
+    .join('');
 }
 
 // Tags whose text is code, hidden or not markup at all: left untouched.
@@ -164,11 +182,11 @@ export function keepHyphenWords(html) {
       continue;
     }
     if (skip || !/[-:/]/.test(p)) continue;
-    // Paths such as crates/valkyr-core/src/seq.rs never break at a slash.
+    // Paths such as crates/valkyr-core/src/seq.rs only break after a slash or a dot.
     const paths = p.split(/((?:^|(?<=[\s(]))[A-Za-z][\w.-]*(?:\/[\w.-]+)+(?=[\s),.;:]|$))/);
     parts[i] = paths
       .map((seg, k) => {
-        if (k % 2) return seg.length > 40 || /^https?:/.test(seg) ? seg : `<span class="nw">${seg}</span>`;
+        if (k % 2) return /^https?:/.test(seg) ? seg : codeBreaks(seg);
         // Scope tokens such as game:<id> stay whole too. Letters include accents (enviá-la).
         return seg.replace(/[\p{L}\d][\p{L}\d_.']*(?:-[\p{L}\d_.']+)+|\b[a-z]+:&lt;\w+&gt;/gu, (w, at, s) => {
           const before = s[at - 1];

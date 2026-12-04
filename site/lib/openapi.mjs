@@ -6,12 +6,13 @@ import { escHtml as esc, inline as mdInline } from './md.mjs';
 
 // Descriptions come from docs/openapi.json. JSON shapes written there
 // without backticks are put in code, so Voodoo.js never reads them as
-// expressions.
+// expressions. A name glued to the braces (a metric label set such as
+// valkyr_flags_total{rule}) goes into the same code span.
 const inline = (text) =>
   mdInline(
     String(text || '')
       .split('`')
-      .map((part, i) => (i % 2 ? part : part.replace(/{(?:[^{}]|{[^{}]*})*}/g, (m) => '`' + m + '`')))
+      .map((part, i) => (i % 2 ? part : part.replace(/(?:[A-Za-z_][\w.]*)?{(?:[^{}]|{[^{}]*})*}/g, (m) => '`' + m + '`')))
       .join('`'),
   );
 

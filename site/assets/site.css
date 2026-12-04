@@ -184,7 +184,10 @@ pre {
   color: var(--ink);
   padding: 0.08em 0.38em;
   border-radius: 3px;
-  overflow-wrap: anywhere;
+  /* Breaks come from the <wbr> points the build adds (codeBreaks in
+     md.mjs). break-word only splits a part wider than the whole line, and
+     unlike anywhere it does not squeeze table columns. */
+  overflow-wrap: break-word;
 }
 img,
 svg {
@@ -3985,6 +3988,12 @@ code.fmt {
   display: flex;
   align-items: center;
   gap: 8px;
+}
+/* On a narrow screen the description drops below the name instead of
+   pushing past the box. */
+.schemas summary,
+.api-ref summary {
+  flex-wrap: wrap;
 }
 .schemas summary::-webkit-details-marker,
 .api-ref summary::-webkit-details-marker {
