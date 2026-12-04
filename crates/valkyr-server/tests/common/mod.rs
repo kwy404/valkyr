@@ -17,6 +17,7 @@ pub const READ: &str = "read-key-0123456789abcdef";
 pub const ADMIN: &str = "admin-key-0123456789abcdef";
 pub const JUROR1: &str = "juror1-key-0123456789abcdef";
 pub const REVIEW_FREE: &str = "review-key-0123456789abcdef";
+pub const MODERATOR: &str = "moderator-key-0123456789abcdef";
 pub const SECRET: &str = "webhook-secret-0123456789abcdef";
 
 pub fn keys_toml() -> String {
@@ -43,6 +44,10 @@ juror = 1
 name = "reviewers"
 key = "{REVIEW_FREE}"
 roles = ["review"]
+[[keys]]
+name = "moderation"
+key = "{MODERATOR}"
+roles = ["moderator"]
 "#
     )
 }
@@ -240,4 +245,64 @@ pub fn temp_dir(tag: &str) -> std::path::PathBuf {
     ));
     std::fs::create_dir_all(&d).unwrap();
     d
+}
+
+/// Start of the manual clock used by [`start_clock`].
+pub const T0: u64 = 1_764_849_600_000;
+
+/// A server whose wall clock is the returned counter (Unix ms).
+pub fn start_clock(extra: &str) -> (Running, Arc<std::sync::atomic::AtomicU64>) {
+    use std::sync::atomic::{AtomicU64, Ordering};
+    let clock = Arc::new(AtomicU64::new(T0));
+    let c = clock.clone();
+    let text = format!(
+        "[server]\nbind = \"127.0.0.1:0\"\nworkers = 3\n{extra}\n{}",
+        keys_toml()
+    );
+    let cfg = ServerConfig::from_toml(&text).expect("test config");
+    let srv =
+        valkyr_server::start_with_clock(cfg, Some(Arc::new(move || c.load(Ordering::SeqCst))))
+            .expect("server starts");
+    (srv, clock)
+}
+
+/// A JSON request with extra headers; returns the raw response.
+pub fn call_with(
+    srv: &Running,
+    method: &str,
+    path: &str,
+    key: &str,
+    body: Option<&Value>,
+    extra: &[(&str, &str)],
+) -> HttpResponse {
+    let auth = format!("Bearer {key}");
+    let mut headers: Vec<(&str, &str)> = vec![("Authorization", auth.as_str())];
+    if body.is_some() {
+        headers.push(("Content-Type", "application/json"));
+    }
+    headers.extend_from_slice(extra);
+    let bytes = body
+        .map(|b| serde_json::to_vec(b).unwrap())
+        .unwrap_or_default();
+    request(
+        method,
+        &format!("{}{}", srv.url(), path),
+        &headers,
+        &bytes,
+        Duration::from_secs(20),
+    )
+    .expect("request")
+}
+
+/// Response header by lower case name.
+pub fn header<'a>(r: &'a HttpResponse, name: &str) -> Option<&'a str> {
+    r.headers
+        .iter()
+        .find(|(k, _)| k == name)
+        .map(|(_, v)| v.as_str())
+}
+
+/// Response body as JSON.
+pub fn json(r: &HttpResponse) -> Value {
+    serde_json::from_slice(&r.body).unwrap_or(Value::Null)
 }

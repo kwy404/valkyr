@@ -22,8 +22,10 @@ curl -s -X POST http://127.0.0.1:7420/v1/matches/m1/events \
 
 - One detection engine per match plus a global trust ledger, so evidence follows a player
   from match to match and decays over time.
-- Bearer keys with roles: `ingest` (telemetry, client sessions, action polling), `read` (trust,
-  verdicts, evidence), `review` (jury), `admin` (everything, including appeals).
+- Bearer keys with roles: `ingest` (telemetry, client sessions, action polling, guard signals),
+  `read` (trust, verdicts, evidence, standing, live stream), `review` (jury), `moderator` (bans,
+  appeals, warnings, kicks, account links), `admin` (everything). Per key token bucket rate
+  limits (429 with `Retry-After`) and `Idempotency-Key` support on every POST (24 h).
 - Verdict history per player, an enforcement queue with a cursor (`GET /v1/actions`), and an
   append only audit log (JSON lines on disk plus `GET /v1/audit`).
 - Client heartbeat sessions (`valkyr-client`): protocol problems and raised tamper signals become
@@ -31,6 +33,35 @@ curl -s -X POST http://127.0.0.1:7420/v1/matches/m1/events \
 - Review jury with hidden votes, weighted by juror trust and accuracy, with an evidence snapshot
   per case and a review page at `GET /review`.
 - Prometheus metrics at `GET /metrics`, optional state persistence (`state_dir`).
+- Server truth state checks: `state` events compare what the client claims with the
+  authoritative value (`state.mismatch`) and declared bounds (`state.bounds`).
+
+## Moderation
+
+- `POST /v1/bans` with kind `shadow`, `temporary` (`duration_secs`) or `permanent` and a scope
+  (`global`, `game:<id>`, `server:<id>`, `league:<id>`). An evidence bundle (recent flags, guard
+  signals, replay ids, model scores, trust report) is stored with each ban. `DELETE
+  /v1/bans/{id}` unbans, `POST /v1/warnings` and `POST /v1/kicks` cover the lighter actions.
+- Ban waves: with `[bans] wave_mode = "interval"` or `"delay"` and `"wave": true`, bans are
+  queued (invisible to the player) and activate together, so cheat makers cannot tell which
+  build was detected. `GET /v1/waves`, `POST /v1/waves/run` (admin).
+- Appeals: `POST /v1/bans/{id}/appeals`, then uphold, overturn (lifts the ban and clears trust)
+  or reduce (`POST /v1/appeals/{id}/decision`). With `appeal_jury = true` a review case is opened.
+- Policy bans: `[bans] auto` turns enforcing verdicts into bans, `temporary` by default and
+  never `permanent` unless configured. Policy bans always go through the wave queue.
+- Account linking (`[links]`, off by default): tokens are stored only as salted SHA-256 hashes
+  and pruned after `retention_days`. `GET /v1/players/{id}/standing` is the join check: bans in
+  effect for the requested scopes plus a ban evasion risk over linked accounts.
+
+## Guard signals and the live stream
+
+`POST /v1/guard/signals` takes Ed25519 signed signal envelopes from a client agent such as
+valkyr-guard (schema: [`docs/schemas/guard-signal.schema.json`](../../docs/schemas/guard-signal.schema.json)).
+Signals map to `client.guard.<type>` rules and stay hints: a verdict built only from client
+evidence is capped at `review` unless a type is listed in `[guard] strong`.
+
+`GET /v1/stream` (role `read`) is a Server-Sent Events feed of every webhook event type, filtered
+by `types`, `player` and `match`, with heartbeats and a bounded buffer per client.
 
 The full contract is in [`docs/openapi.json`](../../docs/openapi.json); webhook bodies are
 described by the JSON Schemas in [`docs/schemas`](../../docs/schemas). Every option is shown in
@@ -38,7 +69,9 @@ described by the JSON Schemas in [`docs/schemas`](../../docs/schemas). Every opt
 
 ## Webhooks
 
-Each request carries `Valkyr-Event`, `Valkyr-Delivery` and
+Event types: `verdict`, `action`, `review.closed`, `kick`, `warning`, `ban.created`,
+`ban.activated`, `ban.updated`, `ban.revoked`, `ban.expired`, `wave.executed`, `appeal.filed`,
+`appeal.decided`, `guard.signal`. Each request carries `Valkyr-Event`, `Valkyr-Delivery` and
 
 ```
 Valkyr-Signature: t=<unix ms>,v1=<hex HMAC-SHA256(secret, "<t>.<raw body>")>
