@@ -43,7 +43,7 @@
 
     <!-- Per user components use an HKCU value as key path. -->
     <ComponentGroup Id="Docs" Directory="INSTALLFOLDER">
-      <Component Id="Docs" Guid="*">
+      <Component Id="Docs" Guid="7885551A-32AA-569B-A8B5-BA7F724D53D9">
         <RegistryValue Root="HKCU" Key="Software\valkyr\msi" Name="docs" Type="integer" Value="1" KeyPath="yes" />
         <File Id="LicenseMit" Source="$(var.SourceDir)\LICENSE-MIT" />
         <File Id="LicenseApache" Source="$(var.SourceDir)\LICENSE-APACHE" />
@@ -54,7 +54,7 @@
     </ComponentGroup>
 
     <ComponentGroup Id="Binaries" Directory="BinDir">
-      <Component Id="Binaries" Guid="*">
+      <Component Id="Binaries" Guid="5A4BB0FE-B887-5FC3-AE01-FF6A762ED0C4">
         <RegistryValue Root="HKCU" Key="Software\valkyr\msi" Name="bin" Type="integer" Value="1" KeyPath="yes" />
         <File Id="ServerExe" Source="$(var.SourceDir)\bin\valkyr-server.exe" />
         <File Id="CliExe" Source="$(var.SourceDir)\bin\valkyr.exe" />
@@ -64,14 +64,14 @@
     </ComponentGroup>
 
     <ComponentGroup Id="Sdk">
-      <Component Id="SdkLib" Directory="LibDir" Guid="*">
+      <Component Id="SdkLib" Directory="LibDir" Guid="147E5472-6151-58E2-8AEB-1FC4CECC8603">
         <RegistryValue Root="HKCU" Key="Software\valkyr\msi" Name="lib" Type="integer" Value="1" KeyPath="yes" />
         <File Id="FfiDll" Source="$(var.SourceDir)\lib\valkyr_ffi.dll" />
         <File Id="FfiImportLib" Source="$(var.SourceDir)\lib\valkyr_ffi.dll.lib" />
         <File Id="FfiStaticLib" Source="$(var.SourceDir)\lib\valkyr_ffi.lib" />
         <RemoveFolder Id="RemoveLibDir" On="uninstall" />
       </Component>
-      <Component Id="SdkHeader" Directory="IncludeDir" Guid="*">
+      <Component Id="SdkHeader" Directory="IncludeDir" Guid="7F8F53F5-D340-558C-94F6-1C8F68A6FC5F">
         <RegistryValue Root="HKCU" Key="Software\valkyr\msi" Name="include" Type="integer" Value="1" KeyPath="yes" />
         <File Id="Header" Source="$(var.SourceDir)\include\valkyr.h" />
         <RemoveFolder Id="RemoveIncludeDir" On="uninstall" />
