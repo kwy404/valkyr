@@ -26,3 +26,4 @@ shared/lua/rp_firewall.lua -> roleplay/garrysmod-darkrp/lua/valkyr/rp_firewall.l
 shared/lua/rp_state.lua -> roleplay/garrysmod-darkrp/lua/valkyr/rp_state.lua
 sdk/node/valkyr.js -> roleplay/dayz-rp/relay/valkyr.js
 shared/csharp/Valkyr.cs -> engines/unity/Runtime/Valkyr.cs
+sdk/python/valkyr.py -> minecraft/endstone/src/endstone_valkyr/valkyr.py

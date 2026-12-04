@@ -1,0 +1,8 @@
+name: Valkyr
+main: valkyr\Main
+version: 0.1.0
+api: 5.0.0
+author: kwy404
+description: Streams server events to Valkyr and applies verdicts
+permissions:
+  valkyr.admin: { default: op }

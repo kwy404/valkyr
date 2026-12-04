@@ -1,0 +1,11 @@
+# Copy to plugin_data/Valkyr/config.yml (created automatically on first start).
+base_url: "http://127.0.0.1:7420"
+api_key: "change-me"
+signing_secret: ""
+match_id: "pocketmine-main"
+frame_hz: 4
+batch_size: 40
+max_queue: 3000
+min_action: "review"
+enforce: false
+allow_ban: false
