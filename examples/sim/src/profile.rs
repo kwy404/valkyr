@@ -69,6 +69,9 @@ pub enum Cheat {
     Triggerbot,
     /// Sees through walls: tracks, pre aims and paths toward hidden enemies.
     Wallhack,
+    /// Subtle wallhack: only sometimes pre aims a hidden enemy or tracks it
+    /// through a wall, and rarely paths toward it.
+    ClosetWallhack,
     /// Radar: paths toward hidden enemies, aims like an honest player.
     Radar,
     /// ESP that also draws server decoys and glances at them.
@@ -95,7 +98,7 @@ pub enum Cheat {
 
 impl Cheat {
     /// Cheats mixed into regular matches (smurf has its own scenario).
-    pub const MATCH: [Cheat; 15] = [
+    pub const MATCH: [Cheat; 16] = [
         Cheat::BlatantAimbot,
         Cheat::HumanizedAimbot,
         Cheat::LowFovAssist,
@@ -103,6 +106,7 @@ impl Cheat {
         Cheat::Wallhack,
         Cheat::Radar,
         Cheat::EspDecoy,
+        Cheat::ClosetWallhack,
         Cheat::Speedhack,
         Cheat::Fly,
         Cheat::Teleport,
@@ -121,6 +125,7 @@ impl Cheat {
             Cheat::LowFovAssist => "low_fov_assist",
             Cheat::Triggerbot => "triggerbot",
             Cheat::Wallhack => "wallhack",
+            Cheat::ClosetWallhack => "closet_wallhack",
             Cheat::Radar => "radar",
             Cheat::EspDecoy => "esp_decoy",
             Cheat::Speedhack => "speedhack",
@@ -145,7 +150,10 @@ impl Cheat {
 
     /// Cheats that give information.
     pub fn is_info(self) -> bool {
-        matches!(self, Cheat::Wallhack | Cheat::Radar | Cheat::EspDecoy)
+        matches!(
+            self,
+            Cheat::Wallhack | Cheat::ClosetWallhack | Cheat::Radar | Cheat::EspDecoy
+        )
     }
 
     /// Cheats that break movement physics.

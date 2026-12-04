@@ -87,6 +87,31 @@ fn main() {
                 Err(e) => eprintln!("write failed: {}", e),
             }
         }
+        "ml-demo" => {
+            let arena = Arena::new();
+            let cheat = valkyr_sim::profile::Cheat::HumanizedAimbot;
+            let fixed: Option<u64> = args.get(2).and_then(|s| s.parse().ok());
+            let mut pick = None;
+            for seed in fixed.map_or(1..=40, |s| s..=s) {
+                let (doc, (honest, cheater)) = report::ml_demo(&arena, seed, 45.0, cheat);
+                if fixed.is_some() || (cheater && !honest) {
+                    pick = Some((seed, doc));
+                    break;
+                }
+            }
+            let Some((seed, doc)) = pick else {
+                eprintln!("no demo seed found");
+                std::process::exit(1);
+            };
+            let p = report::repo_root()
+                .join("docs")
+                .join("data")
+                .join("ml-demo.json");
+            match report::write_json(&p, &doc, false) {
+                Ok(()) => println!("wrote {} (seed {})", p.display(), seed),
+                Err(e) => eprintln!("write failed: {}", e),
+            }
+        }
         "quick" => {
             let seed = args.get(2).and_then(|s| s.parse().ok()).unwrap_or(1);
             let n = args.get(3).and_then(|s| s.parse().ok()).unwrap_or(6);
@@ -183,7 +208,7 @@ fn main() {
             }
         }
         _ => {
-            eprintln!("usage: valkyr-sim eval [--no-train] | train | demo | quick [seed] [matches] | diag [matches] [seconds]");
+            eprintln!("usage: valkyr-sim eval [--no-train] | train | demo | ml-demo [seed] | quick [seed] [matches] | diag [matches] [seconds]");
             std::process::exit(2);
         }
     }

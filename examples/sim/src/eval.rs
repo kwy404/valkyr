@@ -224,6 +224,13 @@ pub struct Rates {
     pub rules: BTreeMap<String, usize>,
     /// Rules that were present when Review was reached (per player match).
     pub review_rules: BTreeMap<String, usize>,
+    /// Player matches where `aim.seq` fired.
+    pub seq_fired: usize,
+    /// Player matches with at least the sequence model's window minimum.
+    pub seq_scored: usize,
+    /// Sum over player matches of the end of match log odds contributed
+    /// per evidence group (ungrouped rules under their own id).
+    pub log_odds_by_source: BTreeMap<String, f64>,
 }
 
 impl Rates {
@@ -245,6 +252,31 @@ impl Rates {
         for (k, v) in &r.rules {
             *self.rules.entry(k.clone()).or_insert(0) += *v as usize;
         }
+        if r.rules.contains_key("aim.seq") {
+            self.seq_fired += 1;
+        }
+        if let Some(rep) = r.report.as_ref() {
+            if rep.seq.aggregate.is_some() {
+                self.seq_scored += 1;
+            }
+            let ex = &rep.trust.explain;
+            for g in &ex.groups {
+                *self
+                    .log_odds_by_source
+                    .entry(g.group.clone())
+                    .or_insert(0.0) += g.applied_llr;
+            }
+            for c in ex.contributions.iter().filter(|c| c.group.is_none()) {
+                *self.log_odds_by_source.entry(c.rule.clone()).or_insert(0.0) += c.applied_llr;
+            }
+        }
+    }
+    /// Mean end of match log odds per evidence source.
+    pub fn mean_log_odds_by_source(&self) -> BTreeMap<String, f64> {
+        self.log_odds_by_source
+            .iter()
+            .map(|(k, v)| (k.clone(), *v / self.n.max(1) as f64))
+            .collect()
     }
     /// Share reviewed.
     pub fn review_rate(&self) -> f64 {
@@ -306,6 +338,11 @@ impl Table {
             }
             for (k, v) in &r.review_rules {
                 *t.review_rules.entry(k.clone()).or_insert(0) += v;
+            }
+            t.seq_fired += r.seq_fired;
+            t.seq_scored += r.seq_scored;
+            for (k, v) in &r.log_odds_by_source {
+                *t.log_odds_by_source.entry(k.clone()).or_insert(0.0) += v;
             }
         }
         t

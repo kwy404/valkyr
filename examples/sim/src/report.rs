@@ -372,6 +372,15 @@ fn family_rocs(outs: &[&MatchOutcome]) -> Vec<FamilyRoc> {
                 ("evidence from aim.* rules (llr)", |r: &PlayerResult| {
                     family_rule_score(r, &["aim."])
                 }),
+                (
+                    "sequence model aggregate (largest over checkpoints)",
+                    |r: &PlayerResult| {
+                        r.report
+                            .as_ref()
+                            .and_then(|x| x.seq.max_aggregate)
+                            .unwrap_or(-7.0)
+                    },
+                ),
             ],
         ),
         (
@@ -594,6 +603,8 @@ fn honest_rows(t: &Table) -> Vec<Value> {
                 "fp_per_1000": round(1000.0 * r.review_rate(), 2),
                 "any_flag_per_1000": round(1000.0 * r.flag_rate(), 2),
                 "rules": r.rules,
+                "aim_seq_fired": r.seq_fired,
+                "mean_log_odds_by_source": rounded(&r.mean_log_odds_by_source()),
             })
         })
         .collect()
@@ -607,7 +618,31 @@ fn cheat_row(c: Cheat, r: &Rates) -> Value {
         "median_ttd_s": r.median_ttd().map(|x| round(x, 1)),
         "matches": r.n,
         "rules": r.rules,
+        "aim_seq_fired_rate": round(r.seq_fired as f64 / r.n.max(1) as f64, 4),
+        "seq_scored_rate": round(r.seq_scored as f64 / r.n.max(1) as f64, 4),
+        "mean_log_odds_by_source": rounded(&r.mean_log_odds_by_source()),
     })
+}
+
+fn rounded(m: &BTreeMap<String, f64>) -> BTreeMap<String, f64> {
+    m.iter().map(|(k, v)| (k.clone(), round(*v, 3))).collect()
+}
+
+/// Summary of the bundled sequence model for the outputs.
+pub fn seq_model_json() -> Value {
+    match valkyr_core::seq::default_model() {
+        Some(m) => json!({
+            "name": m.name,
+            "version": m.version,
+            "parameters": m.parameters(),
+            "threshold_log_odds": m.aggregate.threshold,
+            "top_fraction": m.aggregate.top_fraction,
+            "min_windows": m.aggregate.min_windows,
+            "held_out": m.metadata.get("held_out"),
+            "trainer": m.metadata.get("command"),
+        }),
+        None => Value::Null,
+    }
 }
 
 /// Combined honest table of mixed and honest only matches.
@@ -624,6 +659,11 @@ pub fn honest_combined(e: &EvalOutput) -> Table {
             }
             for (k, v) in &r.review_rules {
                 *d.review_rules.entry(k.clone()).or_insert(0) += v;
+            }
+            d.seq_fired += r.seq_fired;
+            d.seq_scored += r.seq_scored;
+            for (k, v) in &r.log_odds_by_source {
+                *d.log_odds_by_source.entry(k.clone()).or_insert(0.0) += v;
             }
         }
     }
@@ -743,6 +783,13 @@ pub fn eval_json(e: &EvalOutput, model: &LogisticModel, info: &RunInfo) -> Value
             "negatives": r.negatives,
             "points_fpr_tpr_threshold": r.points,
         })).collect::<Vec<_>>(),
+        "seq_model": seq_model_json(),
+        "ensemble": {
+            "groups": valkyr_core::trust::default_groups().iter().map(|g| json!({
+                "group": g.name, "rules": g.rules, "cap": g.cap, "discount": g.discount,
+            })).collect::<Vec<_>>(),
+            "note": "correlated learned aim signals are combined as the strongest plus half of the others, capped, and count as one source for enforcement; mean_log_odds_by_source shows the end of match contribution per source",
+        },
         "model": {
             "name": model.name,
             "version": model.version,
@@ -756,7 +803,7 @@ pub fn eval_json(e: &EvalOutput, model: &LogisticModel, info: &RunInfo) -> Value
 
 fn md_cheats(t: &Table) -> String {
     let mut s = String::from(
-        "| cheat | player matches | detection (Review+) | any flag | median TTD s | main rules |\n|---|---:|---:|---:|---:|---|\n",
+        "| cheat | player matches | detection (Review+) | any flag | aim.seq fired | median TTD s | main rules |\n|---|---:|---:|---:|---:|---:|---|\n",
     );
     for (c, r) in &t.cheats {
         let mut rules: Vec<(&String, &usize)> = r.rules.iter().collect();
@@ -767,11 +814,12 @@ fn md_cheats(t: &Table) -> String {
             .map(|(k, v)| format!("{} ({})", k, v))
             .collect();
         s.push_str(&format!(
-            "| {} | {} | {:.1}% | {:.1}% | {} | {} |\n",
+            "| {} | {} | {:.1}% | {:.1}% | {:.1}% | {} | {} |\n",
             c.name(),
             r.n,
             100.0 * r.review_rate(),
             100.0 * r.flag_rate(),
+            100.0 * r.seq_fired as f64 / r.n.max(1) as f64,
             r.median_ttd().map_or("-".into(), |x| format!("{:.1}", x)),
             top.join(", ")
         ));
@@ -858,6 +906,7 @@ pub fn results_md(e: &EvalOutput, model: &LogisticModel, info: &RunInfo) -> Stri
             r.family, r.score, r.auc, r.positives, r.negatives
         ));
     }
+    s.push_str(&seq_md());
     s.push_str(&format!(
         "\n### Aim model\n\n`crates/valkyr-core/models/aim.json`, {} v{}, logistic regression on standardized features.\n\n",
         model.name, model.version
@@ -1048,4 +1097,186 @@ pub fn quick(seed: u64, matches: usize) -> String {
         matches.max(1),
         e.mixed.text()
     )
+}
+
+/// The sequence model part of RESULTS.md.
+pub fn seq_md() -> String {
+    let Some(m) = valkyr_core::seq::default_model() else {
+        return "\n### Sequence aim model\n\nNo bundled sequence model.\n".into();
+    };
+    let h = &m.metadata["held_out"];
+    format!(
+        "\n### Sequence aim model (`aim.seq`)\n\n`crates/valkyr-core/models/aim-seq.json`, {} v{}, a 1D temporal convolution network with {} parameters over {} input channels per tick, \
+         scored on windows of {} ticks before and {} after each shot or target acquisition. Window scores are Platt calibrated, the mean of the top {:.0}% of a player's calibrated window log odds is the match aggregate, \
+         and `aim.seq` fires when it reaches {:.2} after at least {} windows. Trained by `cargo run -p valkyr-train --release` on its own seeds (see `tools/valkyr-train/README.md`); \
+         on the trainer's held out split the window AUC is {} and the player match AUC {}, with {} of {} honest player matches over the threshold \
+         (full tables in `docs/data/ml-eval.json`). The `aim.seq fired` column above is measured in this evaluation, on seeds the model never saw.\n\n\
+         Learned and statistical aim signals (`aim.model`, `aim.seq`, `stats.outlier`, `aim.outlier`, `aim.reaction`) form the `aim_learned` evidence group: \
+         the strongest plus half of the others, capped at 4.5 log odds, counted as one source for enforcement. `mean_log_odds_by_source` in `docs/data/eval.json` \
+         lists what every source contributed at match end.\n",
+        m.name,
+        m.version,
+        m.parameters(),
+        m.channels.len(),
+        m.window.before,
+        m.window.after,
+        100.0 * m.aggregate.top_fraction,
+        m.aggregate.threshold,
+        m.aggregate.min_windows,
+        h["window_auc"],
+        h["player_match_auc"],
+        h["honest_fp_at_threshold"],
+        h["honest_player_matches"],
+    )
+}
+
+/// Roles of the sequence model demo: player 1 honest skilled, player 2 a
+/// cheater with `cheat` on a skilled hand, eight honest players around.
+pub fn ml_demo_roles(cheat: Cheat) -> Vec<Role> {
+    vec![
+        Role::Honest(Archetype::Skilled),
+        Role::Cheater(cheat, Archetype::Skilled),
+        Role::Honest(Archetype::Average),
+        Role::Honest(Archetype::Pro),
+        Role::Honest(Archetype::Casual),
+        Role::Honest(Archetype::Average),
+        Role::Honest(Archetype::Skilled),
+        Role::Honest(Archetype::ScrollHopper),
+        Role::Honest(Archetype::Pro),
+        Role::Honest(Archetype::Average),
+    ]
+}
+
+/// Sequence model demo: two players side by side (1 honest, 2 cheater)
+/// with their view angles, the angle to the nearest visible enemy, shots
+/// and the live calibrated model scores, all computed by valkyr-core.
+/// Returns the document and whether `aim.seq` fired for (honest, cheater).
+pub fn ml_demo(arena: &Arena, seed: u64, duration_s: f64, cheat: Cheat) -> (Value, (bool, bool)) {
+    use valkyr_core::math::{angles_of, wrap_deg};
+    use valkyr_core::{Event, Vec3};
+    let model = valkyr_core::seq::default_model();
+    let mut sc = Scenario::new(seed, ml_demo_roles(cheat), duration_s);
+    sc.cheat_start_s = Some(1.0);
+    let data = simulate(arena, &sc);
+    let mut engine = Engine::default();
+    engine.set_world(arena.world.clone());
+    engine.set_aim_model(load_model());
+    engine.set_seq_model(model.clone());
+    let ids = [1u64, 2u64];
+    let mut pos: BTreeMap<u64, Vec3> = BTreeMap::new();
+    let mut team: BTreeMap<u64, u32> = BTreeMap::new();
+    let mut ticks: [Vec<Value>; 2] = [Vec::new(), Vec::new()];
+    let mut frame_n = [0usize; 2];
+    let mut shots: [Vec<Value>; 2] = [Vec::new(), Vec::new()];
+    let mut flags: [Vec<Value>; 2] = [Vec::new(), Vec::new()];
+    let mut scores = [Vec::new(), Vec::new()];
+    let base = sc.time_base_ms as f64;
+    let ts = |ms: u64| round((ms as f64 - base) / 1000.0, 2);
+    let half_h = 0.9;
+    for ev in &data.events {
+        if let Event::MatchEnd(_) = ev {
+            for (k, id) in ids.iter().enumerate() {
+                scores[k] = engine.seq_scores(*id).to_vec();
+            }
+        }
+        match ev {
+            Event::Spawn(s) => {
+                team.insert(s.player, s.team);
+                pos.insert(s.player, s.position);
+            }
+            Event::Frame(f) => {
+                pos.insert(f.player, f.position);
+                if let Some(k) = ids.iter().position(|i| *i == f.player) {
+                    frame_n[k] += 1;
+                    if frame_n[k] % 2 == 0 {
+                        let eye = f.position.add(Vec3::new(0.0, 1.6, 0.0));
+                        let my_team = team.get(&f.player).copied().unwrap_or(0);
+                        let nearest = pos
+                            .iter()
+                            .filter(|(id, _)| {
+                                **id != f.player && team.get(id).copied().unwrap_or(0) != my_team
+                            })
+                            .map(|(_, p)| p.add(Vec3::new(0.0, half_h, 0.0)))
+                            .filter(|c| {
+                                eye.distance(*c) < 80.0 && arena.world.line_of_sight(eye, *c)
+                            })
+                            .map(|c| {
+                                let (ty, tp) = angles_of(c.sub(eye));
+                                (wrap_deg(ty - f.yaw), tp - f.pitch)
+                            })
+                            .min_by(|a, b| (a.0.hypot(a.1)).total_cmp(&b.0.hypot(b.1)));
+                        ticks[k].push(json!([
+                            ts(f.server_time_ms),
+                            round(wrap_deg(f.yaw), 1),
+                            round(f.pitch, 1),
+                            nearest.map(|n| round(n.0, 1)),
+                            nearest.map(|n| round(n.1, 1)),
+                        ]));
+                    }
+                }
+            }
+            Event::Shot(s) => {
+                if let Some(k) = ids.iter().position(|i| *i == s.player) {
+                    shots[k].push(json!([ts(s.server_time_ms), u8::from(s.target.is_some())]));
+                }
+            }
+            _ => {}
+        }
+        for v in engine.ingest(ev) {
+            if let Some(k) = ids.iter().position(|i| *i == v.player) {
+                for f in v.flags.iter().filter(|f| f.rule == "aim.seq") {
+                    flags[k].push(json!({"t": ts(f.server_time_ms), "summary": f.summary}));
+                }
+            }
+        }
+    }
+    let fired = (!flags[0].is_empty(), !flags[1].is_empty());
+    let players: Vec<Value> = (0..2)
+        .map(|k| {
+            let logits: Vec<f64> = scores[k].iter().map(|s| s.logit).collect();
+            let live: Vec<Value> = scores[k]
+                .iter()
+                .enumerate()
+                .map(|(n, s)| {
+                    let agg = model.as_ref().and_then(|m| {
+                        m.aggregate
+                            .aggregate(&logits[..=n], m.aggregate.min_windows)
+                    });
+                    json!([
+                        ts(s.anchor_ms),
+                        round(s.probability, 3),
+                        agg.map(|a| round(a, 2)),
+                        agg.and_then(|a| model.as_ref().map(|m| round(m.match_probability(a), 3))),
+                    ])
+                })
+                .collect();
+            json!({
+                "id": ids[k],
+                "role": sc.roles[k].label(),
+                "ticks": ticks[k],
+                "shots": shots[k],
+                "scores": live,
+                "flags": flags[k],
+            })
+        })
+        .collect();
+    let doc = json!({
+        "generator": "valkyr-sim ml-demo",
+        "seed": seed,
+        "duration_s": duration_s,
+        "cheat_start_s": 1.0,
+        "model": model.as_ref().map(|m| json!({
+            "name": m.name, "version": m.version, "parameters": m.parameters(),
+            "threshold_log_odds": m.aggregate.threshold, "min_windows": m.aggregate.min_windows,
+        })),
+        "note": "every score was precomputed by the valkyr-core sequence model (Rust inference on the simulated server events); the page only plots it. Relative angles use server positions without lag compensation and are for display.",
+        "selection": "first seed from 1 where aim.seq fires for the cheater and not for the honest player; see docs/data/ml-eval.json for rates over many matches",
+        "tick_format": ["t_s", "yaw_deg", "pitch_deg", "nearest_enemy_rel_yaw_deg", "nearest_enemy_rel_pitch_deg"],
+        "tick_downsample": 2,
+        "tick_hz": TICK_HZ,
+        "shot_format": ["t_s", "claimed_hit"],
+        "score_format": ["anchor_t_s", "window_probability", "aggregate_log_odds", "match_probability"],
+        "players": players,
+    });
+    (doc, fired)
 }

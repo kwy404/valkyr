@@ -793,8 +793,9 @@ impl<'a> Sim<'a> {
         let info_cheat = p.cheat_on(t, Cheat::Wallhack)
             || p.cheat_on(t, Cheat::Radar)
             || p.cheat_on(t, Cheat::EspDecoy);
+        let closet = p.cheat_on(t, Cheat::ClosetWallhack);
         let mut goal = None;
-        if info_cheat && p.rng.chance(0.85) {
+        if (info_cheat && p.rng.chance(0.85)) || (closet && p.rng.chance(0.2)) {
             let all = self.all_enemies(p, t);
             if let Some((_, q, _)) = all.iter().min_by(|a, b| a.2.total_cmp(&b.2)) {
                 goal = Some(*q);
@@ -832,6 +833,33 @@ impl<'a> Sim<'a> {
             p.rng.lognormal(900.0, 0.4)
         };
         let eye = p.eye();
+        if p.cheat_on(t, Cheat::ClosetWallhack) {
+            // Uses the wallhack now and then: a glance that pre aims the
+            // nearest hidden enemy, sometimes a short track through the wall.
+            let roll = p.rng.f64();
+            if roll < 0.35 {
+                let hidden = self
+                    .all_enemies(p, t)
+                    .into_iter()
+                    .filter(|e| {
+                        e.2 < 40.0
+                            && !self
+                                .arena
+                                .line_of_sight(eye, e.1.add(Vec3::new(0.0, 1.5, 0.0)))
+                    })
+                    .min_by(|a, b| a.2.total_cmp(&b.2));
+                if let Some((j, q, _)) = hidden {
+                    if roll < 0.12 {
+                        p.look = LookKind::Follow(j);
+                        p.look_gain = 0.12;
+                    } else {
+                        p.look = LookKind::Point(q.add(Vec3::new(0.0, 1.5, 0.0)));
+                        p.look_gain = 0.05 + 0.015 * lvl as f64;
+                    }
+                    return;
+                }
+            }
+        }
         if wall && p.rng.chance(0.8) {
             let all = self.all_enemies(p, t);
             if let Some((j, _, _)) = all
