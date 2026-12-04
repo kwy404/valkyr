@@ -59,6 +59,11 @@ export function lockupSvg(height = 32) {
   return `<svg class="lockup" viewBox="0 0 212 64" width="${w}" height="${height}" aria-hidden="true" focusable="false">${emblem('auto')}<path transform="translate(78 19) scale(.65)" d="${WORDMARK}" fill="currentColor"/></svg>`;
 }
 
+/** The mark alone, inline and theme aware, for small labels. */
+export function markInline(size = 18) {
+  return `<svg class="mark-inline" viewBox="0 0 64 64" width="${size}" height="${size}" aria-hidden="true" focusable="false">${emblem('auto')}</svg>`;
+}
+
 /** docs/favicon.svg: dark tile with the compact mark (no blade below 24 px). */
 export function faviconSvg() {
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="${BRAND.tile}"/><path fill="${BRAND.gold}" transform="translate(7.4 9.4) scale(.77)" d="${MARK.wings}"/></svg>\n`;
