@@ -41,7 +41,7 @@ fn nibble(c: u8) -> Result<u8, HexError> {
 /// Decodes a hex string (upper or lower case) into bytes.
 pub fn decode(s: &str) -> Result<Vec<u8>, HexError> {
     let b = s.as_bytes();
-    if b.len() % 2 != 0 {
+    if !b.len().is_multiple_of(2) {
         return Err(HexError);
     }
     b.chunks(2)

@@ -972,7 +972,7 @@ pub fn on_window(
     st.record(score, w, cfg.evidence_windows.max(1));
     let n = st.scores.len();
     let need = min_windows(cfg, model);
-    if n < need || (n - need) % cfg.check_every.max(1) != 0 || n == st.checked_at {
+    if n < need || !(n - need).is_multiple_of(cfg.check_every.max(1)) || n == st.checked_at {
         return;
     }
     st.checked_at = n;

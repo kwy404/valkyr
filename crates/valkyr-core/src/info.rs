@@ -389,7 +389,7 @@ pub fn on_frame(
         }
     }
 
-    if st.frames % 50 == 0 && !st.flagged_wallhack {
+    if st.frames.is_multiple_of(50) && !st.flagged_wallhack {
         if let Some(flag) = score(cfg, st, player, t) {
             st.flagged_wallhack = true;
             out.push(flag);
