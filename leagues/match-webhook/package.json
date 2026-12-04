@@ -1,0 +1,8 @@
+{
+  "name": "valkyr-league-adapter",
+  "version": "0.1.0",
+  "description": "Generic match server webhook adapter for private leagues and tournaments",
+  "main": "adapter.js",
+  "license": "MIT OR Apache-2.0",
+  "scripts": { "test": "node --test test/adapter.test.js" }
+}

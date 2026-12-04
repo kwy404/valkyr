@@ -1,0 +1,6 @@
+{
+  "preset": "quake3",
+  "log_file": "/srv/ioq3/baseq3/games.log",
+  "rcon": { "host": "127.0.0.1", "port": 27960, "password": "change-me" },
+  "valkyr": { "base_url": "http://127.0.0.1:7420", "api_key": "change-me", "signing_secret": "", "match_id": "q3-main", "min_action": "review", "enforce": false, "allow_ban": false }
+}

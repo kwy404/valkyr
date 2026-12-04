@@ -1,0 +1,5 @@
+{
+  "palworld": { "host": "127.0.0.1", "port": 8212, "admin_password": "change-me" },
+  "poll_seconds": 1,
+  "valkyr": { "base_url": "http://127.0.0.1:7420", "api_key": "change-me", "signing_secret": "", "match_id": "palworld-main", "frame_hz": 1, "min_action": "review", "enforce": false, "allow_ban": false }
+}
