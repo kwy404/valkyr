@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net48</TargetFramework>
+    <AssemblyName>ValkyrMod</AssemblyName>
+    <LangVersion>7.3</LangVersion>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../shared/csharp/Valkyr.cs" Link="Valkyr.cs" />
+    <!-- References come from 7DaysToDieServer_Data/Managed: Assembly-CSharp.dll, UnityEngine.CoreModule.dll, LogLibrary.dll -->
+    <Reference Include="Assembly-CSharp"><HintPath>lib/Assembly-CSharp.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="UnityEngine.CoreModule"><HintPath>lib/UnityEngine.CoreModule.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="LogLibrary"><HintPath>lib/LogLibrary.dll</HintPath><Private>false</Private></Reference>
+  </ItemGroup>
+</Project>

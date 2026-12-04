@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net48</TargetFramework>
+    <AssemblyName>ValkyrTorch</AssemblyName>
+    <LangVersion>7.3</LangVersion>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../shared/csharp/Valkyr.cs" Link="Valkyr.cs" />
+    <!-- Reference Torch.dll, Torch.API.dll, Sandbox.Game.dll, VRage*.dll from your Torch server install. -->
+    <Reference Include="Torch"><HintPath>lib/Torch.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="Torch.API"><HintPath>lib/Torch.API.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="Sandbox.Game"><HintPath>lib/Sandbox.Game.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="Sandbox.Common"><HintPath>lib/Sandbox.Common.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="VRage"><HintPath>lib/VRage.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="VRage.Game"><HintPath>lib/VRage.Game.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="VRage.Math"><HintPath>lib/VRage.Math.dll</HintPath><Private>false</Private></Reference>
+  </ItemGroup>
+</Project>
