@@ -35,7 +35,7 @@
 <script>
   // Theme before first paint: the stored choice, else the OS scheme. Monsoon
   // and the page tokens both read data-theme on <html>. On the root page only,
-  // a first visit goes to the visitor's language when that translation is done.
+  // the visitor's stored or browser language is used when that translation is done.
   (function () {
     var d = document.documentElement;
     var t = null;
@@ -45,13 +45,13 @@
     d.classList.add('js');
     if (false) {
       try {
-        if (!localStorage.getItem('valkyr-lang')) {
-          var nav = ((navigator.languages && navigator.languages[0]) || navigator.language || '').slice(0, 2).toLowerCase();
-          if (["pt","es","ja"].indexOf(nav) >= 0) {
-            localStorage.setItem('valkyr-lang', nav);
-            location.replace(nav + '/' + location.hash);
-          }
+        // A stored choice wins; a first visit follows the browser language.
+        var pick = localStorage.getItem('valkyr-lang');
+        if (!pick) {
+          pick = ((navigator.languages && navigator.languages[0]) || navigator.language || '').slice(0, 2).toLowerCase();
+          if (["pt","es","ja"].indexOf(pick) >= 0) localStorage.setItem('valkyr-lang', pick);
         }
+        if (["pt","es","ja"].indexOf(pick) >= 0) location.replace(pick + '/' + location.hash);
       } catch (e) {}
     }
   })();
@@ -72,9 +72,9 @@
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Manrope:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/monsooncss@0.2.0/dist/monsoon.min.css">
-<link rel="stylesheet" href="../../../assets/site.css?v=e04d7922b0">
+<link rel="stylesheet" href="../../../assets/site.css?v=5a671692c7">
 <script src="https://cdn.jsdelivr.net/npm/voodoojs@1.1.0/dist/voodoo.min.js" defer></script>
-<script src="../../../assets/site.js?v=4d561f389a" defer></script>
+<script src="../../../assets/site.js?v=0b0714a694" defer></script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Início","item":"https://kwy404.github.io/valkyr/pt/"},{"@type":"ListItem","position":2,"name":"Docs","item":"https://kwy404.github.io/valkyr/pt/docs/"},{"@type":"ListItem","position":3,"name":"Rust game servers (Oxide/uMod)","item":"https://kwy404.github.io/valkyr/pt/docs/games/rust-oxide.html"}]}</script>
 </head>
 <body class="bg-background text-foreground antialiased page-docs" data-base="../../../" data-lang="pt">
@@ -108,10 +108,10 @@
 <li v-if="q && !results.length" class="ds-none" role="presentation">Nenhum resultado para esta busca.</li>
 </ul>
 <p class="sr-only" aria-live="polite" v-text="status"></p>
-</div><nav aria-label="Documentação"><div class="side-group"><h2>Primeiros passos</h2><ul><li><a href="../index.html">Visão geral</a></li><li><a href="../quick-start.html">Início rápido</a></li><li><a href="../concepts.html">Conceitos</a></li><li><a href="../your-own-game.html">Seu próprio jogo</a></li></ul></div><div class="side-group"><h2>Detecção</h2><ul><li><a href="../protection-tiers.html">Camadas de proteção</a></li><li><a href="../detectors.html">Detectores</a></li><li><a href="../ml-model.html">Modelo de ML</a></li><li><a href="../threat-model.html">Modelo de ameaças</a></li></ul></div><div class="side-group"><h2>Servidor</h2><ul><li><a href="../configuration.html">Configuração</a></li><li><a href="../api.html">API HTTP</a></li><li><a href="../webhooks.html">Webhooks</a></li><li><a href="../bans-appeals.html">Banimentos e recursos</a></li><li><a href="../community-review.html">Revisão da comunidade</a></li><li><a href="../dashboard.html">Painel</a></li></ul></div><div class="side-group"><h2>SDKs</h2><ul><li><a href="../client-sdk.html">SDK de cliente</a></li><li><a href="../sdk-rust.html">Rust</a></li><li><a href="../sdk-c.html">C</a></li><li><a href="../sdk-cpp.html">C++ e Unreal Engine</a></li><li><a href="../sdk-csharp.html">C# e Unity</a></li><li><a href="../sdk-godot.html">Godot</a></li></ul></div><div class="side-group"><h2>Jogos</h2><ul><li><a href="../games/cs2-counterstrikesharp.html">Counter-Strike 2 (CounterStrikeSharp)</a></li><li><a href="../games/dota2-custom-games.html">Dota 2 custom games</a></li><li><a href="../games/fivem.html">FiveM</a></li><li><a href="../games/garrysmod.html">Garry's Mod</a></li><li><a href="../games/http-bridge.html">Generic HTTP bridge</a></li><li><a href="../games/minecraft-paper.html">Minecraft (Paper)</a></li><li><a href="../games/rust-oxide.html" aria-current="page" class="current">Rust game servers (Oxide/uMod)</a></li></ul></div><div class="side-group"><h2>Projeto</h2><ul><li><a href="../privacy.html">Privacidade</a></li><li><a href="../faq.html">FAQ</a></li><li><a href="../changelog.html">Changelog</a></li></ul></div></nav></div>
+</div><nav aria-label="Documentação"><div class="side-group"><h2>Primeiros passos</h2><ul><li><a href="../index.html">Visão geral</a></li><li><a href="../quick-start.html">Início rápido</a></li><li><a href="../concepts.html">Conceitos</a></li><li><a href="../your-own-game.html">Seu próprio jogo</a></li></ul></div><div class="side-group"><h2>Detecção</h2><ul><li><a href="../protection-tiers.html">Camadas de proteção</a></li><li><a href="../detectors.html">Detectores</a></li><li><a href="../ml-model.html">Modelo de ML</a></li><li><a href="../threat-model.html">Modelo de ameaças</a></li></ul></div><div class="side-group"><h2>Servidor</h2><ul><li><a href="../configuration.html">Configuração</a></li><li><a href="../api.html">API HTTP</a></li><li><a href="../webhooks.html">Webhooks</a></li><li><a href="../bans-appeals.html">Banimentos e recursos</a></li><li><a href="../community-review.html">Revisão da comunidade</a></li><li><a href="../dashboard.html">Painel</a></li></ul></div><div class="side-group"><h2>SDKs</h2><ul><li><a href="../client-sdk.html">SDK de cliente</a></li><li><a href="../sdk-rust.html">Rust</a></li><li><a href="../sdk-c.html">C</a></li><li><a href="../sdk-cpp.html">C++ e Unreal Engine</a></li><li><a href="../sdk-csharp.html">C# e Unity</a></li><li><a href="../sdk-godot.html">Godot</a></li></ul></div><div class="side-group"><h2>Jogos</h2><ul><li><a href="../games/cs2-counterstrikesharp.html"><span class="nw">Counter-Strike</span> 2 (CounterStrikeSharp)</a></li><li><a href="../games/dota2-custom-games.html">Dota 2 custom games</a></li><li><a href="../games/fivem.html">FiveM</a></li><li><a href="../games/garrysmod.html">Garry's Mod</a></li><li><a href="../games/http-bridge.html">Generic HTTP bridge</a></li><li><a href="../games/minecraft-paper.html">Minecraft (Paper)</a></li><li><a href="../games/rust-oxide.html" aria-current="page" class="current">Rust game servers (Oxide/uMod)</a></li></ul></div><div class="side-group"><h2>Projeto</h2><ul><li><a href="../privacy.html">Privacidade</a></li><li><a href="../faq.html">FAQ</a></li><li><a href="../changelog.html">Changelog</a></li></ul></div></nav></div>
 </aside>
 <article class="docs-main" aria-labelledby="doc-title">
-<nav class="crumbs" aria-label="Breadcrumb"><ol><li><a href="../../">Início</a></li><li><a href="../index.html">Docs</a></li><li><span aria-current="page">Rust game servers (Oxide/uMod)</span></li></ol></nav>
+<nav class="crumbs" aria-label="Trilha de navegação"><ol><li><a href="../../">Início</a></li><li><a href="../index.html">Docs</a></li><li><span aria-current="page">Rust game servers (Oxide/uMod)</span></li></ol></nav>
 <header class="doc-head"><p class="eyebrow"><span class="eb-mark" aria-hidden="true"></span>Jogos</p><h1 id="doc-title">Rust game servers (Oxide/uMod)</h1><p class="doc-lead">Como conectar Rust game servers (Oxide/uMod) ao valkyr: instale a bridge, configure e veja quais eventos e ações ela suporta.</p></header>
 
 <div class="prose">
@@ -125,12 +125,12 @@
 </dl></div>
 <div class="readme" lang="en"><p>Status: <strong>untested example</strong>. Not compiled or run (Oxide compiles plugins at load time on the server; no Rust server was available).</p>
 <h2 id="scope">Scope<a class="anchor" href="#scope" aria-hidden="true" tabindex="-1">#</a></h2>
-<p>A server side Oxide/uMod plugin for the operator's own Rust server. It reads player state the server already owns and sends it to a valkyr-server the operator runs. Nothing runs on players' machines, and it does not interact with the game's own anti-cheat. Server operators must follow the game's rules for server operators.</p>
+<p>A server side Oxide/uMod plugin for the operator's own Rust server. It reads player state the server already owns and sends it to a <span class="nw">valkyr-server</span> the operator runs. Nothing runs on players' machines, and it does not interact with the game's own <span class="nw">anti-cheat.</span> Server operators must follow the game's rules for server operators.</p>
 <h2 id="what-it-does">What it does<a class="anchor" href="#what-it-does" aria-hidden="true" tabindex="-1">#</a></h2>
 <ul><li>every <code>FrameIntervalSeconds</code>: a <code>frame</code> per active, awake player (<code>transform.position</code>, <code>eyes.rotation</code>, <code>IsOnGround()</code>);</li><li><code>OnPlayerConnected</code>, <code>OnPlayerRespawned</code>: <code>spawn</code> with the team id;</li><li><code>OnPlayerAttack</code>: <code>shot</code> with <code>target</code> (player victims) and <code>bone</code> from the hit area; weapon ids come from the <code>WeaponIds</code> config table;</li><li>batches to <code>POST /v1/matches/{match_id}/events</code> with Oxide's <code>webrequest</code>, polls <code>GET /v1/actions</code> and kicks players for the actions in <code>KickOnActions</code>; ends the match on unload.</li></ul>
 <p>The game runs on Unity: meters, Y up, yaw 0 along +Z and 90 along +X like valkyr; the euler pitch is positive looking down and is negated.</p>
 <h2 id="install">Install<a class="anchor" href="#install" aria-hidden="true" tabindex="-1">#</a></h2>
-<p>Copy <code>ValkyrBridge.cs</code> to <code>oxide/plugins/</code> (or <code>carbon/plugins/</code> if your framework is compatible), let it generate <code>oxide/config/ValkyrBridge.json</code>, set <code>ApiKey</code> to a valkyr-server key with the <code>ingest</code> role, then <code>oxide.reload ValkyrBridge</code>.</p>
+<p>Copy <code>ValkyrBridge.cs</code> to <code>oxide/plugins/</code> (or <code>carbon/plugins/</code> if your framework is compatible), let it generate <code>oxide/config/ValkyrBridge.json</code>, set <code>ApiKey</code> to a <span class="nw">valkyr-server</span> key with the <code>ingest</code> role, then <code>oxide.reload ValkyrBridge</code>.</p>
 <p>To verify against your Oxide version: <code>eyes.rotation</code>, <code>HitInfo.boneArea</code> and <code>HitArea</code> values, <code>BaseEntity.ShortPrefabName</code> of weapons, and the <code>webrequest.Enqueue</code> signature.</p></div>
 <p class="tm-note">Os nomes de jogos e plataformas pertencem aos seus donos e são usados apenas para descrever compatibilidade. O valkyr não tem vínculo com eles.</p>
 </div>
@@ -142,7 +142,7 @@
 </main>
 <footer class="site-footer">
 <div class="wrap footer-grid">
-<div class="fbrand"><a class="brand" href="../../../pt/" aria-label="valkyr, Início"><svg class="lockup" viewBox="0 0 212 64" width="119" height="36" aria-hidden="true" focusable="false"><path d="M2 4L26 15V35L32 47L38 35V15L62 4L32 60Z" fill="var(--mark-wing, #f5b83d)"/><path d="M29 4H35V34.5L32 40.5L29 34.5Z" fill="var(--mark-blade, #3ad7ef)"/><path transform="translate(78 19) scale(.65)" d="M0 0H8L15 25.5L22 0H30L19 40H11ZM41 0H49L60 40H52L50.4 34H39.6L38 40H30ZM41.3 27.5H48.7L45 14.5ZM70 0H77.5V32.5H93V40H70ZM100 0H107.5V16L118.5 0H127.5L114.5 19L128 40H119L107.5 23V40H100ZM137 0H145.5L151 12.5L156.5 0H165L154.75 22V40H147.25V22ZM175 0H195L202 7V17L196.5 23.5L203 40H194.5L188.5 24H182.5V40H175ZM182.5 7V17H193L195 15V9L193 7Z" fill="currentColor"/></svg></a><p>Anti-cheat aberto para todo jogo. Servidor primeiro, camadas de cliente e kernel opcionais.</p></div>
+<div class="fbrand"><a class="brand" href="../../../pt/" aria-label="valkyr, Início"><svg class="lockup" viewBox="0 0 212 64" width="119" height="36" aria-hidden="true" focusable="false"><path d="M2 4L26 15V35L32 47L38 35V15L62 4L32 60Z" fill="var(--mark-wing, #f5b83d)"/><path d="M29 4H35V34.5L32 40.5L29 34.5Z" fill="var(--mark-blade, #3ad7ef)"/><path transform="translate(78 19) scale(.65)" d="M0 0H8L15 25.5L22 0H30L19 40H11ZM41 0H49L60 40H52L50.4 34H39.6L38 40H30ZM41.3 27.5H48.7L45 14.5ZM70 0H77.5V32.5H93V40H70ZM100 0H107.5V16L118.5 0H127.5L114.5 19L128 40H119L107.5 23V40H100ZM137 0H145.5L151 12.5L156.5 0H165L154.75 22V40H147.25V22ZM175 0H195L202 7V17L196.5 23.5L203 40H194.5L188.5 24H182.5V40H175ZM182.5 7V17H193L195 15V9L193 7Z" fill="currentColor"/></svg></a><p><span class="nw">Anti-cheat</span> aberto para todo jogo. Servidor primeiro, camadas de cliente e kernel opcionais.</p></div>
 <div class="fcol"><h2>Produto</h2><ul><li><a href="../../../pt/#radar">Radar de ameaças</a></li><li><a href="../../../pt/#eval">Avaliação</a></li><li><a href="../../../pt/#why">Comparação</a></li><li><a href="../../../pt/#download">Downloads</a></li></ul></div>
 <div class="fcol"><h2>Documentação</h2><ul><li><a href="../../../pt/docs/quick-start.html">Início rápido</a></li><li><a href="../../../pt/docs/api.html">API HTTP</a></li><li><a href="../../../pt/docs/privacy.html">Privacidade</a></li><li><a href="../../../pt/docs/threat-model.html">Modelo de ameaças</a></li></ul></div>
 <div class="fcol"><h2>Projeto</h2><ul><li><a href="https://github.com/kwy404/valkyr">Código fonte</a></li><li><a href="https://github.com/kwy404/valkyr/issues">Issues</a></li><li><a href="https://github.com/kwy404/valkyr/releases">Releases</a></li><li><a href="../../../pt/docs/changelog.html">Changelog</a></li></ul></div>

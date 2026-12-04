@@ -35,7 +35,7 @@
 <script>
   // Theme before first paint: the stored choice, else the OS scheme. Monsoon
   // and the page tokens both read data-theme on <html>. On the root page only,
-  // a first visit goes to the visitor's language when that translation is done.
+  // the visitor's stored or browser language is used when that translation is done.
   (function () {
     var d = document.documentElement;
     var t = null;
@@ -45,13 +45,13 @@
     d.classList.add('js');
     if (false) {
       try {
-        if (!localStorage.getItem('valkyr-lang')) {
-          var nav = ((navigator.languages && navigator.languages[0]) || navigator.language || '').slice(0, 2).toLowerCase();
-          if (["pt","es","ja"].indexOf(nav) >= 0) {
-            localStorage.setItem('valkyr-lang', nav);
-            location.replace(nav + '/' + location.hash);
-          }
+        // A stored choice wins; a first visit follows the browser language.
+        var pick = localStorage.getItem('valkyr-lang');
+        if (!pick) {
+          pick = ((navigator.languages && navigator.languages[0]) || navigator.language || '').slice(0, 2).toLowerCase();
+          if (["pt","es","ja"].indexOf(pick) >= 0) localStorage.setItem('valkyr-lang', pick);
         }
+        if (["pt","es","ja"].indexOf(pick) >= 0) location.replace(pick + '/' + location.hash);
       } catch (e) {}
     }
   })();
@@ -72,9 +72,9 @@
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Manrope:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/monsooncss@0.2.0/dist/monsoon.min.css">
-<link rel="stylesheet" href="../../assets/site.css?v=e04d7922b0">
+<link rel="stylesheet" href="../../assets/site.css?v=5a671692c7">
 <script src="https://cdn.jsdelivr.net/npm/voodoojs@1.1.0/dist/voodoo.min.js" defer></script>
-<script src="../../assets/site.js?v=4d561f389a" defer></script>
+<script src="../../assets/site.js?v=0b0714a694" defer></script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"ホーム","item":"https://kwy404.github.io/valkyr/ja/"},{"@type":"ListItem","position":2,"name":"ドキュメント","item":"https://kwy404.github.io/valkyr/ja/docs/"},{"@type":"ListItem","position":3,"name":"変更履歴","item":"https://kwy404.github.io/valkyr/ja/docs/changelog.html"}]}</script>
 </head>
 <body class="bg-background text-foreground antialiased page-docs" data-base="../../" data-lang="ja">
@@ -108,10 +108,10 @@
 <li v-if="q && !results.length" class="ds-none" role="presentation">この検索に一致する結果はありません。</li>
 </ul>
 <p class="sr-only" aria-live="polite" v-text="status"></p>
-</div><nav aria-label="ドキュメント"><div class="side-group"><h2>はじめに</h2><ul><li><a href="index.html">概要</a></li><li><a href="quick-start.html">クイックスタート</a></li><li><a href="concepts.html">基本概念</a></li><li><a href="your-own-game.html">自作のゲーム</a></li></ul></div><div class="side-group"><h2>検出</h2><ul><li><a href="protection-tiers.html">保護層</a></li><li><a href="detectors.html">検出器</a></li><li><a href="ml-model.html">ML モデル</a></li><li><a href="threat-model.html">脅威モデル</a></li></ul></div><div class="side-group"><h2>サーバー</h2><ul><li><a href="configuration.html">設定</a></li><li><a href="api.html">HTTP API</a></li><li><a href="webhooks.html">Webhook</a></li><li><a href="bans-appeals.html">BAN と異議申し立て</a></li><li><a href="community-review.html">コミュニティレビュー</a></li><li><a href="dashboard.html">ダッシュボード</a></li></ul></div><div class="side-group"><h2>SDK</h2><ul><li><a href="client-sdk.html">クライアント SDK</a></li><li><a href="sdk-rust.html">Rust</a></li><li><a href="sdk-c.html">C</a></li><li><a href="sdk-cpp.html">C++ と Unreal Engine</a></li><li><a href="sdk-csharp.html">C# と Unity</a></li><li><a href="sdk-godot.html">Godot</a></li></ul></div><div class="side-group"><h2>ゲーム</h2><ul><li><a href="games/cs2-counterstrikesharp.html">Counter-Strike 2 (CounterStrikeSharp)</a></li><li><a href="games/dota2-custom-games.html">Dota 2 custom games</a></li><li><a href="games/fivem.html">FiveM</a></li><li><a href="games/garrysmod.html">Garry's Mod</a></li><li><a href="games/http-bridge.html">Generic HTTP bridge</a></li><li><a href="games/minecraft-paper.html">Minecraft (Paper)</a></li><li><a href="games/rust-oxide.html">Rust game servers (Oxide/uMod)</a></li></ul></div><div class="side-group"><h2>プロジェクト</h2><ul><li><a href="privacy.html">プライバシー</a></li><li><a href="faq.html">FAQ</a></li><li><a href="changelog.html" aria-current="page" class="current">変更履歴</a></li></ul></div></nav></div>
+</div><nav aria-label="ドキュメント"><div class="side-group"><h2>はじめに</h2><ul><li><a href="index.html">概要</a></li><li><a href="quick-start.html">クイックスタート</a></li><li><a href="concepts.html">基本概念</a></li><li><a href="your-own-game.html">自作のゲーム</a></li></ul></div><div class="side-group"><h2>検出</h2><ul><li><a href="protection-tiers.html">保護層</a></li><li><a href="detectors.html">検出器</a></li><li><a href="ml-model.html">ML モデル</a></li><li><a href="threat-model.html">脅威モデル</a></li></ul></div><div class="side-group"><h2>サーバー</h2><ul><li><a href="configuration.html">設定</a></li><li><a href="api.html">HTTP API</a></li><li><a href="webhooks.html">Webhook</a></li><li><a href="bans-appeals.html">BAN と異議申し立て</a></li><li><a href="community-review.html">コミュニティレビュー</a></li><li><a href="dashboard.html">ダッシュボード</a></li></ul></div><div class="side-group"><h2>SDK</h2><ul><li><a href="client-sdk.html">クライアント SDK</a></li><li><a href="sdk-rust.html">Rust</a></li><li><a href="sdk-c.html">C</a></li><li><a href="sdk-cpp.html">C++ と Unreal Engine</a></li><li><a href="sdk-csharp.html">C# と Unity</a></li><li><a href="sdk-godot.html">Godot</a></li></ul></div><div class="side-group"><h2>ゲーム</h2><ul><li><a href="games/cs2-counterstrikesharp.html"><span class="nw">Counter-Strike</span> 2 (CounterStrikeSharp)</a></li><li><a href="games/dota2-custom-games.html">Dota 2 custom games</a></li><li><a href="games/fivem.html">FiveM</a></li><li><a href="games/garrysmod.html">Garry's Mod</a></li><li><a href="games/http-bridge.html">Generic HTTP bridge</a></li><li><a href="games/minecraft-paper.html">Minecraft (Paper)</a></li><li><a href="games/rust-oxide.html">Rust game servers (Oxide/uMod)</a></li></ul></div><div class="side-group"><h2>プロジェクト</h2><ul><li><a href="privacy.html">プライバシー</a></li><li><a href="faq.html">FAQ</a></li><li><a href="changelog.html" aria-current="page" class="current">変更履歴</a></li></ul></div></nav></div>
 </aside>
 <article class="docs-main" aria-labelledby="doc-title">
-<nav class="crumbs" aria-label="Breadcrumb"><ol><li><a href="../">ホーム</a></li><li><a href="index.html">ドキュメント</a></li><li><span aria-current="page">変更履歴</span></li></ol></nav>
+<nav class="crumbs" aria-label="パンくずリスト"><ol><li><a href="../">ホーム</a></li><li><a href="index.html">ドキュメント</a></li><li><span aria-current="page">変更履歴</span></li></ol></nav>
 <header class="doc-head"><p class="eyebrow"><span class="eb-mark" aria-hidden="true"></span>プロジェクト</p><h1 id="doc-title">変更履歴</h1><p class="doc-lead">valkyr の変更点を新しい順に掲載します。プロジェクトはまだリリースのタグを付けていないため、main での作業を列挙しています。</p></header>
 
 <div class="prose">
@@ -120,7 +120,7 @@
 <h3 id="エンジン">エンジン<a class="anchor" href="#エンジン" aria-hidden="true" tabindex="-1">#</a></h3>
 <ul><li>移動、視点、戦闘、エイム、情報アドバンテージ、ネットワークのタイミング、経済、サーバー側の事実の状態チェックを行う検出器。</li><li>証拠の減衰、飽和、相関するルールのグループ化、判定ごとの説明を備えたベイズ的な信頼台帳。</li><li>ロジスティックのエイムモデルと、シーケンスのエイムモデル <code>aim.seq</code>。後者はキャリブレーションとオクルージョンによる説明を備えた小さな 1 次元畳み込みネットワークです。</li><li>カリング、音のカリング、位置のぼかし、おとり、ハニーポットの配置のヘルパー。</li><li>オプトインのアカウントチェック。スマーフの検出、アカウントのリンク、ゲームプレイの指紋による BAN 回避の検出。</li><li>決定論的な記録と再生。</li></ul>
 <h3 id="サーバー">サーバー<a class="anchor" href="#サーバー" aria-hidden="true" tabindex="-1">#</a></h3>
-<ul><li>v1 HTTP API、ロール付きの API キー、レート制限、冪等性キーを備えた valkyr-server。</li><li>判定、アクション、レビュー、モデレーション、Guard の信号のための署名付き Webhook。</li><li>陪審員の正確さと共謀の検出を備えたコミュニティレビュー陪審。</li><li>警告、キック、スコープ付き BAN、シャドウ BAN、BAN ウェーブ、異議申し立て。</li><li>valkyr-guard からの署名付き Guard 信号、ライブイベントストリーム、SQLite と PostgreSQL のストレージ。</li></ul>
+<ul><li>v1 HTTP API、ロール付きの API キー、レート制限、冪等性キーを備えた <span class="nw">valkyr-server</span>。</li><li>判定、アクション、レビュー、モデレーション、Guard の信号のための署名付き Webhook。</li><li>陪審員の正確さと共謀の検出を備えたコミュニティレビュー陪審。</li><li>警告、キック、スコープ付き BAN、シャドウ BAN、BAN ウェーブ、異議申し立て。</li><li><span class="nw">valkyr-guard</span> からの署名付き Guard 信号、ライブイベントストリーム、SQLite と PostgreSQL のストレージ。</li></ul>
 <h3 id="バインディング連携ツール">バインディング、連携、ツール<a class="anchor" href="#バインディング連携ツール" aria-hidden="true" tabindex="-1">#</a></h3>
 <ul><li><code>valkyr.h</code> を持つ C ABI と、C++、C#、Godot 向けのバインディング。</li><li>既存のゲーム向けのサーバー側ブリッジ。</li><li>決定論的なマッチシミュレーターと評価。<code>docs/data/</code> で公開しています。</li><li>シーケンスモデル用のシード付きトレーナー <code>valkyr-train</code>。</li><li>リリースワークフローでのセットアップアプリ、ネイティブパッケージ、アーカイブ、コンテナイメージ。</li></ul>
 </div>

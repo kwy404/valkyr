@@ -35,7 +35,7 @@
 <script>
   // Theme before first paint: the stored choice, else the OS scheme. Monsoon
   // and the page tokens both read data-theme on <html>. On the root page only,
-  // a first visit goes to the visitor's language when that translation is done.
+  // the visitor's stored or browser language is used when that translation is done.
   (function () {
     var d = document.documentElement;
     var t = null;
@@ -45,13 +45,13 @@
     d.classList.add('js');
     if (false) {
       try {
-        if (!localStorage.getItem('valkyr-lang')) {
-          var nav = ((navigator.languages && navigator.languages[0]) || navigator.language || '').slice(0, 2).toLowerCase();
-          if (["pt","es","ja"].indexOf(nav) >= 0) {
-            localStorage.setItem('valkyr-lang', nav);
-            location.replace(nav + '/' + location.hash);
-          }
+        // A stored choice wins; a first visit follows the browser language.
+        var pick = localStorage.getItem('valkyr-lang');
+        if (!pick) {
+          pick = ((navigator.languages && navigator.languages[0]) || navigator.language || '').slice(0, 2).toLowerCase();
+          if (["pt","es","ja"].indexOf(pick) >= 0) localStorage.setItem('valkyr-lang', pick);
         }
+        if (["pt","es","ja"].indexOf(pick) >= 0) location.replace(pick + '/' + location.hash);
       } catch (e) {}
     }
   })();
@@ -72,9 +72,9 @@
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Manrope:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/monsooncss@0.2.0/dist/monsoon.min.css">
-<link rel="stylesheet" href="../../assets/site.css?v=e04d7922b0">
+<link rel="stylesheet" href="../../assets/site.css?v=5a671692c7">
 <script src="https://cdn.jsdelivr.net/npm/voodoojs@1.1.0/dist/voodoo.min.js" defer></script>
-<script src="../../assets/site.js?v=4d561f389a" defer></script>
+<script src="../../assets/site.js?v=0b0714a694" defer></script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"ホーム","item":"https://kwy404.github.io/valkyr/ja/"},{"@type":"ListItem","position":2,"name":"ドキュメント","item":"https://kwy404.github.io/valkyr/ja/docs/"},{"@type":"ListItem","position":3,"name":"Godot","item":"https://kwy404.github.io/valkyr/ja/docs/sdk-godot.html"}]}</script>
 </head>
 <body class="bg-background text-foreground antialiased page-docs" data-base="../../" data-lang="ja">
@@ -108,11 +108,11 @@
 <li v-if="q && !results.length" class="ds-none" role="presentation">この検索に一致する結果はありません。</li>
 </ul>
 <p class="sr-only" aria-live="polite" v-text="status"></p>
-</div><nav aria-label="ドキュメント"><div class="side-group"><h2>はじめに</h2><ul><li><a href="index.html">概要</a></li><li><a href="quick-start.html">クイックスタート</a></li><li><a href="concepts.html">基本概念</a></li><li><a href="your-own-game.html">自作のゲーム</a></li></ul></div><div class="side-group"><h2>検出</h2><ul><li><a href="protection-tiers.html">保護層</a></li><li><a href="detectors.html">検出器</a></li><li><a href="ml-model.html">ML モデル</a></li><li><a href="threat-model.html">脅威モデル</a></li></ul></div><div class="side-group"><h2>サーバー</h2><ul><li><a href="configuration.html">設定</a></li><li><a href="api.html">HTTP API</a></li><li><a href="webhooks.html">Webhook</a></li><li><a href="bans-appeals.html">BAN と異議申し立て</a></li><li><a href="community-review.html">コミュニティレビュー</a></li><li><a href="dashboard.html">ダッシュボード</a></li></ul></div><div class="side-group"><h2>SDK</h2><ul><li><a href="client-sdk.html">クライアント SDK</a></li><li><a href="sdk-rust.html">Rust</a></li><li><a href="sdk-c.html">C</a></li><li><a href="sdk-cpp.html">C++ と Unreal Engine</a></li><li><a href="sdk-csharp.html">C# と Unity</a></li><li><a href="sdk-godot.html" aria-current="page" class="current">Godot</a></li></ul></div><div class="side-group"><h2>ゲーム</h2><ul><li><a href="games/cs2-counterstrikesharp.html">Counter-Strike 2 (CounterStrikeSharp)</a></li><li><a href="games/dota2-custom-games.html">Dota 2 custom games</a></li><li><a href="games/fivem.html">FiveM</a></li><li><a href="games/garrysmod.html">Garry's Mod</a></li><li><a href="games/http-bridge.html">Generic HTTP bridge</a></li><li><a href="games/minecraft-paper.html">Minecraft (Paper)</a></li><li><a href="games/rust-oxide.html">Rust game servers (Oxide/uMod)</a></li></ul></div><div class="side-group"><h2>プロジェクト</h2><ul><li><a href="privacy.html">プライバシー</a></li><li><a href="faq.html">FAQ</a></li><li><a href="changelog.html">変更履歴</a></li></ul></div></nav></div>
+</div><nav aria-label="ドキュメント"><div class="side-group"><h2>はじめに</h2><ul><li><a href="index.html">概要</a></li><li><a href="quick-start.html">クイックスタート</a></li><li><a href="concepts.html">基本概念</a></li><li><a href="your-own-game.html">自作のゲーム</a></li></ul></div><div class="side-group"><h2>検出</h2><ul><li><a href="protection-tiers.html">保護層</a></li><li><a href="detectors.html">検出器</a></li><li><a href="ml-model.html">ML モデル</a></li><li><a href="threat-model.html">脅威モデル</a></li></ul></div><div class="side-group"><h2>サーバー</h2><ul><li><a href="configuration.html">設定</a></li><li><a href="api.html">HTTP API</a></li><li><a href="webhooks.html">Webhook</a></li><li><a href="bans-appeals.html">BAN と異議申し立て</a></li><li><a href="community-review.html">コミュニティレビュー</a></li><li><a href="dashboard.html">ダッシュボード</a></li></ul></div><div class="side-group"><h2>SDK</h2><ul><li><a href="client-sdk.html">クライアント SDK</a></li><li><a href="sdk-rust.html">Rust</a></li><li><a href="sdk-c.html">C</a></li><li><a href="sdk-cpp.html">C++ と Unreal Engine</a></li><li><a href="sdk-csharp.html">C# と Unity</a></li><li><a href="sdk-godot.html" aria-current="page" class="current">Godot</a></li></ul></div><div class="side-group"><h2>ゲーム</h2><ul><li><a href="games/cs2-counterstrikesharp.html"><span class="nw">Counter-Strike</span> 2 (CounterStrikeSharp)</a></li><li><a href="games/dota2-custom-games.html">Dota 2 custom games</a></li><li><a href="games/fivem.html">FiveM</a></li><li><a href="games/garrysmod.html">Garry's Mod</a></li><li><a href="games/http-bridge.html">Generic HTTP bridge</a></li><li><a href="games/minecraft-paper.html">Minecraft (Paper)</a></li><li><a href="games/rust-oxide.html">Rust game servers (Oxide/uMod)</a></li></ul></div><div class="side-group"><h2>プロジェクト</h2><ul><li><a href="privacy.html">プライバシー</a></li><li><a href="faq.html">FAQ</a></li><li><a href="changelog.html">変更履歴</a></li></ul></div></nav></div>
 </aside>
 <article class="docs-main" aria-labelledby="doc-title">
-<nav class="crumbs" aria-label="Breadcrumb"><ol><li><a href="../">ホーム</a></li><li><a href="index.html">ドキュメント</a></li><li><span aria-current="page">Godot</span></li></ol></nav>
-<header class="doc-head"><p class="eyebrow"><span class="eb-mark" aria-hidden="true"></span>SDK</p><h1 id="doc-title">Godot</h1><p class="doc-lead">Godot 4 のヘッドレスサーバーで動き、HTTP で valkyr-server と通信するプレーンな GDScript のブリッジ valkyr_bridge.gd。</p></header>
+<nav class="crumbs" aria-label="パンくずリスト"><ol><li><a href="../">ホーム</a></li><li><a href="index.html">ドキュメント</a></li><li><span aria-current="page">Godot</span></li></ol></nav>
+<header class="doc-head"><p class="eyebrow"><span class="eb-mark" aria-hidden="true"></span>SDK</p><h1 id="doc-title">Godot</h1><p class="doc-lead">Godot 4 のヘッドレスサーバーで動き、HTTP で <span class="nw">valkyr-server</span> と通信するプレーンな GDScript のブリッジ valkyr_bridge.gd。</p></header>
 
 <div class="prose">
 <p><code>bindings/godot/valkyr_bridge.gd</code> は、Godot 4 の専用サーバー (ヘッドレスエクスポート) 向けのプレーンな GDScript です。隣で動く <code>valkyr-server</code> と HTTP で通信します。</p>
@@ -134,7 +134,7 @@
 </figure>
 </div>
 <p class="edit"><a href="https://github.com/kwy404/valkyr/blob/main/site/content/ja/docs/sdk-godot.md"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.351" stroke-linecap="round" stroke-linejoin="round" class="glyphfox glyphfox-code" aria-hidden="true"><path d="M8 6l-6 6 6 6"/><path d="M16 6l6 6-6 6"/></svg>GitHub でこのページを編集</a></p>
-<nav class="prevnext" aria-label="前へ / 次へ"><a class="pn prev" href="sdk-csharp.html"><small><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.351" stroke-linecap="round" stroke-linejoin="round" class="glyphfox glyphfox-arrow-left gf-rtl" aria-hidden="true"><style>[dir=rtl] .gf-rtl,.gf-rtl:dir(rtl){transform:scaleX(-1)}</style><path d="M20 12H4"/><path d="M10 6l-6 6 6 6"/></svg>前へ</small><b>C# と Unity</b></a><a class="pn next" href="games/cs2-counterstrikesharp.html"><small>次へ<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.351" stroke-linecap="round" stroke-linejoin="round" class="glyphfox glyphfox-arrow-right gf-rtl" aria-hidden="true"><style>[dir=rtl] .gf-rtl,.gf-rtl:dir(rtl){transform:scaleX(-1)}</style><path d="M4 12h16"/><path d="M14 6l6 6-6 6"/></svg></small><b>Counter-Strike 2 (CounterStrikeSharp)</b></a></nav>
+<nav class="prevnext" aria-label="前へ / 次へ"><a class="pn prev" href="sdk-csharp.html"><small><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.351" stroke-linecap="round" stroke-linejoin="round" class="glyphfox glyphfox-arrow-left gf-rtl" aria-hidden="true"><style>[dir=rtl] .gf-rtl,.gf-rtl:dir(rtl){transform:scaleX(-1)}</style><path d="M20 12H4"/><path d="M10 6l-6 6 6 6"/></svg>前へ</small><b>C# と Unity</b></a><a class="pn next" href="games/cs2-counterstrikesharp.html"><small>次へ<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.351" stroke-linecap="round" stroke-linejoin="round" class="glyphfox glyphfox-arrow-right gf-rtl" aria-hidden="true"><style>[dir=rtl] .gf-rtl,.gf-rtl:dir(rtl){transform:scaleX(-1)}</style><path d="M4 12h16"/><path d="M14 6l6 6-6 6"/></svg></small><b><span class="nw">Counter-Strike</span> 2 (CounterStrikeSharp)</b></a></nav>
 </article>
 <aside class="docs-toc"><nav class="toc" aria-labelledby="toc-h"><h2 id="toc-h">このページの内容</h2><ul><li class="l2"><a href="#使い方">使い方</a></li><li class="l2"><a href="#座標">座標</a></li><li class="l2"><a href="#ブリッジ">ブリッジ</a></li></ul></nav></aside>
 </div>

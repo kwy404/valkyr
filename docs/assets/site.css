@@ -722,7 +722,7 @@ button {
 
 /* ---------------------------------------------------------------- hero */
 
-.hero {
+.vk-hero {
   position: relative;
   overflow: hidden;
   padding: clamp(40px, 7vw, 90px) 0 48px;
@@ -777,7 +777,7 @@ button {
   gap: clamp(24px, 4vw, 56px);
 }
 .hero-title {
-  font-size: clamp(2.6rem, 6.6vw, 5.4rem);
+  font-size: clamp(2.1rem, 0.9rem + 6.2vw, 5.4rem);
   line-height: 0.98;
   text-transform: uppercase;
   letter-spacing: -0.005em;
@@ -1053,22 +1053,22 @@ button {
   background: var(--line);
   border: 1px solid var(--line);
 }
-.stat {
+.vk-stat {
   background: var(--bg);
   padding: 22px 24px;
   display: grid;
   gap: 4px;
 }
-.stat b {
+.vk-stat b {
   font-family: var(--vk-display);
   font-size: clamp(2rem, 4vw, 3rem);
   line-height: 1;
   color: var(--ink);
 }
-.stat:first-child b {
+.vk-stat:first-child b {
   color: var(--vk-gold-ink);
 }
-.stat span {
+.vk-stat span {
   color: var(--muted-ink);
   font-size: 0.9rem;
 }
@@ -1120,7 +1120,7 @@ button {
 .radar-map .floor {
   fill: transparent;
 }
-.radar-map .grid path {
+.radar-map .vk-grid path {
   stroke: var(--line);
   stroke-width: 0.15;
   fill: none;
@@ -1521,28 +1521,28 @@ button {
   gap: 8px;
   align-items: center;
 }
-.lg {
+.vk-lg {
   display: inline-block;
   width: 12px;
   height: 12px;
 }
-.lg.honest {
+.vk-lg.honest {
   background: var(--vk-cyan);
   border-radius: 50%;
 }
-.lg.cheat {
+.vk-lg.cheat {
   background: var(--vk-red);
   border-radius: 50%;
 }
-.lg.wall {
+.vk-lg.wall {
   background: color-mix(in srgb, var(--ink) 18%, transparent);
   border: 1px solid var(--line-hi);
 }
-.lg.human {
+.vk-lg.human {
   background: var(--vk-cyan);
   height: 3px;
 }
-.lg.bot {
+.vk-lg.bot {
   background: var(--vk-red);
   height: 3px;
 }
@@ -1593,7 +1593,7 @@ button {
   font-size: 13px;
   fill: var(--muted-ink);
 }
-.arch .chip {
+.arch .vk-chip {
   fill: var(--panel-lo);
   stroke: var(--line-hi);
 }
@@ -1629,7 +1629,7 @@ button {
   text-transform: uppercase;
   letter-spacing: 0.1em;
 }
-.arch .wl.hint {
+.arch .wl.vk-hint {
   fill: var(--vk-violet);
 }
 .arch-list {
@@ -1657,7 +1657,7 @@ button {
 .al-ic {
   color: var(--vk-gold-ink);
 }
-.steps {
+.vk-steps {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 16px;
@@ -2517,18 +2517,18 @@ table.data th[scope='row'] small {
 
 /* ---------------------------------------------------------------- tables */
 
-.table-wrap {
+.tbl-wrap {
   overflow-x: auto;
   max-width: 100%;
   -webkit-overflow-scrolling: touch;
   scrollbar-width: thin;
 }
-.table-wrap:focus-visible {
+.tbl-wrap:focus-visible {
   outline-offset: 0;
 }
 table.data,
 table.opts,
-table.compare,
+table.vk-compare,
 .prose table {
   width: 100%;
   border-collapse: collapse;
@@ -2680,8 +2680,8 @@ td.rules small {
   border: 1px solid var(--line);
   background: var(--panel);
 }
-table.compare th,
-table.compare td {
+table.vk-compare th,
+table.vk-compare td {
   padding: 12px 14px;
   border-bottom: 1px solid var(--line);
   text-align: left;
@@ -2689,7 +2689,7 @@ table.compare td {
   font-size: 0.85rem;
   min-width: 150px;
 }
-table.compare thead th {
+table.vk-compare thead th {
   font-family: var(--vk-display);
   font-size: 0.86rem;
   text-transform: uppercase;
@@ -2697,7 +2697,7 @@ table.compare thead th {
   color: var(--ink);
   border-bottom: 1px solid var(--line-hi);
 }
-table.compare tbody th {
+table.vk-compare tbody th {
   color: var(--ink);
   font-weight: 700;
   min-width: 140px;
@@ -2706,17 +2706,17 @@ table.compare tbody th {
   background: var(--panel);
   z-index: 1;
 }
-table.compare td {
+table.vk-compare td {
   color: var(--text);
 }
-table.compare td > span:last-child {
+table.vk-compare td > span:last-child {
   display: block;
   margin-top: 2px;
 }
-table.compare .hl {
+table.vk-compare .hl {
   background: var(--vk-gold-soft);
 }
-table.compare thead th.hl {
+table.vk-compare thead th.hl {
   color: var(--vk-gold-ink);
   box-shadow: inset 0 2px 0 var(--vk-gold);
 }
@@ -3036,9 +3036,12 @@ table.compare thead th.hl {
   gap: 12px;
 }
 .itile {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
+  /* Rows line up across a row of cards: head, badge, method, tags, link. */
+  display: grid;
+  grid-row: span 5;
+  grid-template-rows: subgrid;
+  row-gap: 8px;
+  min-width: 0;
   padding: 16px;
   background: linear-gradient(180deg, var(--panel-hi), var(--panel));
   border: 1px solid var(--line);
@@ -3051,15 +3054,29 @@ table.compare thead th.hl {
 .itile.own {
   border-style: dashed;
 }
-.itile-head {
-  display: grid;
-  grid-template-columns: auto 1fr;
-  gap: 12px;
-  align-items: center;
+.itile[hidden] {
+  display: none;
 }
-.itile-head .status {
-  grid-column: 1 / -1;
-  justify-self: start;
+.itile-head {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  min-width: 0;
+}
+.itile-title {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-wrap: break-word;
+}
+.itile-art {
+  flex: none;
+}
+.itile-badge {
+  margin: 0;
+}
+.itile-badge:empty,
+.itile-fw:empty {
+  min-height: 0;
 }
 .itile-art {
   display: grid;
@@ -3109,7 +3126,7 @@ table.compare thead th.hl {
   flex-wrap: wrap;
 }
 .itile .more {
-  margin-top: auto;
+  align-self: end;
 }
 
 /* ---------------------------------------------------------------- downloads */
@@ -3936,7 +3953,7 @@ h4:hover > .anchor {
   border-left: 3px solid var(--vk-gold);
   background: var(--panel);
 }
-.prose .table-wrap {
+.prose .tbl-wrap {
   margin: 1.2em 0;
   border: 1px solid var(--line);
   background: var(--panel);
@@ -4398,24 +4415,24 @@ code.fmt {
   align-items: center;
   gap: 6px;
 }
-.lg {
+.vk-lg {
   display: inline-block;
   width: 16px;
   height: 3px;
 }
-.lg.err {
+.vk-lg.err {
   background: var(--vk-cyan);
 }
-.lg.agg {
+.vk-lg.agg {
   background: var(--vk-gold);
 }
-.lg.bar {
+.vk-lg.bar {
   height: 10px;
   width: 8px;
   background: var(--vk-violet);
   opacity: 0.6;
 }
-.lg.thr {
+.vk-lg.thr {
   background: repeating-linear-gradient(90deg, var(--vk-red-ink) 0 5px, transparent 5px 8px);
 }
 .tbl-h {
@@ -4590,7 +4607,7 @@ code.fmt {
   .feed {
     max-height: 380px;
   }
-  .steps,
+  .vk-steps,
   .tier-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -4705,7 +4722,7 @@ code.fmt {
   .hero-stats {
     grid-template-columns: 1fr;
   }
-  .steps,
+  .vk-steps,
   .tier-grid,
   .bento,
   .aud-grid,
@@ -4901,4 +4918,83 @@ code.fmt {
     margin: -4% auto 0;
     animation: none;
   }
+}
+/* Hyphenated words stay on one line (see keepHyphenWords in page.mjs). */
+.nw {
+  white-space: nowrap;
+}
+/* Comparison table: even columns, headers wrap between words only, and
+   the table scrolls inside its own box on narrow screens. */
+table.vk-compare {
+  table-layout: fixed;
+  min-width: 940px;
+}
+table.vk-compare th,
+table.vk-compare td {
+  min-width: 0;
+  overflow-wrap: normal;
+  hyphens: manual;
+}
+table.vk-compare thead th:first-child,
+table.vk-compare tbody th {
+  width: 190px;
+}
+.compare-wrap {
+  overflow-x: auto;
+  max-width: 100%;
+}
+/* Decorative hero layers never widen the page. */
+.hero-bg {
+  overflow: clip;
+}
+html {
+  overflow-x: clip;
+}
+.itiles {
+  grid-template-columns: repeat(auto-fill, minmax(min(250px, 100%), 1fr));
+}
+.dl-file {
+  margin: -6px 0 0;
+  font-family: var(--vk-mono);
+  font-size: 0.78rem;
+  color: var(--muted-ink);
+  overflow-wrap: anywhere;
+}
+.dl-main .btn-vk > span {
+  min-width: 0;
+}
+@media (max-width: 980px) {
+  .footer-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 420px) {
+  .footer-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Single column grids never grow past the viewport. */
+@media (max-width: 980px) {
+  .ml-split, .ml-grid, .eval-split, .code-grid, .apps-grid, .store, .five-grid, .dl-hero, .not-enough, .rt-console, .aim-body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.dl-hero > *, .dl-main > *, .dl-side > *, .dl-extra > * {
+  min-width: 0;
+  max-width: 100%;
+}
+svg.viz {
+  overflow: hidden;
+}
+.fcol h2 {
+  letter-spacing: 0.1em;
+  overflow-wrap: break-word;
+}
+svg.mock {
+  overflow: hidden;
+}
+.fc-time,
+.fv-time {
+  white-space: nowrap;
 }
