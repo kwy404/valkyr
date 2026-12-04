@@ -1,0 +1,33 @@
+{
+  "locale": "pt",
+  "valkyr": {
+    "baseUrl": "http://127.0.0.1:7420",
+    "apiKey": "change-me",
+    "signingSecret": "",
+    "matchId": "ragemp-main",
+    "enforce": false,
+    "allowBan": false,
+    "restrictMinutes": 1440,
+    "minAction": "review",
+    "frameHz": 4
+  },
+  "localEnforce": false,
+  "honeypotAction": "ban",
+  "discord": { "webhook": "", "username": "Valkyr", "mention": "" },
+  "firewall": {
+    "strict": false,
+    "events": {
+      "shop:buy": { "args": [{ "t": "string", "maxLen": 32, "pattern": "^[a-z_]+$" }, { "t": "number", "int": true, "min": 1, "max": 20 }], "rate": { "max": 3, "perMs": 2000 } },
+      "job:payout": { "args": [{ "t": "number", "min": 1, "max": 1500 }], "rate": { "max": 1, "perMs": 30000 } }
+    },
+    "monitor": {},
+    "honeypots": ["valkyr:bait:giveMoney", "valkyr:bait:setAdmin", "valkyr:bait:spawnItem", "valkyr:bait:giveWeapon"]
+  },
+  "state": { "blacklist": { "vehicle": [], "weapon": [], "explosion": [] } },
+  "economy": {
+    "maxGainPerEvent": { "default": 25000 },
+    "maxGainPerMinute": { "default": 60000 },
+    "jobPayoutCap": { "police": 3000, "mechanic": 2500, "taxi": 1500 },
+    "blacklistedItems": ["weapon_rpg", "weapon_minigun"]
+  }
+}
