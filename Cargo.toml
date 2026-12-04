@@ -11,6 +11,7 @@ members = [
     "crates/valkyr-ipc",
     "crates/valkyr-agent",
     "crates/valkyr-tray",
+    "crates/valkyr-scan",
 ]
 # Built only by their own toolchains (WDK on Windows, bpf-linker on Linux).
 exclude = [

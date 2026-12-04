@@ -1,0 +1,57 @@
+{
+  "version": 1,
+  "issued_ms": 1764806400000,
+  "expires_ms": 1796342400000,
+  "tools": [
+    {
+      "id": "tool.cheat_engine",
+      "processes": ["cheatengine-x86_64.exe", "cheatengine-x86_64-sse4-avx2.exe", "cheatengine-i386.exe", "cheatengine.exe"],
+      "weight": 0.5
+    },
+    {
+      "id": "tool.reclass",
+      "processes": ["reclass.net.exe", "reclass.exe", "reclassex.exe", "reclassex64.exe"],
+      "weight": 0.45
+    },
+    {
+      "id": "tool.x64dbg",
+      "processes": ["x64dbg.exe", "x32dbg.exe", "x96dbg.exe"],
+      "weight": 0.35
+    },
+    {
+      "id": "tool.system_informer",
+      "processes": ["processhacker.exe", "systeminformer.exe"],
+      "weight": 0.1
+    }
+  ],
+  "drivers": [
+    { "id": "driver.cheat_engine", "files": ["dbk64.sys", "dbk32.sys"], "weight": 0.5 },
+    { "id": "driver.system_informer", "files": ["kprocesshacker.sys", "ksysteminformer.sys", "systeminformer.sys"], "weight": 0.15 },
+    { "id": "driver.iqvw64e", "files": ["iqvw64e.sys"], "weight": 0.4 },
+    { "id": "driver.capcom", "files": ["capcom.sys"], "weight": 0.5 },
+    { "id": "driver.rtcore64", "files": ["rtcore64.sys"], "weight": 0.35 },
+    { "id": "driver.gdrv", "files": ["gdrv.sys"], "weight": 0.35 },
+    { "id": "driver.dbutil", "files": ["dbutil_2_3.sys"], "weight": 0.35 }
+  ],
+  "benign_handle_holders": [
+    "csrss.exe", "lsass.exe", "services.exe", "wininit.exe", "svchost.exe",
+    "steam.exe", "steamwebhelper.exe", "gameoverlayui.exe", "gameoverlayui64.exe"
+  ],
+  "allowed_module_hashes": [],
+  "allowed_module_names": [],
+  "watched_exports": [
+    "ntdll.dll!LdrLoadDll",
+    "ntdll.dll!NtProtectVirtualMemory",
+    "ntdll.dll!NtQueryVirtualMemory",
+    "ntdll.dll!NtQuerySystemInformation",
+    "ntdll.dll!NtQueryInformationThread",
+    "ntdll.dll!NtReadVirtualMemory",
+    "ntdll.dll!KiUserExceptionDispatcher",
+    "kernelbase.dll!LoadLibraryExW",
+    "kernelbase.dll!VirtualProtect",
+    "user32.dll!GetAsyncKeyState",
+    "user32.dll!SendInput",
+    "win32u.dll!NtUserGetAsyncKeyState",
+    "win32u.dll!NtUserSendInput"
+  ]
+}
