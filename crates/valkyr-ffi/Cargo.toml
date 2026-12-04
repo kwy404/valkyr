@@ -18,4 +18,9 @@ crate-type = ["cdylib", "staticlib", "rlib"]
 [dependencies]
 valkyr-core = { workspace = true }
 valkyr-client = { workspace = true }
+valkyr-sys = { workspace = true }
+serde = { workspace = true }
 serde_json = { workspace = true }
+
+[dev-dependencies]
+cc = "1"
