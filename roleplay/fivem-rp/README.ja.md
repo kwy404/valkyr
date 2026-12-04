@@ -10,6 +10,9 @@ FiveMのロールプレイ向け総合保護スイート。ハニーポット付
 <img src="../../docs/art/icons/cat-roleplay.svg" width="20" height="20" alt=""> カテゴリ: ロールプレイ  
 <img src="../../docs/art/icons/step-verify.svg" width="20" height="20" alt=""> ステータス: **ローカルで構文・コンパイル確認済み**
 
+## Kastorを使用
+保存には同じ作者のTypeScript製ORM [Kastor](https://github.com/kwy404/kastor)（npmの `kastor-orm` 0.2.0）を使い、素のTypeScriptスキーマと読みやすいSQLマイグレーションで定義します。任意機能です。
+
 フレームワーク: `ESX`, `QBCore`, `Qbox`, `ox_core`, `vRP`, `vRPex`, `txAdmin`
 
 ## <img src="../../docs/art/icons/step-download.svg" width="20" height="20" alt=""> 仕組み

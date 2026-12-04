@@ -10,6 +10,9 @@ La suite completa de protección para roleplay en FiveM: firewall de eventos con
 <img src="../../docs/art/icons/cat-roleplay.svg" width="20" height="20" alt=""> Categoría: Roleplay  
 <img src="../../docs/art/icons/step-verify.svg" width="20" height="20" alt=""> Estado: **Sintaxis o compilación verificada en local**
 
+## Hecho con Kastor
+El almacenamiento usa [Kastor](https://github.com/kwy404/kastor) (`kastor-orm` 0.2.0 en npm), el ORM TypeScript del mismo autor, con un esquema TypeScript simple y migraciones SQL legibles. Es opcional.
+
 Frameworks: `ESX`, `QBCore`, `Qbox`, `ox_core`, `vRP`, `vRPex`, `txAdmin`
 
 ## <img src="../../docs/art/icons/step-download.svg" width="20" height="20" alt=""> Cómo funciona

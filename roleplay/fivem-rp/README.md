@@ -10,6 +10,9 @@ The full roleplay protection suite for FiveM: event firewall with honeypots, ent
 <img src="../../docs/art/icons/cat-roleplay.svg" width="20" height="20" alt=""> Category: Roleplay  
 <img src="../../docs/art/icons/step-verify.svg" width="20" height="20" alt=""> Status: **Syntax or compile checked locally**
 
+## Built with Kastor
+Storage is built on [Kastor](https://github.com/kwy404/kastor) (`kastor-orm` 0.2.0 on npm), the TypeScript ORM by the same author, used through a plain TypeScript schema and readable SQL migrations. It is optional.
+
 Frameworks: `ESX`, `QBCore`, `Qbox`, `ox_core`, `vRP`, `vRPex`, `txAdmin`
 
 ## <img src="../../docs/art/icons/step-download.svg" width="20" height="20" alt=""> How it works
