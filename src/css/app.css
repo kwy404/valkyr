@@ -588,7 +588,7 @@ svg.i.xl { width: 28px; height: 28px; }
 .vk-map .floor-grid line { stroke: var(--vk-grid-line); }
 .vk-map .wall { fill: var(--vk-map-wall); stroke: var(--vk-map-wall-edge); stroke-width: .6; }
 .vk-map .site { fill: none; stroke: color-mix(in oklab, var(--vk-gold) 50%, transparent); stroke-dasharray: 3 3; }
-.vk-map .site-label { font: 700 9px var(--vk-display); fill: var(--vk-gold-text); letter-spacing: .1em; }
+.vk-map .site-label { font: 700 4px var(--vk-display); fill: var(--vk-gold-text); letter-spacing: .1em; }
 .vk-map .p { transition: transform .9s linear; }
 .vk-map .p .body { stroke: var(--vk-map-floor); stroke-width: 1.6; }
 .vk-map .p .cone { opacity: .16; }
@@ -599,7 +599,7 @@ svg.i.xl { width: 28px; height: 28px; }
 .vk-map .p.dead { opacity: .3; }
 .vk-map .p .ring { fill: none; stroke: var(--vk-red); stroke-width: 1.5; opacity: 0; }
 .vk-map .p.sus .ring { opacity: 1; animation: vk-ring 1.4s ease-out infinite; transform-box: fill-box; transform-origin: center; }
-.vk-map .p .lbl { font: 600 6.5px var(--vk-mono); fill: var(--vk-ink2); }
+.vk-map .p .lbl { font: 600 2.2px var(--vk-mono); paint-order: stroke; stroke: var(--vk-map-floor); stroke-width: .5px; fill: var(--vk-ink2); }
 .vk-map .p.sel .body { stroke: var(--vk-gold); stroke-width: 2.2; }
 .vk-map .shot { stroke: var(--vk-gold); stroke-width: .8; opacity: .9; animation: vk-shot .6s ease-out forwards; }
 @keyframes vk-ring { 0% { transform: scale(.7); opacity: 1; } 100% { transform: scale(1.8); opacity: 0; } }
