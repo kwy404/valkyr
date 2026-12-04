@@ -1,0 +1,27 @@
+# JavaScript packages: SDK client, RP checks and glue
+sdk/node/valkyr.js -> shared/js/valkyr.js
+shared/js/valkyr.js -> roleplay/altv-rp/valkyr.js
+shared/js/rp.js -> roleplay/altv-rp/rp.js
+shared/js/rpglue.js -> roleplay/altv-rp/rpglue.js
+shared/js/valkyr.js -> roleplay/ragemp-rp/packages/valkyr/valkyr.js
+shared/js/rp.js -> roleplay/ragemp-rp/packages/valkyr/rp.js
+shared/js/rpglue.js -> roleplay/ragemp-rp/packages/valkyr/rpglue.js
+# MTA:SA
+shared/lua/valkyr_core.lua -> roleplay/mtasa-rp/lib/valkyr_core.lua
+shared/lua/rp_firewall.lua -> roleplay/mtasa-rp/lib/rp_firewall.lua
+shared/lua/rp_state.lua -> roleplay/mtasa-rp/lib/rp_state.lua
+roleplay/fivem-rp/server/locale.lua -> roleplay/mtasa-rp/locale.lua
+# Roblox (Luau)
+shared/lua/valkyr_core.lua -> engines/roblox/src/Core.luau
+shared/lua/sha256_bit32.lua -> engines/roblox/src/Sha256.luau
+engines/roblox/src/Config.luau -> roleplay/roblox-rp/src/Config.luau
+shared/lua/valkyr_core.lua -> roleplay/roblox-rp/src/Core.luau
+shared/lua/sha256_bit32.lua -> roleplay/roblox-rp/src/Sha256.luau
+shared/lua/rp_firewall.lua -> roleplay/roblox-rp/src/Firewall.luau
+shared/lua/rp_state.lua -> roleplay/roblox-rp/src/State.luau
+engines/roblox/src/init.luau -> roleplay/roblox-rp/src/init.luau
+# Garry's Mod
+shared/lua/valkyr_core.lua -> roleplay/garrysmod-darkrp/lua/valkyr/valkyr_core.lua
+shared/lua/rp_firewall.lua -> roleplay/garrysmod-darkrp/lua/valkyr/rp_firewall.lua
+shared/lua/rp_state.lua -> roleplay/garrysmod-darkrp/lua/valkyr/rp_state.lua
+sdk/node/valkyr.js -> roleplay/dayz-rp/relay/valkyr.js
