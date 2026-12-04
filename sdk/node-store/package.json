@@ -1,0 +1,22 @@
+{
+  "name": "valkyr-store",
+  "version": "0.1.0",
+  "description": "Optional database store for Valkyr server integrations: ban cache, trust cache and offline event queue, on Kastor. Falls back to memory without a database.",
+  "license": "MIT OR Apache-2.0",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "files": ["dist", "migrations"],
+  "engines": { "node": ">=18.18" },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "migrations": "node scripts/gen-migrations.mjs",
+    "test": "npm run build && node --test test/store.test.js"
+  },
+  "peerDependencies": { "kastor-orm": "0.2.0" },
+  "peerDependenciesMeta": { "kastor-orm": { "optional": true } },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "kastor-orm": "0.2.0",
+    "typescript": "^5.6.0"
+  }
+}

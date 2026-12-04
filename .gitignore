@@ -6,3 +6,4 @@ build/
 bin/
 obj/
 *.class
+sdk/node-store/dist/
