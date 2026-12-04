@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=valkyr
+Comment=Open anti-cheat server and command line tool
+Exec=valkyr
+Icon=valkyr
+Terminal=true
+Categories=Development;Network;

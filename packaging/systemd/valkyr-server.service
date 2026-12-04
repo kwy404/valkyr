@@ -1,0 +1,71 @@
+# Hardened systemd unit for valkyr-server.
+#
+# Installed (not enabled) by the .deb and .rpm packages. Enable it yourself
+# after writing /etc/valkyr/valkyr.toml (for example with `valkyr init
+# --path /etc/valkyr/valkyr.toml`, then set state_dir = "/var/lib/valkyr"):
+#
+#   sudo systemctl enable --now valkyr-server
+#
+# The service runs as a transient user (DynamicUser), can write only to
+# /var/lib/valkyr, and sees a read only view of the rest of the system.
+
+[Unit]
+Description=valkyr anti-cheat server (HTTP API, trust ledger, review jury)
+Documentation=https://kwy404.github.io/valkyr/
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/valkyr-server --config /etc/valkyr/valkyr.toml
+Restart=on-failure
+RestartSec=2s
+
+# Identity and files.
+DynamicUser=yes
+StateDirectory=valkyr
+StateDirectoryMode=0700
+ConfigurationDirectory=valkyr
+ConfigurationDirectoryMode=0750
+WorkingDirectory=/var/lib/valkyr
+UMask=0077
+
+# Filesystem.
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectProc=invisible
+ProcSubset=pid
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+
+# Privileges.
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+AmbientCapabilities=
+RestrictSUIDSGID=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+RestrictRealtime=yes
+RestrictNamespaces=yes
+RemoveIPC=yes
+PrivateUsers=yes
+
+# Network and system calls.
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallFilter=~@privileged @resources
+SystemCallErrorNumber=EPERM
+
+# Limits.
+LimitNOFILE=65536
+TasksMax=256
+
+[Install]
+WantedBy=multi-user.target

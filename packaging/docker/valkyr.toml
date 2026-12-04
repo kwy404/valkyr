@@ -1,0 +1,10 @@
+# Default configuration of the valkyr-server container image.
+#
+# It has no API keys, so the server answers only /v1/health, /metrics and
+# /review. Mount your own file over /etc/valkyr/valkyr.toml (create one with
+# `valkyr init`) and keep bind = "0.0.0.0:7420" and
+# state_dir = "/var/lib/valkyr" so the port mapping and volume work.
+
+[server]
+bind = "0.0.0.0:7420"
+state_dir = "/var/lib/valkyr"

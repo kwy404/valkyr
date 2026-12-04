@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="660" height="400" viewBox="0 0 660 400">
+  <!-- valkyr disk image background: drag the Valkyr folder (left, at
+       170,210) onto Applications (right, at 490,210). Finder draws the icon
+       labels in dark text, so the art stays light. Rendered to
+       dmg-background.png (660x400) and dmg-background@2x.png (1320x800). -->
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0.35" y2="1">
+      <stop offset="0" stop-color="#f4f7fd"/>
+      <stop offset="1" stop-color="#dfe6f4"/>
+    </linearGradient>
+    <linearGradient id="sweep" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#7fd8ff" stop-opacity="0"/>
+      <stop offset="0.5" stop-color="#7fd8ff" stop-opacity="0.22"/>
+      <stop offset="1" stop-color="#7fd8ff" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="arrow" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#7fd8ff"/>
+      <stop offset="1" stop-color="#ffbe55"/>
+    </linearGradient>
+    <linearGradient id="steel" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="1" stop-color="#b9c4dc"/>
+    </linearGradient>
+  </defs>
+  <rect width="660" height="400" fill="url(#bg)"/>
+  <polygon points="250,400 470,0 590,0 370,400" fill="url(#sweep)"/>
+  <polygon points="40,400 260,0 300,0 80,400" fill="url(#sweep)" opacity="0.6"/>
+  <!-- Faint winged helm watermark, top centre. -->
+  <g transform="translate(330 70) scale(0.62)" opacity="0.5">
+    <g fill="url(#steel)" stroke="#9fb3d6" stroke-width="1.2">
+      <polygon points="20,-18 64,-54 55,-34 23,-7"/>
+      <polygon points="23,-7 70,-30 58,-15 24,4"/>
+      <polygon points="24,4 64,-6 52,5 22,14"/>
+      <polygon points="-20,-18 -64,-54 -55,-34 -23,-7"/>
+      <polygon points="-23,-7 -70,-30 -58,-15 -24,4"/>
+      <polygon points="-24,4 -64,-6 -52,5 -22,14"/>
+      <polygon points="0,-40 15,-32 23,-14 24,8 17,28 5,38 0,34 -5,38 -17,28 -24,8 -23,-14 -15,-32" stroke="#ffbe55"/>
+    </g>
+    <polygon points="0,-40 2.2,-30 1.4,-6 -1.4,-6 -2.2,-30" fill="#ffbe55"/>
+    <g fill="#1a2342">
+      <polygon points="3.5,-3 18,-8 17,0 3.5,3"/>
+      <polygon points="-3.5,-3 -18,-8 -17,0 -3.5,3"/>
+      <polygon points="4,9 16,6 11.5,25 4,30"/>
+      <polygon points="-4,9 -16,6 -11.5,25 -4,30"/>
+    </g>
+  </g>
+  <!-- Arrow from the folder to Applications. -->
+  <g transform="translate(0 200)">
+    <rect x="262" y="-3" width="118" height="6" rx="3" fill="url(#arrow)"/>
+    <polygon points="378,-14 404,0 378,14" fill="#ffbe55"/>
+  </g>
+  <text x="330" y="352" text-anchor="middle" font-family="-apple-system, Helvetica, Arial, sans-serif"
+        font-size="15" fill="#3a4766">Drag Valkyr to Applications</text>
+  <text x="330" y="374" text-anchor="middle" font-family="-apple-system, Helvetica, Arial, sans-serif"
+        font-size="11" fill="#6b7896">Open anti-cheat for every game. No kernel driver, no spying.</text>
+</svg>

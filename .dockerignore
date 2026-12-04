@@ -1,0 +1,11 @@
+# Keep the build context small: only what cargo needs.
+target
+**/target
+.git
+.github
+.notes
+**/node_modules
+site
+dist
+docs/assets
+*.pdb

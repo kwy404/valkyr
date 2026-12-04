@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  valkyr per user MSI (WiX v4). Installs to %LOCALAPPDATA%\Programs\valkyr
+  without administrator rights, adds bin to the user PATH and removes
+  everything on uninstall. No services, no drivers.
+
+  Variables (passed by build-msi.ps1): Version, SourceDir (a staged install
+  tree from packaging/make-manifest.py stage), IconFile, LicenseRtf,
+  BannerBmp, DialogBmp.
+-->
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs"
+     xmlns:ui="http://wixtoolset.org/schemas/v4/wxs/ui">
+  <Package Name="valkyr"
+           Manufacturer="valkyr project"
+           Version="$(var.Version)"
+           UpgradeCode="7ba96486-4535-44ba-9c5e-2f4e196725ce"
+           Scope="perUser"
+           Compressed="yes"
+           Language="1033">
+    <SummaryInformation Description="valkyr: open anti-cheat server, CLI and client SDK" />
+    <MajorUpgrade DowngradeErrorMessage="A newer version of valkyr is already installed." />
+    <MediaTemplate EmbedCab="yes" />
+
+    <Icon Id="valkyr.ico" SourceFile="$(var.IconFile)" />
+    <Property Id="ARPPRODUCTICON" Value="valkyr.ico" />
+    <Property Id="ARPURLINFOABOUT" Value="https://github.com/kwy404/valkyr" />
+    <Property Id="ARPHELPLINK" Value="https://kwy404.github.io/valkyr/" />
+
+    <WixVariable Id="WixUILicenseRtf" Value="$(var.LicenseRtf)" />
+    <WixVariable Id="WixUIBannerBmp" Value="$(var.BannerBmp)" />
+    <WixVariable Id="WixUIDialogBmp" Value="$(var.DialogBmp)" />
+    <ui:WixUI Id="WixUI_Minimal" />
+
+    <StandardDirectory Id="LocalAppDataFolder">
+      <Directory Id="ProgramsDir" Name="Programs">
+        <Directory Id="INSTALLFOLDER" Name="valkyr">
+          <Directory Id="BinDir" Name="bin" />
+          <Directory Id="LibDir" Name="lib" />
+          <Directory Id="IncludeDir" Name="include" />
+        </Directory>
+      </Directory>
+    </StandardDirectory>
+
+    <!-- Per user components use an HKCU value as key path. -->
+    <ComponentGroup Id="Docs" Directory="INSTALLFOLDER">
+      <Component Id="Docs" Guid="*">
+        <RegistryValue Root="HKCU" Key="Software\valkyr\msi" Name="docs" Type="integer" Value="1" KeyPath="yes" />
+        <File Id="LicenseMit" Source="$(var.SourceDir)\LICENSE-MIT" />
+        <File Id="LicenseApache" Source="$(var.SourceDir)\LICENSE-APACHE" />
+        <File Id="Readme" Source="$(var.SourceDir)\README.md" />
+        <RemoveFolder Id="RemoveInstallFolder" On="uninstall" />
+        <RemoveFolder Id="RemoveProgramsDir" Directory="ProgramsDir" On="uninstall" />
+      </Component>
+    </ComponentGroup>
+
+    <ComponentGroup Id="Binaries" Directory="BinDir">
+      <Component Id="Binaries" Guid="*">
+        <RegistryValue Root="HKCU" Key="Software\valkyr\msi" Name="bin" Type="integer" Value="1" KeyPath="yes" />
+        <File Id="ServerExe" Source="$(var.SourceDir)\bin\valkyr-server.exe" />
+        <File Id="CliExe" Source="$(var.SourceDir)\bin\valkyr.exe" />
+        <RemoveFolder Id="RemoveBinDir" On="uninstall" />
+        <Environment Id="UserPath" Name="PATH" Value="[BinDir]" Action="set" Part="last" System="no" Permanent="no" />
+      </Component>
+    </ComponentGroup>
+
+    <ComponentGroup Id="Sdk">
+      <Component Id="SdkLib" Directory="LibDir" Guid="*">
+        <RegistryValue Root="HKCU" Key="Software\valkyr\msi" Name="lib" Type="integer" Value="1" KeyPath="yes" />
+        <File Id="FfiDll" Source="$(var.SourceDir)\lib\valkyr_ffi.dll" />
+        <File Id="FfiImportLib" Source="$(var.SourceDir)\lib\valkyr_ffi.dll.lib" />
+        <File Id="FfiStaticLib" Source="$(var.SourceDir)\lib\valkyr_ffi.lib" />
+        <RemoveFolder Id="RemoveLibDir" On="uninstall" />
+      </Component>
+      <Component Id="SdkHeader" Directory="IncludeDir" Guid="*">
+        <RegistryValue Root="HKCU" Key="Software\valkyr\msi" Name="include" Type="integer" Value="1" KeyPath="yes" />
+        <File Id="Header" Source="$(var.SourceDir)\include\valkyr.h" />
+        <RemoveFolder Id="RemoveIncludeDir" On="uninstall" />
+      </Component>
+    </ComponentGroup>
+
+    <Feature Id="Main" Title="valkyr" Level="1">
+      <ComponentGroupRef Id="Docs" />
+      <ComponentGroupRef Id="Binaries" />
+      <ComponentGroupRef Id="Sdk" />
+    </Feature>
+  </Package>
+</Wix>

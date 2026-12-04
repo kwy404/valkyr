@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<installer-gui-script minSpecVersion="2">
+  <title>valkyr @VERSION@</title>
+  <welcome file="welcome.html" mime-type="text/html" />
+  <license file="LICENSE.txt" mime-type="text/plain" />
+  <background file="background.png" alignment="bottomleft" scaling="none" />
+  <options customize="never" require-scripts="false" hostArchitectures="@ARCH@" />
+  <!-- Per user install is allowed: no administrator password needed. -->
+  <domains enable_anywhere="false" enable_currentUserHome="true" enable_localSystem="true" />
+  <choices-outline>
+    <line choice="default" />
+  </choices-outline>
+  <choice id="default" title="valkyr">
+    <pkg-ref id="io.github.kwy404.valkyr" />
+  </choice>
+  <pkg-ref id="io.github.kwy404.valkyr" version="@VERSION@" onConclusion="none">valkyr-component.pkg</pkg-ref>
+</installer-gui-script>
