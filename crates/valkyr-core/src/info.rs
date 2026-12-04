@@ -4,18 +4,22 @@
 //! enemies are while the game gave them no way to know? Each frame the engine
 //! tells this module, per enemy, whether the player had line of sight,
 //! recently saw it, or recently heard it. Only enemies the player could not
-//! know about count as hidden. Behavior toward hidden enemies is compared to
-//! behavior toward phantom points (the same enemy rotated to a random bearing
-//! around the player), so map knowledge and common angles cancel out.
+//! know about count as hidden, and only once the enemy has moved away from
+//! where the player last saw or heard it (aiming at a remembered spot is
+//! legitimate). Behavior toward hidden enemies is compared to behavior toward
+//! phantom points: the same enemy where it was 6 to 12 seconds earlier. The
+//! phantom is a real enemy position on the same map side and route, so map
+//! knowledge, common angles and "the enemy team is over there" cancel out;
+//! only knowing where the enemy is right now does not.
 //!
 //! No single event produces a verdict: the score needs minimum exposure, and
 //! the evidence lists every component with its weight.
 
 use crate::event::PlayerId;
 use crate::flag::{Category, Evidence, Flag};
-use crate::math::{aim_error, angle_between, Vec3};
+use crate::math::{aim_error, angle_between, wrap_deg, Vec3};
 use serde::{Deserialize, Serialize};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, VecDeque};
 
 /// Information advantage thresholds.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -48,12 +52,46 @@ pub struct InfoConfig {
     pub w_path: f64,
     /// Weight of the visible versus hidden error correlation.
     pub w_corr: f64,
-    /// Crosshair within this angle (deg) of a decoy is tracking it.
+    /// Crosshair within this angle (deg) of a decoy's body is tracking it.
     pub decoy_deg: f64,
     /// Consecutive frames on a decoy that make one episode.
     pub decoy_frames: u32,
     /// Episodes that fire `info.decoy`.
     pub decoy_episodes: u32,
+    /// A hidden enemy counts only once it is at least this far (meters) from
+    /// where the player last saw or heard it.
+    #[serde(default = "default_displaced_m")]
+    pub displaced_m: f64,
+    /// Shortest time shift of the phantom, in ms.
+    #[serde(default = "default_phantom_min_ms")]
+    pub phantom_min_ms: u64,
+    /// Longest time shift of the phantom, in ms.
+    #[serde(default = "default_phantom_max_ms")]
+    pub phantom_max_ms: u64,
+    /// Half angle (deg) of the view cone: visible enemies outside it do not
+    /// count toward the visible aim error.
+    #[serde(default = "default_view_half_angle")]
+    pub view_half_angle_deg: f64,
+    /// Half height of a body (meters); pre aim is judged against the whole
+    /// body, not only its center.
+    #[serde(default = "default_body_half_height")]
+    pub body_half_height: f64,
+}
+
+fn default_displaced_m() -> f64 {
+    3.0
+}
+fn default_phantom_min_ms() -> u64 {
+    6000
+}
+fn default_phantom_max_ms() -> u64 {
+    12000
+}
+fn default_view_half_angle() -> f64 {
+    55.0
+}
+fn default_body_half_height() -> f64 {
+    0.9
 }
 
 impl Default for InfoConfig {
@@ -72,9 +110,14 @@ impl Default for InfoConfig {
             w_preaim: 1.0,
             w_path: 0.6,
             w_corr: 0.8,
-            decoy_deg: 4.0,
+            decoy_deg: 2.5,
             decoy_frames: 8,
             decoy_episodes: 2,
+            displaced_m: default_displaced_m(),
+            phantom_min_ms: default_phantom_min_ms(),
+            phantom_max_ms: default_phantom_max_ms(),
+            view_half_angle_deg: default_view_half_angle(),
+            body_half_height: default_body_half_height(),
         }
     }
 }
@@ -96,6 +139,8 @@ pub struct InfoState {
     los_prev: BTreeMap<PlayerId, bool>,
     last_seen: BTreeMap<PlayerId, u64>,
     last_heard: BTreeMap<PlayerId, u64>,
+    known: BTreeMap<PlayerId, Vec3>,
+    trail: BTreeMap<PlayerId, VecDeque<(u64, Vec3)>>,
     hidden_frames: u32,
     on_hidden: u32,
     on_phantom: u32,
@@ -116,6 +161,13 @@ impl InfoState {
     /// Records that the player heard `source` at time `t`.
     pub fn heard(&mut self, source: PlayerId, t: u64) {
         self.last_heard.insert(source, t);
+    }
+
+    /// Records that the player heard `source` at time `t` at `position`,
+    /// which also becomes the last known position of `source`.
+    pub fn heard_at(&mut self, source: PlayerId, t: u64, position: Vec3) {
+        self.last_heard.insert(source, t);
+        self.known.insert(source, position);
     }
 
     /// Current information features, omitted until enough exposure.
@@ -155,20 +207,43 @@ fn sigmoid(x: f64) -> f64 {
     1.0 / (1.0 + (-x).exp())
 }
 
-/// Deterministic pseudo random bearing offset in [90, 270] degrees.
-fn phantom_offset(player: PlayerId, enemy: PlayerId, t: u64) -> f64 {
+/// Deterministic pseudo random time shift of the phantom, changing every
+/// two seconds.
+fn phantom_shift(cfg: &InfoConfig, player: PlayerId, enemy: PlayerId, t: u64) -> u64 {
     let mut z = player.wrapping_mul(0x9E37_79B9_7F4A_7C15) ^ enemy.rotate_left(17) ^ (t / 2000);
     z = (z ^ (z >> 30)).wrapping_mul(0xBF58_476D_1CE4_E5B9);
     z = (z ^ (z >> 27)).wrapping_mul(0x94D0_49BB_1331_11EB);
     z ^= z >> 31;
-    90.0 + (z % 18_000) as f64 / 100.0
+    let span = cfg.phantom_max_ms.saturating_sub(cfg.phantom_min_ms).max(1);
+    cfg.phantom_min_ms + z % span
 }
 
-/// Rotates `p` around the vertical axis through `pivot`.
-fn rotate_around(p: Vec3, pivot: Vec3, deg: f64) -> Vec3 {
-    let (s, c) = deg.to_radians().sin_cos();
-    let d = p.sub(pivot);
-    pivot.add(Vec3::new(d.x * c + d.z * s, d.y, -d.x * s + d.z * c))
+/// Where the enemy was `shift` ms before `t`, from the sampled trail.
+fn trail_at(trail: &VecDeque<(u64, Vec3)>, t: u64, shift: u64) -> Option<Vec3> {
+    let when = t.checked_sub(shift)?;
+    if trail.front().map_or(true, |f| f.0 > when) {
+        return None;
+    }
+    trail
+        .iter()
+        .rev()
+        .find(|(ts, _)| *ts <= when)
+        .map(|(_, p)| *p)
+}
+
+/// Smallest angle between the view and a vertical body centered at `center`.
+fn body_error(eye: Vec3, yaw: f64, pitch: f64, center: Vec3, half_height: f64) -> f64 {
+    [-1.0, -0.5, 0.0, 0.5, 1.0]
+        .iter()
+        .map(|k| {
+            aim_error(
+                eye,
+                yaw,
+                pitch,
+                center.add(Vec3::new(0.0, k * half_height, 0.0)),
+            )
+        })
+        .fold(f64::INFINITY, f64::min)
 }
 
 /// Updates information state for one frame of `player`.
@@ -196,6 +271,17 @@ pub fn on_frame(
     let mut any_hidden = false;
     for e in enemies {
         let dist = eye.distance(e.center);
+        // Trail of where this enemy was, sampled every 250 ms.
+        let trail = st.trail.entry(e.id).or_default();
+        if trail.back().map_or(true, |b| t >= b.0 + 250) {
+            trail.push_back((t, e.center));
+        }
+        while trail
+            .front()
+            .is_some_and(|f| t.saturating_sub(f.0) > cfg.phantom_max_ms + 1000)
+        {
+            trail.pop_front();
+        }
         if dist > cfg.max_distance {
             st.los_prev.insert(e.id, e.los);
             continue;
@@ -208,32 +294,44 @@ pub fn on_frame(
             .last_seen
             .get(&e.id)
             .is_some_and(|s| t.saturating_sub(*s) <= cfg.memory_ms);
+        let displaced = st
+            .known
+            .get(&e.id)
+            .map_or(true, |k| k.distance(e.center) >= cfg.displaced_m);
         let err = aim_error(eye, yaw, pitch, e.center);
         if e.los {
-            st.err_visible.0 += err;
-            st.err_visible.1 += 1;
+            let to = e.center.sub(eye);
+            let bearing = to.x.atan2(to.z).to_degrees();
+            if wrap_deg(bearing - yaw).abs() <= cfg.view_half_angle_deg {
+                st.err_visible.0 += err;
+                st.err_visible.1 += 1;
+            }
             let was = st.los_prev.get(&e.id).copied().unwrap_or(false);
-            if !was && !heard && !seen {
+            if !was && !heard && !seen && displaced {
                 st.appearances += 1;
-                if err <= cfg.preaim_deg {
+                if body_error(eye, yaw, pitch, e.center, cfg.body_half_height) <= cfg.preaim_deg {
                     st.preaims += 1;
                 }
             }
             st.last_seen.insert(e.id, t);
-        } else if !heard && !seen {
-            any_hidden = true;
-            let phantom = rotate_around(e.center, eye, phantom_offset(player, e.id, t));
-            let perr = aim_error(eye, yaw, pitch, phantom);
-            if err <= cfg.track_deg {
-                st.on_hidden += 1;
-            }
-            if perr <= cfg.track_deg {
-                st.on_phantom += 1;
-            }
-            st.err_hidden.0 += err;
-            st.err_hidden.1 += 1;
-            if nearest_hidden.map_or(true, |n| dist < n.0) {
-                nearest_hidden = Some((dist, e.center, phantom));
+            st.known.insert(e.id, e.center);
+        } else if !heard && !seen && displaced {
+            let shift = phantom_shift(cfg, player, e.id, t);
+            let phantom = st.trail.get(&e.id).and_then(|tr| trail_at(tr, t, shift));
+            if let Some(phantom) = phantom {
+                any_hidden = true;
+                let perr = aim_error(eye, yaw, pitch, phantom);
+                if err <= cfg.track_deg {
+                    st.on_hidden += 1;
+                }
+                if perr <= cfg.track_deg {
+                    st.on_phantom += 1;
+                }
+                st.err_hidden.0 += err;
+                st.err_hidden.1 += 1;
+                if nearest_hidden.map_or(true, |n| dist < n.0) {
+                    nearest_hidden = Some((dist, e.center, phantom));
+                }
             }
         }
         st.los_prev.insert(e.id, e.los);
@@ -256,7 +354,7 @@ pub fn on_frame(
     // Honeypots: decoys are never rendered by an honest client.
     for (id, center) in decoys {
         let run = st.decoy_run.entry(*id).or_insert(0);
-        if aim_error(eye, yaw, pitch, *center) <= cfg.decoy_deg
+        if body_error(eye, yaw, pitch, *center, cfg.body_half_height) <= cfg.decoy_deg
             && eye.distance(*center) <= cfg.max_distance
         {
             *run += 1;

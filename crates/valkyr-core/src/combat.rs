@@ -311,8 +311,20 @@ pub fn check_shot(
         if let Some(d) = hb.ray_hit(eye, shot_dir, w.max_range * 1.5) {
             valid = true;
             best_dist = d;
-            let hit_point = eye.add(shot_dir.scale(d));
-            blocked = !world.line_of_sight(eye, hit_point);
+            // The padding that tolerates lag also pokes into walls a player
+            // stands next to, so the occlusion test gets the same benefit of
+            // the doubt: the shot is blocked only if the entry point on the
+            // padded box, the entry point on the real box and the point of
+            // the ray closest to the body center are all hidden.
+            let mut points = vec![eye.add(shot_dir.scale(d))];
+            if let Some(d2) = cfg.hitbox(feet).ray_hit(eye, shot_dir, w.max_range * 1.5) {
+                points.push(eye.add(shot_dir.scale(d2)));
+            }
+            let along = center.sub(eye).dot(shot_dir);
+            if along > d {
+                points.push(eye.add(shot_dir.scale(along)));
+            }
+            blocked = !points.iter().any(|p| world.line_of_sight(eye, *p));
             if !blocked {
                 break;
             }

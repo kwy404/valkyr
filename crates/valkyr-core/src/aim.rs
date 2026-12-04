@@ -4,7 +4,7 @@
 
 use crate::event::{Bone, Frame, PlayerId, Shot};
 use crate::flag::{Category, Evidence, Flag};
-use crate::math::{aim_error, view_delta, wrap_deg, Vec3};
+use crate::math::{aim_error, angles_of, view_delta, wrap_deg, Vec3};
 use crate::model::LogisticModel;
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
@@ -43,6 +43,24 @@ pub struct AimConfig {
     pub model_min_acquisitions: u32,
     /// Extra angular padding on the target radius, in degrees.
     pub target_padding_deg: f64,
+    /// Height of the body box over its width. The crosshair is on target
+    /// when it is over that box (head and legs included), not only inside
+    /// the circle of the body width around the center.
+    #[serde(default = "default_target_aspect")]
+    pub target_aspect: f64,
+    /// Half angle (deg) of the view cone. Reaction time is measured from the
+    /// moment an enemy is both in line of sight and inside this cone, not
+    /// from when it was visible behind the player's back.
+    #[serde(default = "default_view_half_angle")]
+    pub view_half_angle_deg: f64,
+}
+
+fn default_view_half_angle() -> f64 {
+    55.0
+}
+
+fn default_target_aspect() -> f64 {
+    2.6
 }
 
 impl Default for AimConfig {
@@ -63,6 +81,8 @@ impl Default for AimConfig {
             model_threshold: 0.97,
             model_min_acquisitions: 12,
             target_padding_deg: 0.5,
+            target_aspect: default_target_aspect(),
+            view_half_angle_deg: default_view_half_angle(),
         }
     }
 }
@@ -127,9 +147,21 @@ impl Recent {
     }
 }
 
+/// A one frame rotation waiting for the next frame to confirm that it was
+/// isolated (no human acceleration before it, no deceleration after it).
+#[derive(Clone, Debug)]
+struct SnapCandidate {
+    t: u64,
+    deg: f64,
+    hit_at: Option<u64>,
+}
+
 /// Per player aim state.
 #[derive(Clone, Debug, Default)]
 pub struct AimState {
+    last_step_deg: f64,
+    trigger_onset: Option<u64>,
+    snap_candidate: Option<SnapCandidate>,
     hist: VecDeque<Sample>,
     last: Option<(u64, f64, f64)>,
     prev_speed: f64,
@@ -174,6 +206,8 @@ impl AimState {
         self.seg = None;
         self.prev_speed = 0.0;
         self.prev_accel = 0.0;
+        self.last_step_deg = 0.0;
+        self.snap_candidate = None;
         self.visible_since.clear();
         self.reacted.clear();
     }
@@ -255,6 +289,16 @@ fn fit(points: &VecDeque<(f64, f64)>) -> (f64, f64) {
     (slope, (sxy * sxy) / (sxx * syy))
 }
 
+/// True when the view points at the target's body box: within the angular
+/// half width sideways and within the half height vertically.
+fn over_body(cfg: &AimConfig, eye: Vec3, yaw: f64, pitch: f64, tg: &Target) -> bool {
+    let (ty, tp) = angles_of(tg.center.sub(eye));
+    let side = wrap_deg(ty - yaw).abs() * tp.to_radians().cos().abs();
+    let up = (tp - pitch).abs();
+    let pad = cfg.target_padding_deg;
+    side <= tg.radius_deg + pad && up <= tg.radius_deg * cfg.target_aspect.max(1.0) + pad
+}
+
 /// Updates aim state for one frame.
 pub fn on_frame(cfg: &AimConfig, st: &mut AimState, f: &Frame, eye: Vec3, targets: &[Target]) {
     if !cfg.enabled {
@@ -264,13 +308,15 @@ pub fn on_frame(cfg: &AimConfig, st: &mut AimState, f: &Frame, eye: Vec3, target
     let err_of = |tg: &Target| aim_error(eye, f.yaw, f.pitch, tg.center);
     let on_target = targets
         .iter()
-        .filter(|tg| tg.los && err_of(tg) <= tg.radius_deg + cfg.target_padding_deg)
+        .filter(|tg| tg.los && over_body(cfg, eye, f.yaw, f.pitch, tg))
         .min_by(|a, b| err_of(a).total_cmp(&err_of(b)))
         .map(|tg| tg.id);
 
-    // Visibility bookkeeping for reaction times.
+    // Visibility bookkeeping for reaction times: on screen and unblocked.
     for tg in targets {
-        if tg.los {
+        let (ty, _) = angles_of(tg.center.sub(eye));
+        let in_view = wrap_deg(ty - f.yaw).abs() <= cfg.view_half_angle_deg;
+        if tg.los && in_view {
             st.visible_since.entry(tg.id).or_insert(t);
             st.last_los.insert(tg.id, t);
         } else if none_or_old(st.last_los.get(&tg.id), t, 500) {
@@ -306,6 +352,34 @@ pub fn on_frame(cfg: &AimConfig, st: &mut AimState, f: &Frame, eye: Vec3, target
     let jerk = (accel - st.prev_accel) / dts;
     st.prev_speed = speed;
     st.prev_accel = accel;
+
+    // Snaps: a rotation of at least `snap_min_deg` inside one short frame
+    // that is at least four times the rotation of the frame before and of
+    // the frame after. Human flicks, even very fast ones, ramp up and down
+    // over several frames; a cheat that writes the view jumps in one.
+    if let Some(c) = st.snap_candidate.take() {
+        if delta <= c.deg * 0.25 {
+            st.spikes_total += 1;
+            match c.hit_at {
+                Some(ht) => record_snap(cfg, st, ht),
+                None => {
+                    st.pending_spikes.push_back(c.t);
+                    if st.pending_spikes.len() > 8 {
+                        st.pending_spikes.pop_front();
+                    }
+                }
+            }
+        }
+    }
+    if dt <= cfg.snap_max_ms.max(1) && delta >= cfg.snap_min_deg && delta >= 4.0 * st.last_step_deg
+    {
+        st.snap_candidate = Some(SnapCandidate {
+            t,
+            deg: delta,
+            hit_at: None,
+        });
+    }
+    st.last_step_deg = delta;
 
     if let Some(step) = st.mouse_step {
         if dyaw.abs() > 1e-9 {
@@ -389,16 +463,6 @@ fn finish_segment(
     targets: &[Target],
 ) {
     let duration = end_t.saturating_sub(seg.start_t).max(1);
-    if seg.speeds.len() == 1
-        && duration <= cfg.snap_max_ms.max(1)
-        && seg.amplitude >= cfg.snap_min_deg
-    {
-        st.pending_spikes.push_back(end_t);
-        st.spikes_total += 1;
-        if st.pending_spikes.len() > 8 {
-            st.pending_spikes.pop_front();
-        }
-    }
     let n = seg.speeds.len() as f64;
     if seg.speeds.len() >= 3 {
         let mean = seg.speeds.iter().sum::<f64>() / n;
@@ -451,6 +515,18 @@ fn finish_segment(
     }
 }
 
+fn record_snap(cfg: &AimConfig, st: &mut AimState, t: u64) {
+    st.snap_total += 1;
+    st.snaps.push_back(t);
+    while st
+        .snaps
+        .front()
+        .is_some_and(|x| t.saturating_sub(*x) > cfg.snap_window_ms)
+    {
+        st.snaps.pop_front();
+    }
+}
+
 fn none_or_old(t: Option<&u64>, now: u64, age: u64) -> bool {
     t.map_or(true, |t| now.saturating_sub(*t) > age)
 }
@@ -478,7 +554,8 @@ pub fn on_shot(
         }
     }
 
-    // Snap: a one frame rotation immediately followed by this shot.
+    // Snap: a one frame rotation immediately followed by this hit. The
+    // rotation may still wait for its confirming frame.
     while st
         .pending_spikes
         .front()
@@ -486,16 +563,26 @@ pub fn on_shot(
     {
         st.pending_spikes.pop_front();
     }
-    if hit && st.pending_spikes.pop_front().is_some() {
-        st.snap_total += 1;
-        st.snaps.push_back(t);
-        while st
-            .snaps
-            .front()
-            .is_some_and(|x| t.saturating_sub(*x) > cfg.snap_window_ms)
+    if hit {
+        let window = cfg.snap_shot_window_ms;
+        if let Some(c) = st
+            .snap_candidate
+            .as_mut()
+            .filter(|c| c.hit_at.is_none() && t >= c.t && t - c.t <= window)
         {
-            st.snaps.pop_front();
+            c.hit_at = Some(t);
+        } else if st.pending_spikes.pop_front().is_some() {
+            record_snap(cfg, st, t);
         }
+    }
+    while st
+        .snaps
+        .front()
+        .is_some_and(|x| t.saturating_sub(*x) > cfg.snap_window_ms)
+    {
+        st.snaps.pop_front();
+    }
+    {
         if st.snaps.len() >= cfg.snap_count {
             out.push(Flag::new(
                 "aim.snap",
@@ -533,7 +620,16 @@ pub fn on_shot(
                 break;
             }
         }
+        // Only the first shot after the crosshair arrives measures the
+        // trigger delay; later shots of the same spray measure how long the
+        // player kept shooting.
         if let (Some(on), true) = (onset, complete) {
+            if st.trigger_onset == Some(on) {
+                onset = None;
+            }
+        }
+        if let (Some(on), true) = (onset, complete) {
+            st.trigger_onset = Some(on);
             st.triggers.push(t.saturating_sub(on) as f64, 32);
             if st.triggers.len() >= cfg.trigger_min_samples {
                 let med = st.triggers.quantile(0.5).unwrap_or(f64::MAX);

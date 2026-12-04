@@ -99,6 +99,14 @@ struct Step {
     dist: f64,
 }
 
+/// A landing whose jump timing is still being observed.
+#[derive(Clone, Debug)]
+struct PendingHop {
+    spam_before: bool,
+    frames_since: u32,
+    first_press: Option<u32>,
+}
+
 /// Per player movement state.
 #[derive(Clone, Debug, Default)]
 pub struct MovementState {
@@ -108,6 +116,7 @@ pub struct MovementState {
     speed_level: f64,
     airborne: bool,
     takeoff_ms: u64,
+    takeoff_client_ms: u64,
     takeoff_y: f64,
     apex_y: f64,
     jump_flagged: bool,
@@ -115,6 +124,7 @@ pub struct MovementState {
     spoof_frames: u32,
     jump_history: VecDeque<bool>,
     jump_down_frames: VecDeque<bool>,
+    pending_hop: Option<PendingHop>,
     yaw_steps: VecDeque<(u64, f64)>,
 }
 
@@ -384,6 +394,7 @@ pub fn check(
         if !st.airborne {
             st.airborne = true;
             st.takeoff_ms = prev.server_time_ms;
+            st.takeoff_client_ms = prev.client_time_ms;
             st.takeoff_y = prev.position.y;
             st.apex_y = prev.position.y;
             st.jump_flagged = false;
@@ -407,11 +418,19 @@ pub fn check(
                 vec![Evidence::new("rise", rise, limit, "m")],
             ));
         }
+        // Air time runs on the client clock: after a lag spike the frames of
+        // a normal jump arrive in a burst, and server time between them says
+        // nothing about how long the player stayed up. A client clock that
+        // runs fast is caught by `network.timescale`, one that runs slow
+        // inflates the speed measured by `movement.speed`.
         let t_up_ms = ((2.0 * cfg.max_jump_height / cfg.gravity).sqrt() * 1000.0) as u64;
-        let elapsed = t.saturating_sub(st.takeoff_ms);
+        let elapsed = f.client_time_ms.saturating_sub(st.takeoff_client_ms);
         if elapsed > t_up_ms + cfg.hover_grace_ms {
             if f.position.y >= prev.position.y - 0.005 {
-                st.hover_ms += t.saturating_sub(prev.server_time_ms);
+                st.hover_ms += f
+                    .client_time_ms
+                    .saturating_sub(prev.client_time_ms)
+                    .min(250);
             } else {
                 st.hover_ms = 0;
             }
@@ -435,21 +454,38 @@ pub fn check(
             }
         }
     } else if st.airborne {
-        // Landing: judge how the next jump is timed.
+        // Landing. The recent jump presses are kept: presses in the frames
+        // just before touching down (scroll wheel spam) are what tells a
+        // human apart from a frame perfect script below.
         st.airborne = false;
-        st.jump_down_frames.clear();
     }
 
-    // Bunny hop timing: a jump pressed exactly on the landing frame, with no
-    // presses in the frames before it, every single time.
+    // Bunny hop timing: a single jump press at touch down, with no presses
+    // in the frames before it, every single time. Touch down is the landing
+    // frame or the one after it: the landing frame is the first one within
+    // the ground tolerance, which can be one frame before actual contact.
+    // Only hop attempts count: landings with a press within three frames
+    // before or after. A landing without any press is the player walking
+    // on, not a hop.
     st.jump_down_frames.push_back(f.jump);
     if st.jump_down_frames.len() > 4 {
         st.jump_down_frames.pop_front();
     }
     let landed_now = grounded && prev_airborne_before(st, &prev, world, cfg);
-    if landed_now {
-        let spam_before = st.jump_down_frames.iter().rev().skip(1).any(|j| *j);
-        let perfect = f.jump && !spam_before;
+    let mut judged = None;
+    if let Some(h) = st.pending_hop.as_mut() {
+        h.frames_since += 1;
+        if f.jump && h.first_press.is_none() {
+            h.first_press = Some(h.frames_since);
+        }
+        if h.frames_since >= 3 || landed_now {
+            let h = st.pending_hop.take().expect("pending hop");
+            if h.spam_before || h.first_press.is_some() {
+                judged = Some(!h.spam_before && h.first_press.is_some_and(|k| k <= 1));
+            }
+        }
+    }
+    if let Some(perfect) = judged {
         st.jump_history.push_back(perfect);
         if st.jump_history.len() > 16 {
             st.jump_history.pop_front();
@@ -474,6 +510,14 @@ pub fn check(
                 st.jump_history.clear();
             }
         }
+    }
+    if landed_now {
+        let spam_before = st.jump_down_frames.iter().rev().skip(1).any(|j| *j);
+        st.pending_hop = Some(PendingHop {
+            spam_before,
+            frames_since: 0,
+            first_press: f.jump.then_some(0),
+        });
     }
     st.last = Some(f.clone());
 }
@@ -608,6 +652,49 @@ mod tests {
             frames.push(frame(i, i * 50, Vec3::new(0.0, y, 0.0), y <= 0.0 && i > 0));
         }
         assert!(run(&w, &frames).is_empty(), "{:?}", run(&w, &frames));
+    }
+
+    /// Hops of 22 frames at 32 Hz. `presses(k)` says whether jump is held on
+    /// frame `k` of a hop, where frame 0 is the landing frame.
+    fn hops(presses: impl Fn(u64, u64) -> bool) -> Vec<Frame> {
+        let g = 20.0;
+        let v0 = (2.0 * g * 1.2f64).sqrt();
+        let mut frames = Vec::new();
+        let mut i = 0u64;
+        for hop in 0..12u64 {
+            for k in 0..22u64 {
+                let tt = k as f64 / 32.0;
+                let y = (v0 * tt - 0.5 * g * tt * tt).max(0.0);
+                let t = i * 31;
+                let mut f = frame(i, t, Vec3::new(i as f64 * 0.2, y, 0.0), y <= 0.0);
+                f.jump = presses(hop, k);
+                frames.push(f);
+                i += 1;
+            }
+        }
+        frames
+    }
+
+    #[test]
+    fn scripted_bhop_is_flagged_and_scroll_wheel_is_not() {
+        let w = World {
+            floor_y: Some(0.0),
+            ..World::default()
+        };
+        // A script presses jump exactly on the landing frame and nowhere else.
+        let script = hops(|_, k| k == 0);
+        assert!(run(&w, &script).iter().any(|f| f.rule == "movement.bhop"));
+        // Scroll wheel: a burst of presses that starts a few frames early.
+        let scroll = hops(|hop, k| {
+            let start = 19 + hop % 2;
+            k == 0 || (start..22).contains(&k)
+        });
+        let flags = run(&w, &scroll);
+        assert!(
+            !flags.iter().any(|f| f.rule == "movement.bhop"),
+            "{:?}",
+            flags
+        );
     }
 
     #[test]

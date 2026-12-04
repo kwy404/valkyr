@@ -44,6 +44,8 @@ pub struct PlayerState {
     last_frame: Option<Frame>,
     velocity: Vec3,
     cooldowns: BTreeMap<String, u64>,
+    /// Latency reported with the player's latest shot, in ms.
+    latency_ms: Option<u64>,
 }
 
 impl PlayerState {
@@ -259,6 +261,7 @@ impl Engine {
                     ));
                 }
                 let st = self.players.entry(s.player).or_default();
+                st.latency_ms = Some(s.latency_ms as u64);
                 let semi = weapon.as_ref().is_some_and(|w| !w.automatic);
                 network::check_shot(&self.config.network, &mut st.network, s, semi, &mut out);
                 let chk = combat::check_shot(
@@ -295,7 +298,8 @@ impl Engine {
                     }
                     if let Some(f) = st.last_frame.as_ref() {
                         if f.position.distance(snd.position) <= snd.radius {
-                            st.info.heard(snd.player, snd.server_time_ms);
+                            st.info
+                                .heard_at(snd.player, snd.server_time_ms, snd.position);
                         }
                     }
                 }
@@ -411,12 +415,33 @@ impl Engine {
     fn on_frame(&mut self, f: &Frame, out: &mut Vec<Flag>) {
         let cfg = &self.config;
         let eye_h = cfg.combat.eye_height;
+        // What this player's client could see: the other players as they
+        // were one round trip plus the interpolation delay ago, the same
+        // rewind the hit validation uses. Without it, aim and information
+        // analysis would compare the view with positions the client had not
+        // received yet.
+        let rewind = self
+            .players
+            .get(&f.player)
+            .and_then(|st| st.latency_ms)
+            .unwrap_or(0)
+            .min(cfg.combat.max_rewind_ms)
+            + cfg.combat.interp_delay_ms;
+        let view_t = f.server_time_ms.saturating_sub(rewind);
         // Snapshot the other players before borrowing this one mutably.
         let others: Vec<(PlayerId, u32, Vec3)> = self
             .players
             .iter()
             .filter(|(id, _)| **id != f.player)
-            .filter_map(|(id, st)| st.last_frame.as_ref().map(|lf| (*id, st.team, lf.position)))
+            .filter_map(|(id, st)| {
+                let lf = st.last_frame.as_ref()?;
+                let pos = self
+                    .histories
+                    .get(id)
+                    .and_then(|h| h.at(view_t))
+                    .unwrap_or(lf.position);
+                Some((*id, st.team, pos))
+            })
             .collect();
         let st = self.players.entry(f.player).or_default();
         if network::check_frame(&cfg.network, &mut st.network, f, out) == SeqStatus::Replayed {
@@ -625,12 +650,14 @@ impl Engine {
                 st.rating,
                 st.matches_played,
                 std::mem::take(&mut st.cooldowns),
+                st.latency_ms,
             );
             *st = PlayerState {
                 team: keep.0,
                 rating: keep.1,
                 matches_played: keep.2,
                 cooldowns: keep.3,
+                latency_ms: keep.4,
                 ..PlayerState::default()
             };
         }
