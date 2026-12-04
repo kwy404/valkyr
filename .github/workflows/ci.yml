@@ -17,6 +17,24 @@ jobs:
       - run: node --check roleplay/altv-rp/server.mjs || true
       - run: node --check roleplay/ragemp-rp/packages/valkyr/index.js
 
+  node-store:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - name: Store tests (real SQLite through kastor-orm 0.2.0)
+        working-directory: sdk/node-store
+        run: |
+          npm install
+          npm test
+      - run: node --check roleplay/fivem-rp-store/server.js
+      - name: Vendored copy in the FiveM resource is current
+        working-directory: sdk/node-store
+        run: |
+          npm run vendor
+          git diff --exit-code -- ../../roleplay/fivem-rp-store
+
   python:
     runs-on: ubuntu-latest
     steps:
