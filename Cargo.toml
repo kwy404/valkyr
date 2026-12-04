@@ -10,7 +10,7 @@ members = [
     "crates/valkyr-tiers",
     "crates/valkyr-ipc",
     "crates/valkyr-agent",
-    # "crates/valkyr-tray",
+    "crates/valkyr-tray",
 ]
 # Built only by their own toolchains (WDK on Windows, bpf-linker on Linux).
 exclude = [

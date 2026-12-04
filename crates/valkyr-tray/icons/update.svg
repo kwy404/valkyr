@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <!-- Update available: protected shield with an amber download badge. -->
+  <defs>
+    <linearGradient id="g" x1="0.1" y1="0" x2="0.9" y2="1">
+      <stop offset="0" stop-color="{{a}}"/>
+      <stop offset="1" stop-color="{{b}}"/>
+    </linearGradient>
+    <linearGradient id="hl" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="{{hl}}" stop-opacity="0.5"/>
+      <stop offset="0.55" stop-color="{{hl}}" stop-opacity="0"/>
+    </linearGradient>
+    <mask id="cut">
+      <rect width="64" height="64" fill="#fff"/>
+      <path d="M20.5 24.5 L32 42 L43.5 24.5" fill="none" stroke="#000" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+      <circle cx="50" cy="50" r="15" fill="#000"/>
+    </mask>
+  </defs>
+  <g mask="url(#cut)">
+    <path d="M32 3 L55 11 V29 C55 44 45.5 54.5 32 61 C18.5 54.5 9 44 9 29 V11 Z" fill="url(#g)"/>
+    <path d="M32 3 L55 11 V29 C55 44 45.5 54.5 32 61 C18.5 54.5 9 44 9 29 V11 Z" fill="url(#hl)"/>
+  </g>
+  <circle cx="50" cy="50" r="12" fill="{{badge}}"/>
+  <path d="M50 42.5 V54 M44.8 49.2 L50 54.4 L55.2 49.2" fill="none" stroke="{{ring}}" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

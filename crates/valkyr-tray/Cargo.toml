@@ -1,0 +1,31 @@
+[package]
+name = "valkyr-tray"
+description = "valkyr companion app: tray icon, protection status, privacy and tier 3 consent"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+homepage.workspace = true
+keywords.workspace = true
+categories.workspace = true
+build = "build.rs"
+
+[dependencies]
+valkyr-ipc = { workspace = true }
+valkyr-tiers = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+tray-icon = "0.19"
+tao = "0.34"
+wry = "0.55"
+dirs = "6"
+sys-locale = "0.3"
+getrandom = { workspace = true }
+
+[target.'cfg(windows)'.dependencies]
+windows-registry = "0.5"
+
+[build-dependencies]
+resvg = "0.37"
