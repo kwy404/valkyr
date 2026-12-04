@@ -1,0 +1,450 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark light">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex, nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' http: https:; base-uri 'none'; form-action 'none'">
+<title>Valkyr</title>
+<meta name="description" content="Valkyr operator dashboard: live matches, trust scores, review queue, detection rules, bans and integrations for the valkyr server side anti-cheat.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap">
+<link rel="stylesheet" href="vendor/monsoon-0.2.0.min.css">
+<link rel="stylesheet" href="css/app.css">
+<script src="js/boot.js"></script>
+<script src="js/strings.js" defer></script>
+<script src="js/util.js" defer></script>
+<script src="js/catalog.js" defer></script>
+<script src="js/demo.js" defer></script>
+<script src="js/api.js" defer></script>
+<script src="js/charts.js" defer></script>
+<script src="js/controls.js" defer></script>
+<script src="js/scene.js" defer></script>
+<script src="js/app.js" defer></script>
+<script src="vendor/voodoo-1.1.0.full.min.js" defer></script>
+<script src="js/main.js" defer></script>
+</head>
+<body class="vk-body">
+<svg class="vk-sprite" aria-hidden="true" focusable="false"><symbol id="gf-activity" viewBox="0 0 24 24"><path d="M2 12h4.5l2-4.5 4 10 3.5-12 2 6.5H22"/></symbol><symbol id="gf-arrow-down-right" viewBox="0 0 24 24"><path d="M5 5l14 14"/><path d="M19 9v10H9"/></symbol><symbol id="gf-arrow-right" viewBox="0 0 24 24"><path d="M4 12h16"/><path d="M14 6l6 6-6 6"/></symbol><symbol id="gf-arrow-up-right" viewBox="0 0 24 24"><path d="M5 19L19 5"/><path d="M9 5h10v10"/></symbol><symbol id="gf-ban" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M4.93 4.93l14.14 14.14"/></symbol><symbol id="gf-bell-ring" viewBox="0 0 24 24"><path d="M4 16c1.2-1.2 2-2.9 2-5V9a6 6 0 0 1 12 0v2c0 2.1 .8 3.8 2 5Z"/><path d="M10 20a2 2 0 0 0 4 0"/><path d="M2.15 7.26A10 10 0 0 1 4.57 2.31"/><path d="M21.85 7.26A10 10 0 0 0 19.43 2.31"/></symbol><symbol id="gf-chart-area" viewBox="0 0 24 24"><path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="M7 17v-4.5l4-3.5 3 2.5 5-5V17Z"/></symbol><symbol id="gf-chart-bar" viewBox="0 0 24 24"><path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="M8 17v-5"/><path d="M13 17V7"/><path d="M18 17v-8"/></symbol><symbol id="gf-chevron-right" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></symbol><symbol id="gf-circle-alert" viewBox="0 0 24 24"><circle class="gf-secondary" cx="12" cy="12" r="10" fill="currentColor" stroke="none" opacity="0.3"/><circle cx="12" cy="12" r="10"/><path d="M12 7v5"/><path d="M12 16.5h.01"/></symbol><symbol id="gf-circle-check" viewBox="0 0 24 24"><circle class="gf-secondary" cx="12" cy="12" r="10" fill="currentColor" stroke="none" opacity="0.3"/><circle cx="12" cy="12" r="10"/><path d="M7.5 12l3 3 6-6"/></symbol><symbol id="gf-circle-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 7.5h.01"/><path d="M12 12v5"/></symbol><symbol id="gf-flag" viewBox="0 0 24 24"><path d="M5 4c2.33-1.3 4.67-1.3 7 0s4.67 1.3 7 0v10c-2.33 1.3-4.67 1.3-7 0s-4.67-1.3-7 0Z"/><path d="M5 4v18"/></symbol><symbol id="gf-heart-pulse" viewBox="0 0 24 24"><path d="M12 7.5C10.5 5 8.5 4 6.5 4.5 4 5.2 3 7.5 3.5 10c.8 4 4.5 7 8.5 10 4-3 7.7-6 8.5-10 .5-2.5-.5-4.8-3-5.5-2-.5-4 .5-5.5 3Z"/><path d="M6 12h2l1.5-3 2 6 2-5 1.5 2h3"/></symbol><symbol id="gf-inbox" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M8 8.5h8"/><path d="M2 13h5l1.5 3h7l1.5-3h5"/></symbol><symbol id="gf-key" viewBox="0 0 24 24"><circle cx="7.5" cy="16.5" r="4.5"/><path d="M10.68 13.32L20 4"/><path d="M18 6l2.5 2.5"/><path d="M15 9l2 2"/></symbol><symbol id="gf-layers" viewBox="0 0 24 24"><path class="gf-secondary" d="M12 2.5l9 5-9 5-9-5Z" fill="currentColor" stroke="none" opacity="0.3"/><path d="M12 2.5l9 5-9 5-9-5Z"/><path d="M3 12l9 5 9-5"/><path d="M3 16.5l9 5 9-5"/></symbol><symbol id="gf-layout-dashboard" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></symbol><symbol id="gf-loader-circle" viewBox="0 0 24 24"><path d="M12 3A9 9 0 1 1 3 12"/></symbol><symbol id="gf-log-in" viewBox="0 0 24 24"><path d="M14 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><path d="M3 12h11"/><path d="M10 8l4 4-4 4"/></symbol><symbol id="gf-menu" viewBox="0 0 24 24"><path d="M4 6h16"/><path d="M4 12h16"/><path d="M4 18h16"/></symbol><symbol id="gf-moon" viewBox="0 0 24 24"><path class="gf-secondary" d="M11.44 3.5A9 9 0 1 0 20.46 13.34A7 7 0 0 1 11.44 3.5Z" fill="currentColor" stroke="none" opacity="0.3"/><path d="M11.44 3.5A9 9 0 1 0 20.46 13.34A7 7 0 0 1 11.44 3.5Z"/><path d="M17 4.5Q17.3 6.7 19.5 7Q17.3 7.3 17 9.5Q16.7 7.3 14.5 7Q16.7 6.7 17 4.5Z"/></symbol><symbol id="gf-network" viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="5" rx="1"/><rect x="2" y="17" width="6" height="5" rx="1"/><rect x="16" y="17" width="6" height="5" rx="1"/><path d="M12 7v5"/><path d="M5 17v-3a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v3"/></symbol><symbol id="gf-password" viewBox="0 0 24 24"><rect x="2" y="7" width="20" height="10" rx="2"/><path d="M5.5 12a1 1 0 1 0 2 0a1 1 0 1 0-2 0Zm1 0h.01"/><path d="M11 12a1 1 0 1 0 2 0a1 1 0 1 0-2 0Zm1 0h.01"/><path d="M16.5 12a1 1 0 1 0 2 0a1 1 0 1 0-2 0Zm1 0h.01"/></symbol><symbol id="gf-plug" viewBox="0 0 24 24"><path d="M7 8h10v4a5 5 0 0 1-10 0Z"/><path d="M9 8V3"/><path d="M15 8V3"/><path d="M12 17v5"/></symbol><symbol id="gf-radar" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="5.5"/><path d="M12 12L12 3"/><path d="M16 8h.01"/><path d="M8.5 15.5h.01"/></symbol><symbol id="gf-scan-face" viewBox="0 0 24 24"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><path d="M9 9.5h.01"/><path d="M15 9.5h.01"/><path d="M9 14.5a4 4 0 0 0 6 0"/></symbol><symbol id="gf-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M16 16l4 4"/><path d="M7.62 10.09A3.5 3.5 0 0 1 10.09 7.62"/></symbol><symbol id="gf-server" viewBox="0 0 24 24"><rect x="3" y="2" width="18" height="8" rx="2"/><rect x="3" y="14" width="18" height="8" rx="2"/><path d="M7 6h.01"/><path d="M7 18h.01"/></symbol><symbol id="gf-settings" viewBox="0 0 24 24"><path d="M10.68 4.52L10.87 2.11A9.95 9.95 0 0 1 13.13 2.11L13.32 4.52A7.6 7.6 0 0 1 16.36 5.77L16.36 5.77L18.19 4.21A9.95 9.95 0 0 1 19.79 5.81L18.23 7.64A7.6 7.6 0 0 1 19.48 10.68L19.48 10.68L21.89 10.87A9.95 9.95 0 0 1 21.89 13.13L19.48 13.32A7.6 7.6 0 0 1 18.23 16.36L18.23 16.36L19.79 18.19A9.95 9.95 0 0 1 18.19 19.79L16.36 18.23A7.6 7.6 0 0 1 13.32 19.48L13.32 19.48L13.13 21.89A9.95 9.95 0 0 1 10.87 21.89L10.68 19.48A7.6 7.6 0 0 1 7.64 18.23L7.64 18.23L5.81 19.79A9.95 9.95 0 0 1 4.21 18.19L5.77 16.36A7.6 7.6 0 0 1 4.52 13.32L4.52 13.32L2.11 13.13A9.95 9.95 0 0 1 2.11 10.87L4.52 10.68A7.6 7.6 0 0 1 5.77 7.64L5.77 7.64L4.21 5.81A9.95 9.95 0 0 1 5.81 4.21L7.64 5.77A7.6 7.6 0 0 1 10.68 4.52Z"/><circle cx="12" cy="12" r="3"/></symbol><symbol id="gf-share-nodes" viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.59 10.49l6.82-3.98"/><path d="M8.59 13.51l6.82 3.98"/></symbol><symbol id="gf-shield-alert" viewBox="0 0 24 24"><path d="M12 2l8 3v6.5c0 4.8-3.3 8.6-8 10.5-4.7-1.9-8-5.7-8-10.5V5Z"/><path d="M12 7.5v5"/><path d="M12 16.5h.01"/></symbol><symbol id="gf-shield-check" viewBox="0 0 24 24"><path d="M12 2l8 3v6.5c0 4.8-3.3 8.6-8 10.5-4.7-1.9-8-5.7-8-10.5V5Z"/><path d="M8.5 12l2.5 2.5 5-5"/></symbol><symbol id="gf-sliders" viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M15 4v4"/><path d="M3 12h18"/><path d="M8 10v4"/><path d="M3 18h18"/><path d="M13 16v4"/></symbol><symbol id="gf-smartphone" viewBox="0 0 24 24"><rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M11 18h2"/></symbol><symbol id="gf-sparkles" viewBox="0 0 24 24"><path d="M10 5Q10.96 12.04 18 13Q10.96 13.96 10 21Q9.04 13.96 2 13Q9.04 12.04 10 5Z"/><path d="M19 2Q19.36 4.64 22 5Q19.36 5.36 19 8Q18.64 5.36 16 5Q18.64 4.64 19 2Z"/></symbol><symbol id="gf-sun" viewBox="0 0 24 24"><circle class="gf-secondary" cx="12" cy="12" r="4" fill="currentColor" stroke="none" opacity="0.3"/><circle cx="12" cy="12" r="4"/><path d="M12 4.5L12 2"/><path d="M19.5 12L22 12"/><path d="M12 19.5L12 22"/><path d="M4.5 12L2 12"/><path d="M17.66 6.34L18.72 5.28"/><path d="M17.66 17.66L18.72 18.72"/><path d="M6.34 17.66L5.28 18.72"/><path d="M6.34 6.34L5.28 5.28"/></symbol><symbol id="gf-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></symbol><symbol id="gf-user-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="9" r="3"/><path d="M6.26 20.19A6 6 0 0 1 17.74 20.19"/></symbol><symbol id="gf-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2 21a7 5.5 0 0 1 14 0Z"/><path d="M14.78 4.05A3 3 0 0 1 19.5 6.5A3 3 0 0 1 15.85 9.43"/><path d="M17.4 15.57A5.5 5.5 0 0 1 22 21"/></symbol></svg>
+<div class="vk-atmo" aria-hidden="true"></div>
+<div class="vk-grain" aria-hidden="true"></div>
+<noscript><p style="padding:24px">The Valkyr dashboard needs JavaScript.</p></noscript>
+
+<div id="vk-root" v-data="{}" v-cloak>
+
+<a class="vk-skip" href="#main" v-if="A.stage === 'app'">{ t('common.skip') }</a>
+
+<div class="vk-auth" v-if="A.stage === 'login' || A.stage === '2fa'">
+  <section class="vk-auth-art" aria-hidden="false">
+    <div class="scene"><svg viewBox="0 0 600 520" aria-hidden="true" focusable="false">
+<defs>
+<radialGradient id="lsGlow" cx="50%" cy="46%" r="50%"><stop offset="0" stop-color="var(--vk-gold)" stop-opacity=".32"/><stop offset=".55" stop-color="var(--vk-gold)" stop-opacity=".06"/><stop offset="1" stop-color="var(--vk-gold)" stop-opacity="0"/></radialGradient>
+<linearGradient id="lsGold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff0c2"/><stop offset=".35" stop-color="#f7c252"/><stop offset=".75" stop-color="#d8901f"/><stop offset="1" stop-color="#8a520c"/></linearGradient>
+<linearGradient id="lsWingA" x1="1" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe29a"/><stop offset="1" stop-color="#d08a1c"/></linearGradient>
+<linearGradient id="lsWingB" x1="1" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d9962a"/><stop offset="1" stop-color="#7a470b"/></linearGradient>
+<linearGradient id="lsSteel" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3a4762"/><stop offset=".5" stop-color="#1a2232"/><stop offset="1" stop-color="#0b0f17"/></linearGradient>
+<linearGradient id="lsVisor" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#3ad7ef" stop-opacity=".2"/><stop offset=".5" stop-color="#9ff1ff"/><stop offset="1" stop-color="#3ad7ef" stop-opacity=".2"/></linearGradient>
+<linearGradient id="lsCard" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--vk-panel2)"/><stop offset="1" stop-color="var(--vk-panel)"/></linearGradient>
+<filter id="lsShadow" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="14" stdDeviation="14" flood-color="#000" flood-opacity=".45"/></filter>
+<filter id="lsBloom"><feGaussianBlur stdDeviation="3"/></filter>
+</defs>
+<circle cx="300" cy="240" r="250" fill="url(#lsGlow)"/>
+<g fill="none" stroke="var(--vk-gold)" opacity=".5">
+<circle class="vk-orbit" cx="300" cy="240" r="210" stroke-dasharray="2 10" stroke-width="1.5"/>
+<circle class="vk-orbit rev" cx="300" cy="240" r="178" stroke-dasharray="60 14 6 14" stroke-width="1" opacity=".7"/>
+<circle cx="300" cy="240" r="140" stroke="var(--vk-cyan)" stroke-width=".8" opacity=".5"/>
+</g>
+<g stroke="var(--vk-cyan)" stroke-width="2" opacity=".75"><path d="M300 18v26M300 436v26M78 240h26M496 240h26"/></g>
+<g class="vk-orbit" style="transform-origin:300px 240px"><path d="M300 30l6 10h-12z" fill="var(--vk-gold)"/><circle cx="510" cy="240" r="4" fill="var(--vk-cyan)"/></g>
+<g filter="url(#lsShadow)">
+<g>
+<path d="M262 196 L96 118 L132 168 L48 170 L136 208 L70 236 L160 248 L104 284 L196 270 L150 318 L232 278 Z" fill="url(#lsWingB)"/>
+<path d="M266 190 L120 104 L150 150 L80 150 L156 190 L98 214 L176 226 L128 260 L210 246 L176 290 L246 256 Z" fill="url(#lsWingA)"/>
+<path d="M266 190 L150 132 L176 168 L128 170 L186 200 L150 220 L214 222 L246 240 Z" fill="#fff3cf" opacity=".35"/>
+</g>
+<g transform="translate(600 0) scale(-1 1)">
+<path d="M262 196 L96 118 L132 168 L48 170 L136 208 L70 236 L160 248 L104 284 L196 270 L150 318 L232 278 Z" fill="url(#lsWingB)"/>
+<path d="M266 190 L120 104 L150 150 L80 150 L156 190 L98 214 L176 226 L128 260 L210 246 L176 290 L246 256 Z" fill="url(#lsWingA)"/>
+<path d="M266 190 L150 132 L176 168 L128 170 L186 200 L150 220 L214 222 L246 240 Z" fill="#fff3cf" opacity=".25"/>
+</g>
+<path d="M300 96 L362 124 V214 C362 272 332 314 300 344 C268 314 238 272 238 214 V124 Z" fill="url(#lsSteel)" stroke="url(#lsGold)" stroke-width="7" stroke-linejoin="round"/>
+<path d="M300 96 L362 124 V146 L300 118 L238 146 V124 Z" fill="url(#lsGold)"/>
+<path d="M300 118 V330" stroke="url(#lsGold)" stroke-width="4" opacity=".6"/>
+<path d="M256 186 H344 L332 206 H268 Z" fill="#070a10"/>
+<rect x="262" y="192" width="76" height="6" rx="3" fill="url(#lsVisor)" class="vk-shimmer"/>
+<rect x="262" y="192" width="76" height="6" rx="3" fill="#9ff1ff" filter="url(#lsBloom)" opacity=".7"/>
+<path d="M270 226 L300 296 L330 226" fill="none" stroke="url(#lsGold)" stroke-width="10" stroke-linejoin="miter"/>
+<path d="M246 140 Q262 128 280 126" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".35" fill="none"/>
+</g>
+<g class="vk-float" style="animation-delay:-1s">
+<g transform="translate(404 70)">
+<rect width="166" height="74" rx="2" fill="url(#lsCard)" stroke="var(--vk-line2)"/>
+<path d="M0 0h166v3H0z" fill="var(--vk-green)"/>
+<text x="14" y="24" style="font:600 9px var(--vk-mono);letter-spacing:.16em;fill:var(--vk-ink3)">TRUST SCORE</text>
+<text x="14" y="52" style="font:700 26px var(--vk-display);fill:var(--vk-ink)">97.4</text>
+<path d="M84 52 L98 44 L110 48 L124 36 L138 40 L152 28" fill="none" stroke="var(--vk-green)" stroke-width="2.2"/>
+<rect x="14" y="60" width="138" height="4" fill="var(--vk-panel3)"/><rect x="14" y="60" width="128" height="4" fill="var(--vk-green)"/>
+</g>
+</g>
+<g class="vk-float" style="animation-delay:-3s">
+<g transform="translate(26 330)">
+<rect width="190" height="58" rx="2" fill="url(#lsCard)" stroke="var(--vk-line2)"/>
+<path d="M0 0h3v58H0z" fill="var(--vk-red)"/>
+<rect x="14" y="14" width="30" height="30" fill="var(--vk-red)" opacity=".18"/>
+<path d="M29 20v10M29 35v.5" stroke="var(--vk-red)" stroke-width="3" stroke-linecap="round"/>
+<text x="54" y="26" style="font:700 11px var(--vk-mono);fill:var(--vk-ink)">aim.snap</text>
+<text x="54" y="42" style="font:500 10px var(--vk-text);fill:var(--vk-ink3)">4 snaps in 10 s, p 0.971</text>
+</g>
+</g>
+<g class="vk-float" style="animation-delay:-4.5s">
+<g transform="translate(430 352)">
+<rect width="132" height="96" rx="2" fill="url(#lsCard)" stroke="var(--vk-line2)"/>
+<circle cx="66" cy="50" r="32" fill="none" stroke="var(--vk-cyan)" stroke-opacity=".35"/>
+<circle cx="66" cy="50" r="18" fill="none" stroke="var(--vk-cyan)" stroke-opacity=".35"/>
+<path d="M66 50 L94 34 A32 32 0 0 0 66 18 Z" fill="var(--vk-cyan)" opacity=".25"/>
+<circle cx="84" cy="36" r="3" fill="var(--vk-red)"/><circle cx="52" cy="62" r="2.5" fill="var(--vk-cyan)"/><circle cx="74" cy="70" r="2.5" fill="var(--vk-cyan)"/>
+<text x="10" y="16" style="font:600 8px var(--vk-mono);letter-spacing:.14em;fill:var(--vk-ink3)">LIVE</text>
+</g>
+</g>
+<g fill="var(--vk-gold)">
+<path class="vk-blink" d="M120 70l4 4-4 4-4-4z"/><path class="vk-blink" style="animation-delay:.4s" d="M520 300l3 3-3 3-3-3z"/><path class="vk-blink" style="animation-delay:.8s" d="M70 420l3 3-3 3-3-3z" fill="var(--vk-cyan)"/><path class="vk-blink" style="animation-delay:1.1s" d="M380 470l4 4-4 4-4-4z"/><circle cx="230" cy="40" r="2" opacity=".6"/><circle cx="560" cy="180" r="2" opacity=".6"/><circle cx="40" cy="260" r="2" opacity=".5"/>
+</g>
+</svg>
+</div>
+    <a class="vk-brand" href="#" style="padding:0;border:0;height:auto;position:relative" @click.prevent>
+      <svg viewBox="0 0 64 64" aria-hidden="true" focusable="false"><defs><linearGradient id="vkEm" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe7a8"/><stop offset=".45" stop-color="#f5b83d"/><stop offset="1" stop-color="#a8650f"/></linearGradient><linearGradient id="vkEmW" x1="1" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd479"/><stop offset="1" stop-color="#c07f16" stop-opacity=".55"/></linearGradient></defs><path d="M27 21 9 11l5 8-11 1 11 6-8 4 12 3-7 4 13-2 6-6z" fill="url(#vkEmW)"/><path d="M37 21l18-10-5 8 11 1-11 6 8 4-12 3 7 4-13-2-6-6z" fill="url(#vkEmW)"/><path d="M32 6l13 6v17c0 11-6 19-13 25-7-6-13-14-13-25V12z" fill="#0f131b" stroke="url(#vkEm)" stroke-width="2.6" stroke-linejoin="round"/><path d="M25 19l7 18 7-18" fill="none" stroke="url(#vkEm)" stroke-width="3.4" stroke-linejoin="miter"/><path d="M32 6l13 6v4L32 10 19 16v-4z" fill="#ffe7a8" opacity=".35"/></svg>
+
+      <div><b>Valkyr</b><small>{ t('brand.sub') }</small></div>
+    </a>
+    <div class="copy">
+      <span class="vk-eyebrow">{ t('login.eyebrow') }</span>
+      <h1 style="margin-top:12px">{ t('login.title1') } <em>{ t('login.title2') }</em></h1>
+      <p class="vk-muted" style="margin-top:12px;max-width:44ch">{ t('login.lead') }</p>
+    </div>
+  </section>
+
+  <section class="vk-auth-form">
+    <div class="vk-auth-card" v-if="A.stage === 'login'">
+      <div class="vk-row vk-between">
+        <div>
+          <span class="vk-eyebrow">{ t('login.signin') }</span>
+          <h2 style="font-size:26px;margin-top:6px">{ t('login.welcome') }</h2>
+        </div>
+        <div class="vk-row">
+          <div v-select="{ obj: A, key: 'lang', small: true, label: t('common.language'), options: [{ value: 'en', label: 'EN' }, { value: 'pt', label: 'PT' }, { value: 'es', label: 'ES' }, { value: 'ja', label: 'JA' }] }" style="min-width:76px"></div>
+          <button type="button" class="vk-btn icon sm" @click="A.toggleTheme()" :aria-label="A.theme === 'dark' ? t('common.lightTheme') : t('common.darkTheme')"><svg class="i sm" v-if="A.theme === 'dark'"><use href="#gf-sun"/></svg><svg class="i sm" v-else><use href="#gf-moon"/></svg></button>
+        </div>
+      </div>
+
+      <button type="button" class="vk-btn primary lg block" @click="A.sso()" :disabled="A.login.busy">
+        <svg class="i vk-spin" v-if="A.login.busy"><use href="#gf-loader-circle"/></svg>
+        <svg class="i" v-else><use href="#gf-key"/></svg>
+        { t('login.sso') }
+      </button>
+      <p class="vk-help" style="margin-top:-6px">{ t('login.ssoHint') }</p>
+
+      <div class="vk-or">{ t('login.or') }</div>
+
+      <form class="vk-stack" style="gap:12px" @submit.prevent="A.connect()" novalidate>
+        <div class="vk-field">
+          <label class="vk-label" for="vk-base">{ t('login.server') }</label>
+          <div class="vk-input-icon"><svg class="i sm"><use href="#gf-server"/></svg><input id="vk-base" class="vk-input mono" type="url" inputmode="url" autocomplete="url" spellcheck="false" :placeholder="t('login.serverPh')" v-model="A.conn.base"></div>
+        </div>
+        <div class="vk-field">
+          <label class="vk-label" for="vk-key">{ t('login.key') }</label>
+          <div class="vk-input-icon"><svg class="i sm"><use href="#gf-password"/></svg><input id="vk-key" class="vk-input mono" type="password" autocomplete="current-password" spellcheck="false" :placeholder="t('login.keyPh')" v-model="A.conn.key" :aria-invalid="A.conn.error ? 'true' : 'false'" aria-describedby="vk-key-help"></div>
+          <span id="vk-key-help" class="vk-help">{ t('login.keyHint') }</span>
+        </div>
+        <div class="vk-notice bad" role="alert" v-if="A.conn.error"><svg class="i"><use href="#gf-circle-alert"/></svg><span>{ A.conn.error }</span></div>
+        <button type="submit" class="vk-btn block" :disabled="A.conn.busy">
+          <svg class="i vk-spin" v-if="A.conn.busy"><use href="#gf-loader-circle"/></svg>
+          <svg class="i" v-else><use href="#gf-log-in"/></svg>
+          { t('login.connect') }
+        </button>
+      </form>
+
+      <div class="vk-panel flat" style="padding:14px 16px;margin-top:4px">
+        <div class="vk-row">
+          <span class="vk-tile sm violet"><svg class="i"><use href="#gf-sparkles"/></svg></span>
+          <div class="vk-grow"><b>{ t('login.demoTitle') }</b><p class="vk-help">{ t('login.demoHint') }</p></div>
+          <button type="button" class="vk-btn sm" @click="A.startDemo()">{ t('login.demo') }<svg class="i sm"><use href="#gf-arrow-right"/></svg></button>
+        </div>
+      </div>
+      <p class="vk-help" style="text-align:center">{ t('login.foot') }</p>
+    </div>
+
+    <div class="vk-auth-card" v-if="A.stage === '2fa'">
+      <span class="vk-tile lg gold"><svg class="i"><use href="#gf-smartphone"/></svg></span>
+      <div>
+        <span class="vk-eyebrow">{ t('twofa.eyebrow') }</span>
+        <h2 style="font-size:26px;margin-top:6px">{ t('twofa.title') }</h2>
+        <p class="vk-muted" style="margin-top:6px">{ t('twofa.lead', { email: A.user.email }) }</p>
+      </div>
+      <form class="vk-stack" style="gap:14px" @submit.prevent="A.verify2fa()" novalidate>
+        <fieldset style="border:0;padding:0;margin:0">
+          <legend class="vk-label" style="margin-bottom:8px">{ t('twofa.code') }</legend>
+          <div class="vk-otp" v-otp @otp="A.login.code = $event.detail; A.login.error = ''">
+            <input class="vk-input" inputmode="numeric" autocomplete="one-time-code" maxlength="1" :aria-label="t('twofa.digit', { n: 1 })" data-autofocus>
+            <input class="vk-input" inputmode="numeric" maxlength="1" :aria-label="t('twofa.digit', { n: 2 })">
+            <input class="vk-input" inputmode="numeric" maxlength="1" :aria-label="t('twofa.digit', { n: 3 })">
+            <input class="vk-input" inputmode="numeric" maxlength="1" :aria-label="t('twofa.digit', { n: 4 })">
+            <input class="vk-input" inputmode="numeric" maxlength="1" :aria-label="t('twofa.digit', { n: 5 })">
+            <input class="vk-input" inputmode="numeric" maxlength="1" :aria-label="t('twofa.digit', { n: 6 })">
+          </div>
+        </fieldset>
+        <button type="button" class="vk-row vk-link" style="font-weight:600;font-size:13px" role="checkbox" :aria-checked="A.login.remember ? 'true' : 'false'" @click="A.login.remember = !A.login.remember">
+          <span class="vk-check" :aria-checked="A.login.remember ? 'true' : 'false'" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12l5 5 9-11"/></svg></span>
+          { t('twofa.remember') }
+        </button>
+        <div class="vk-notice bad" role="alert" v-if="A.login.error"><svg class="i"><use href="#gf-circle-alert"/></svg><span>{ A.login.error }</span></div>
+        <button type="submit" class="vk-btn primary lg block" :disabled="A.login.busy">
+          <svg class="i vk-spin" v-if="A.login.busy"><use href="#gf-loader-circle"/></svg>
+          <svg class="i" v-else><use href="#gf-shield-check"/></svg>
+          { t('twofa.verify') }
+        </button>
+        <div class="vk-row vk-between" style="font-size:13px">
+          <button type="button" class="vk-link" style="font-weight:600" @click="A.stage = 'login'">{ t('twofa.back') }</button>
+          <button type="button" class="vk-link" style="font-weight:600" @click="A.toast(t('twofa.recoveryHint'))">{ t('twofa.recovery') }</button>
+        </div>
+        <p class="vk-help">{ t('twofa.demoHint') }</p>
+      </form>
+    </div>
+  </section>
+</div>
+
+
+<div class="vk-shell" v-if="A.stage === 'app'">
+  <aside class="vk-side" :class="A.navOpen ? 'vk-side open' : 'vk-side'" :aria-label="t('nav.label')">
+    <a class="vk-brand" href="#/overview">
+      <svg viewBox="0 0 64 64" aria-hidden="true" focusable="false"><defs><linearGradient id="vkEm" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe7a8"/><stop offset=".45" stop-color="#f5b83d"/><stop offset="1" stop-color="#a8650f"/></linearGradient><linearGradient id="vkEmW" x1="1" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd479"/><stop offset="1" stop-color="#c07f16" stop-opacity=".55"/></linearGradient></defs><path d="M27 21 9 11l5 8-11 1 11 6-8 4 12 3-7 4 13-2 6-6z" fill="url(#vkEmW)"/><path d="M37 21l18-10-5 8 11 1-11 6 8 4-12 3 7 4-13-2-6-6z" fill="url(#vkEmW)"/><path d="M32 6l13 6v17c0 11-6 19-13 25-7-6-13-14-13-25V12z" fill="#0f131b" stroke="url(#vkEm)" stroke-width="2.6" stroke-linejoin="round"/><path d="M25 19l7 18 7-18" fill="none" stroke="url(#vkEm)" stroke-width="3.4" stroke-linejoin="miter"/><path d="M32 6l13 6v4L32 10 19 16v-4z" fill="#ffe7a8" opacity=".35"/></svg>
+
+      <div><b>Valkyr</b><small>{ t('brand.sub') }</small></div>
+    </a>
+    <nav class="vk-nav" :aria-label="t('nav.label')">
+      <div class="vk-nav-group">{ t('nav.g.monitor') }</div>
+      <a href="#/overview" :aria-current="A.route === 'overview' ? 'page' : null" :title="t('nav.overview')"><svg class="i"><use href="#gf-layout-dashboard"/></svg><span>{ t('nav.overview') }</span></a>
+      <a href="#/matches" :aria-current="A.route === 'matches' ? 'page' : null" :title="t('nav.matches')"><svg class="i"><use href="#gf-radar"/></svg><span>{ t('nav.matches') }</span><span class="vk-count" v-if="A.mode === 'demo'" style="background:color-mix(in oklab,var(--vk-green) 16%,transparent);color:var(--vk-green-text)">6</span></a>
+      <a href="#/review" :aria-current="A.route === 'review' ? 'page' : null" :title="t('nav.review')"><svg class="i"><use href="#gf-scan-face"/></svg><span>{ t('nav.review') }</span><span class="vk-count" v-if="A.mode === 'demo'">9</span></a>
+      <a :href="'#/player/' + (A.prof.id || 4100023764)" :aria-current="A.route === 'player' ? 'page' : null" :title="t('nav.player')"><svg class="i"><use href="#gf-user-circle"/></svg><span>{ t('nav.player') }</span></a>
+      <div class="vk-nav-group">{ t('nav.g.enforce') }</div>
+      <a href="#/bans" :aria-current="A.route === 'bans' ? 'page' : null" :title="t('nav.bans')"><svg class="i"><use href="#gf-ban"/></svg><span>{ t('nav.bans') }</span><span class="vk-count" v-if="A.pendingAppeals()">{ A.pendingAppeals() }</span></a>
+      <a href="#/rules" :aria-current="A.route === 'rules' ? 'page' : null" :title="t('nav.rules')"><svg class="i"><use href="#gf-sliders"/></svg><span>{ t('nav.rules') }</span></a>
+      <a href="#/tiers" :aria-current="A.route === 'tiers' ? 'page' : null" :title="t('nav.tiers')"><svg class="i"><use href="#gf-layers"/></svg><span>{ t('nav.tiers') }</span></a>
+      <div class="vk-nav-group">{ t('nav.g.platform') }</div>
+      <a href="#/integrations" :aria-current="A.route === 'integrations' ? 'page' : null" :title="t('nav.integrations')"><svg class="i"><use href="#gf-plug"/></svg><span>{ t('nav.integrations') }</span></a>
+      <a href="#/webhooks" :aria-current="A.route === 'webhooks' ? 'page' : null" :title="t('nav.webhooks')"><svg class="i"><use href="#gf-share-nodes"/></svg><span>{ t('nav.webhooks') }</span></a>
+      <a href="#/team" :aria-current="A.route === 'team' ? 'page' : null" :title="t('nav.team')"><svg class="i"><use href="#gf-users"/></svg><span>{ t('nav.team') }</span></a>
+      <a href="#/settings" :aria-current="A.route === 'settings' ? 'page' : null" :title="t('nav.settings')"><svg class="i"><use href="#gf-settings"/></svg><span>{ t('nav.settings') }</span></a>
+    </nav>
+    <div class="vk-side-foot">
+      <div class="vk-mode" :title="A.mode === 'demo' ? t('mode.demoHint') : A.conn.version">
+        <i :class="A.mode === 'demo' ? 'vk-dot demo' : A.conn.status === 'ok' ? 'vk-dot live' : 'vk-dot off'"></i>
+        <span><b>{ A.mode === 'demo' ? t('mode.demo') : t('mode.live') }</b> <span class="vk-faint vk-mono">v{ A.conn.version }</span></span>
+      </div>
+    </div>
+  </aside>
+  <div class="vk-scrim" @click="A.navOpen = false" aria-hidden="true"></div>
+
+  <div class="vk-main">
+    <header class="vk-top">
+      <button type="button" class="vk-btn ghost icon vk-menu-btn" @click="A.navOpen = !A.navOpen" :aria-expanded="A.navOpen ? 'true' : 'false'" :aria-label="t('nav.menu')"><svg class="i"><use href="#gf-menu"/></svg></button>
+      <div class="vk-crumbs">
+        <span class="vk-hide-sm">Valkyr</span><svg class="i sm vk-hide-sm"><use href="#gf-chevron-right"/></svg>
+        <b>{ t('nav.' + A.route) }</b>
+      </div>
+      <div class="vk-top-tools">
+        <div class="vk-search" style="position:relative">
+          <svg class="i sm"><use href="#gf-search"/></svg>
+          <input id="vk-search" type="search" autocomplete="off" spellcheck="false" :placeholder="t('search.placeholder')" :aria-label="t('search.placeholder')" v-model="A.search" @input="A.doSearch()" @keydown.down.prevent="$refs.results && $refs.results.querySelector('button') && $refs.results.querySelector('button').focus()" aria-controls="vk-results" :aria-expanded="A.results.length ? 'true' : 'false'">
+          <span class="vk-kbd">/</span>
+        </div>
+        <div id="vk-results" v-ref="results" class="vk-listbox right" style="top:54px;right:150px;width:320px" v-if="A.results.length" role="listbox" v-roving :aria-label="t('search.results')">
+          <button type="button" role="option" class="vk-link" style="display:flex;gap:10px;align-items:center;padding:8px 10px;width:100%;box-sizing:border-box" v-for="r in A.results" :key="r.id" @click="A.openPlayer(r.id)" aria-selected="false">
+            <span class="vk-ava" :style="'--h:' + A.fmt.hue(r.id)">{ A.fmt.initials(r.name) }</span>
+            <span class="vk-grow" style="text-align:left"><b>{ r.name }</b><br><small class="vk-faint vk-mono">{ r.id }</small></span>
+            <span class="vk-chip" :class="'vk-chip ' + (r.action || 'none')" v-if="r.action">{ A.actionLabel(r.action) }</span>
+          </button>
+        </div>
+        <div class="vk-hide-sm" v-select="{ obj: A, key: 'lang', small: true, label: t('common.language'), options: [{ value: 'en', label: 'English' }, { value: 'pt', label: 'Português' }, { value: 'es', label: 'Español' }, { value: 'ja', label: '日本語' }] }" style="min-width:122px"></div>
+        <button type="button" class="vk-btn ghost icon" @click="A.toggleTheme()" :aria-label="A.theme === 'dark' ? t('common.lightTheme') : t('common.darkTheme')" :title="A.theme === 'dark' ? t('common.lightTheme') : t('common.darkTheme')">
+          <svg class="i" v-if="A.theme === 'dark'"><use href="#gf-sun"/></svg>
+          <svg class="i" v-else><use href="#gf-moon"/></svg>
+        </button>
+        <button type="button" class="vk-btn ghost" style="padding:0 6px 0 4px" @click="A.dialog = { kind: 'me' }" :aria-label="t('me.title')">
+          <span class="vk-ava" style="width:28px;height:28px;font-size:11px;--h:38">MQ</span>
+          <span class="vk-hide-sm" style="text-align:left;line-height:1.15"><b style="font-size:12.5px">{ A.user.name }</b><br><small class="vk-faint" style="font-size:11px">{ t('role.' + A.user.role) }</small></span>
+        </button>
+      </div>
+    </header>
+
+    <main id="main" class="vk-content" tabindex="-1">
+      <section class="vk-view" v-if="A.route === 'overview'" aria-labelledby="ov-h">
+  <div class="vk-head">
+    <div>
+      <span class="vk-eyebrow">{ t('ov.eyebrow') }</span>
+      <h1 id="ov-h">{ t('ov.title') }</h1>
+      <p>{ t('ov.lead') }</p>
+    </div>
+    <div class="vk-head-actions">
+      <span class="vk-chip ok" style="height:30px"><i class="vk-blink"></i>{ t('ov.liveData') }</span>
+      <button type="button" class="vk-btn sm" @click="A.go('matches')"><svg class="i sm"><use href="#gf-radar"/></svg>{ t('ov.watchLive') }</button>
+    </div>
+  </div>
+
+  <div class="vk-notice warn" style="margin-bottom:16px" v-if="A.mode === 'live' && A.ov.missing"><svg class="i"><use href="#gf-plug"/></svg><span>{ t('common.partial') } <code class="vk-mono">{ A.ov.missing }</code></span></div>
+
+  <div class="vk-grid vk-g-kpi">
+    <div class="vk-panel vk-stat vk-rise" style="--i:0">
+      <div class="vk-stat-top"><span class="vk-tile cyan"><svg class="i"><use href="#gf-users"/></svg></span><div class="vk-grow"><div class="vk-stat-label">{ t('ov.kpi.players') }</div><div class="vk-stat-value" v-count="{ v: A.ov.kpi.players || 0 }">0</div></div></div>
+      <div class="vk-row vk-between"><span :class="(A.ov.kpi.playersDelta || 0) >= 0 ? 'vk-delta up' : 'vk-delta down'"><svg class="i sm"><use :href="(A.ov.kpi.playersDelta || 0) >= 0 ? '#gf-arrow-up-right' : '#gf-arrow-down-right'"/></svg>{ A.fmt.pct(Math.abs(A.ov.kpi.playersDelta || 0)) }</span><span class="vk-sub">{ t('ov.vsHour') }</span></div>
+      <div class="vk-spark" v-chart="{ kind: 'spark', values: A.ov.spark.players, color: 'cyan' }"></div>
+    </div>
+    <div class="vk-panel vk-stat vk-rise" style="--i:1">
+      <div class="vk-stat-top"><span class="vk-tile gold"><svg class="i"><use href="#gf-radar"/></svg></span><div class="vk-grow"><div class="vk-stat-label">{ t('ov.kpi.matches') }</div><div class="vk-stat-value" v-count="{ v: A.ov.kpi.matches || 0 }">0</div></div></div>
+      <div class="vk-row vk-between"><span class="vk-delta up"><svg class="i sm"><use href="#gf-arrow-up-right"/></svg>{ A.fmt.pct(A.ov.kpi.matchesDelta || 0) }</span><span class="vk-sub">{ t('ov.vsYesterday') }</span></div>
+      <div class="vk-row" style="gap:6px;flex-wrap:wrap"><span class="vk-tag" v-for="g in A.ov.games" :key="g.id"><i :style="'width:7px;height:7px;margin-right:6px;background:var(--vk-' + g.color + ')'"></i>{ g.name } { A.fmt.compact(g.matches) }</span></div>
+    </div>
+    <div class="vk-panel vk-stat vk-rise" style="--i:2">
+      <div class="vk-stat-top"><span class="vk-tile red"><svg class="i"><use href="#gf-target"/></svg></span><div class="vk-grow"><div class="vk-stat-label">{ t('ov.kpi.dpm') }</div><div class="vk-stat-value"><span v-count="{ v: A.ov.kpi.dpm || 0 }">0</span><small>/{ t('common.min') }</small></div></div></div>
+      <div class="vk-row vk-between"><span :class="(A.ov.kpi.dpmDelta || 0) <= 0 ? 'vk-delta up' : 'vk-delta down'"><svg class="i sm"><use :href="(A.ov.kpi.dpmDelta || 0) <= 0 ? '#gf-arrow-down-right' : '#gf-arrow-up-right'"/></svg>{ A.fmt.pct(Math.abs(A.ov.kpi.dpmDelta || 0)) }</span><span class="vk-sub">{ t('ov.vsMinute') }</span></div>
+      <div class="vk-spark" v-chart="{ kind: 'spark', values: A.ov.spark.dpm, color: 'red' }"></div>
+    </div>
+    <div class="vk-panel vk-stat vk-rise" style="--i:3">
+      <div class="vk-stat-top"><span class="vk-tile violet"><svg class="i"><use href="#gf-shield-alert"/></svg></span><div class="vk-grow"><div class="vk-stat-label">{ t('ov.kpi.actions') }</div><div class="vk-stat-value" v-count="{ v: A.ov.kpi.actions || 0 }">0</div></div></div>
+      <div class="vk-row vk-between"><span class="vk-delta up"><svg class="i sm"><use href="#gf-arrow-down-right"/></svg>{ A.fmt.pct(Math.abs(A.ov.kpi.actionsDelta || 0)) }</span><span class="vk-sub">{ t('ov.vsYesterday') }</span></div>
+      <div class="vk-meter seg" :style="'--v:' + (A.ov.kpi.trust || 0) + '%;--f:' + ((A.ov.kpi.trust || 0) / 100)" style="height:8px" :title="t('ov.avgTrust')"><i></i></div>
+      <div class="vk-row vk-between vk-sub"><span>{ t('ov.avgTrust') }</span><b class="vk-num" style="color:var(--vk-ink)">{ A.ov.kpi.trust ? A.fmt.num(A.ov.kpi.trust, 1) : '-' }</b></div>
+    </div>
+  </div>
+
+  <div class="vk-grid vk-g-main" style="margin-top:16px">
+    <div class="vk-panel vk-hud vk-rise" style="--i:4">
+      <div class="vk-ph">
+        <h2><svg class="i"><use href="#gf-chart-area"/></svg>{ t('ov.online') } <small>24H</small></h2>
+        <div class="vk-legend"><span v-for="g in A.ov.games" :key="g.id"><i :style="'background:var(--vk-' + g.color + ')'"></i>{ g.name } <b class="vk-num">{ A.fmt.compact(g.players) }</b></span></div>
+      </div>
+      <div v-chart="{ kind: 'area', id: 'online', h: 250, label: t('ov.online'), series: [{ name: 'online', color: 'cyan', values: A.ov.online, glow: true }] }" v-if="A.ov.online.length"></div>
+      <div class="vk-empty" v-else><svg class="art" viewBox="0 0 220 160" aria-hidden="true" focusable="false"><defs><linearGradient id="upG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="var(--vk-panel3)"/><stop offset="1" stop-color="var(--vk-panel2)"/></linearGradient></defs><ellipse cx="110" cy="140" rx="80" ry="7" fill="#000" opacity=".15"/><path d="M14 104c30 0 34-30 58-30" fill="none" stroke="var(--vk-ink3)" stroke-width="6" stroke-linecap="round"/><rect x="70" y="60" width="34" height="30" rx="3" fill="url(#upG)" stroke="var(--vk-line2)" stroke-width="2"/><path d="M104 66h12M104 84h12" stroke="var(--vk-gold)" stroke-width="5" stroke-linecap="round"/><path d="M206 56c-30 0-34 30-58 30" fill="none" stroke="var(--vk-ink3)" stroke-width="6" stroke-linecap="round"/><rect x="128" y="66" width="22" height="30" rx="3" fill="url(#upG)" stroke="var(--vk-line2)" stroke-width="2"/><path d="M128 72h-4M128 90h-4" stroke="var(--vk-line2)" stroke-width="5"/><g stroke="var(--vk-red)" stroke-width="3" stroke-linecap="round"><path class="vk-blink" d="M118 50l4-10M126 54l8-6M114 104l-2 10"/></g><text x="110" y="24" text-anchor="middle" style="font:700 10px var(--vk-mono);letter-spacing:.2em;fill:var(--vk-ink3)">404</text></svg>
+<p>{ t('common.needsEndpoint', { path: 'GET /v1/stats/online' }) }</p></div>
+    </div>
+    <div class="vk-panel vk-rise" style="--i:5">
+      <div class="vk-ph"><h2><svg class="i"><use href="#gf-chart-bar"/></svg>{ t('ov.trustDist') }</h2><span class="vk-sub">{ t('ov.trustDistSub') }</span></div>
+      <div v-chart="{ kind: 'bars', h: 200, gap: 3, label: t('ov.trustDist'), values: A.ov.hist }" v-if="A.ov.hist.length"></div>
+      <div class="vk-empty" v-else><svg class="art" viewBox="0 0 220 160" aria-hidden="true" focusable="false"><defs><linearGradient id="upG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="var(--vk-panel3)"/><stop offset="1" stop-color="var(--vk-panel2)"/></linearGradient></defs><ellipse cx="110" cy="140" rx="80" ry="7" fill="#000" opacity=".15"/><path d="M14 104c30 0 34-30 58-30" fill="none" stroke="var(--vk-ink3)" stroke-width="6" stroke-linecap="round"/><rect x="70" y="60" width="34" height="30" rx="3" fill="url(#upG)" stroke="var(--vk-line2)" stroke-width="2"/><path d="M104 66h12M104 84h12" stroke="var(--vk-gold)" stroke-width="5" stroke-linecap="round"/><path d="M206 56c-30 0-34 30-58 30" fill="none" stroke="var(--vk-ink3)" stroke-width="6" stroke-linecap="round"/><rect x="128" y="66" width="22" height="30" rx="3" fill="url(#upG)" stroke="var(--vk-line2)" stroke-width="2"/><path d="M128 72h-4M128 90h-4" stroke="var(--vk-line2)" stroke-width="5"/><g stroke="var(--vk-red)" stroke-width="3" stroke-linecap="round"><path class="vk-blink" d="M118 50l4-10M126 54l8-6M114 104l-2 10"/></g><text x="110" y="24" text-anchor="middle" style="font:700 10px var(--vk-mono);letter-spacing:.2em;fill:var(--vk-ink3)">404</text></svg>
+<p>{ t('common.needsEndpoint', { path: 'GET /v1/stats/trust-histogram' }) }</p></div>
+      <div class="vk-bands"><i style="flex:20;background:var(--vk-red)"></i><i style="flex:30;background:var(--vk-orange)"></i><i style="flex:30;background:var(--vk-gold)"></i><i style="flex:20;background:var(--vk-green)"></i></div>
+      <div class="vk-row vk-between vk-sub vk-mono" style="font-size:11px;margin-top:6px"><span>0 { t('ov.band.cheat') }</span><span>50</span><span>{ t('ov.band.clean') } 100</span></div>
+    </div>
+  </div>
+
+  <div class="vk-grid vk-g-main" style="margin-top:16px">
+    <div class="vk-panel vk-rise" style="--i:6">
+      <div class="vk-ph">
+        <h2><svg class="i"><use href="#gf-activity"/></svg>{ t('ov.dpmChart') } <small>60 { t('common.min').toUpperCase() }</small></h2>
+        <div class="vk-legend"><span><i style="background:var(--vk-red)"></i>{ t('ov.flags') }</span><span><i style="background:var(--vk-violet)"></i>{ t('ov.verdicts') }</span></div>
+      </div>
+      <div v-chart="{ kind: 'area', id: 'dpm', h: 230, label: t('ov.dpmChart'), marks: A.mode === 'demo' && A.ov.dpm.length > 40 ? [{ t: A.ov.dpm[A.ov.dpm.length - 23].t, label: t('ov.spike'), color: 'red' }] : [], series: [{ name: 'flags', color: 'red', values: A.ov.dpm }, { name: 'verdicts', color: 'violet', values: A.ov.vpm.length ? A.ov.vpm : A.ov.dpm.map(p => ({ t: p.t, v: 0 })) }] }" v-if="A.ov.dpm.length > 1"></div>
+      <div class="vk-empty" v-else><svg class="i xl vk-spin"><use href="#gf-loader-circle"/></svg><p>{ t('ov.collecting') }</p></div>
+    </div>
+    <div class="vk-panel vk-rise" style="--i:7">
+      <div class="vk-ph"><h2><svg class="i"><use href="#gf-bell-ring"/></svg>{ t('ov.alerts') }</h2><button type="button" class="vk-btn sm ghost" @click="A.go('bans')">{ t('common.viewAll') }<svg class="i sm"><use href="#gf-chevron-right"/></svg></button></div>
+      <ul class="vk-feed" aria-live="polite">
+        <li v-for="a in A.ov.alerts" :key="a.id">
+          <span :class="'vk-tile sm ' + (a.kind === 'action' ? 'red' : a.kind === 'review' ? 'violet' : a.kind === 'system' ? 'steel' : 'orange')"><svg class="i"><use :href="'#gf-' + (a.kind === 'action' ? 'ban' : a.kind === 'review' ? 'scan-face' : a.kind === 'system' ? 'server' : 'flag')"/></svg></span>
+          <div style="min-width:0">
+            <p v-if="a.kind === 'system'">{ A.alertText(a) }</p>
+            <p v-else><button type="button" class="vk-link" @click="A.openPlayer(a.player)">{ a.name }</button> { A.alertText(a) }</p>
+            <div class="vk-row" style="gap:6px;margin-top:4px" v-if="a.kind !== 'system'"><span :class="'vk-chip ' + a.action">{ A.actionLabel(a.action) }</span><span class="vk-tag">{ a.rule }</span></div>
+          </div>
+          <span class="t">{ A.ago(a.at_ms) }</span>
+        </li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="vk-grid vk-g-main" style="margin-top:16px">
+    <div class="vk-panel vk-rise" style="--i:8">
+      <div class="vk-ph"><h2><svg class="i"><use href="#gf-flag"/></svg>{ t('ov.signals') } <small>24H</small></h2><button type="button" class="vk-btn sm ghost" @click="A.go('rules')">{ t('ov.tune') }<svg class="i sm"><use href="#gf-chevron-right"/></svg></button></div>
+      <div class="vk-stack" style="gap:12px">
+        <div v-for="(s, i) in A.ov.signals" :key="s.rule" class="vk-row" style="gap:12px">
+          <span :class="'vk-tile sm ' + A.catColor(s.cat)"><svg class="i"><use :href="'#gf-' + A.ruleIcon(s.rule)"/></svg></span>
+          <div class="vk-grow">
+            <div class="vk-row vk-between"><b class="vk-mono" style="font-size:12.5px">{ s.rule }</b><span class="vk-num" style="font-weight:700">{ A.fmt.num(s.count) }</span></div>
+            <div class="vk-meter" style="margin-top:6px;height:5px" :style="'--v:' + (s.count / A.ov.signals[0].count * 100) + '%;--f:' + (s.count / A.ov.signals[0].count)"><i :style="'background:var(--vk-' + (A.catColor(s.cat) === 'steel' ? 'ink3' : A.catColor(s.cat)) + ')'"></i></div>
+          </div>
+          <div class="vk-hide-sm" style="width:92px;text-align:right">
+            <span :class="s.trend >= 0 ? 'vk-delta down' : 'vk-delta up'" v-if="s.trend">{ s.trend >= 0 ? '+' : '' }{ A.fmt.pct(s.trend, 0) }</span>
+            <div class="vk-sub" v-if="s.confirmed !== null" :title="t('ov.confirmedHint')">{ A.fmt.pct(s.confirmed, 0) } { t('ov.confirmed') }</div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="vk-panel vk-rise" style="--i:9">
+      <div class="vk-ph"><h2><svg class="i"><use href="#gf-heart-pulse"/></svg>{ t('ov.health') }</h2><span class="vk-chip ok"><i></i>{ t('ov.operational') }</span></div>
+      <div class="vk-grid vk-g-2" style="gap:12px;margin-bottom:16px">
+        <div class="vk-panel flat" style="padding:12px 14px;--cut:10px"><div class="vk-stat-label">{ t('ov.h.p50') }</div><div class="vk-num" style="font-size:22px;font-weight:700">{ A.fmt.ms(A.ov.health.p50 || 0) }</div></div>
+        <div class="vk-panel flat" style="padding:12px 14px;--cut:10px"><div class="vk-stat-label">{ t('ov.h.p95') }</div><div class="vk-num" style="font-size:22px;font-weight:700">{ A.fmt.ms(A.ov.health.p95 || 0) }</div></div>
+        <div class="vk-panel flat" style="padding:12px 14px;--cut:10px"><div class="vk-stat-label">{ t('ov.h.events') }</div><div class="vk-num" style="font-size:22px;font-weight:700">{ A.fmt.compact(A.ov.health.events || 0) }<small class="vk-faint" style="font-size:12px">/s</small></div></div>
+        <div class="vk-panel flat" style="padding:12px 14px;--cut:10px"><div class="vk-stat-label">{ t('ov.h.sessions') }</div><div class="vk-num" style="font-size:22px;font-weight:700">{ A.fmt.compact(A.ov.health.sessions || 0) }</div></div>
+      </div>
+      <div class="vk-health">
+        <svg class="i sm vk-faint"><use href="#gf-network"/></svg><span>{ t('ov.h.http') }</span><b class="vk-num">{ A.fmt.pct(A.ov.health.ok || 0, 2) }</b>
+        <span></span><div class="vk-meter trust" :style="'--v:' + ((A.ov.health.ok || 0) * 100) + '%;--f:' + (A.ov.health.ok || 0)"><i></i></div><span></span>
+        <svg class="i sm vk-faint"><use href="#gf-share-nodes"/></svg><span>{ t('ov.h.webhooks') }</span><b class="vk-num">{ A.fmt.pct(A.ov.health.webhook || 0, 1) }</b>
+        <span></span><div class="vk-meter trust" :style="'--v:' + ((A.ov.health.webhook || 0) * 100) + '%;--f:' + (A.ov.health.webhook || 0)"><i></i></div><span></span>
+        <svg class="i sm vk-faint" v-if="A.ov.health.servers !== null"><use href="#gf-server"/></svg><span v-if="A.ov.health.servers !== null">{ t('ov.h.servers') }</span><b class="vk-num" v-if="A.ov.health.servers !== null">{ A.ov.health.servers }/{ A.ov.health.serversTotal }</b>
+        <svg class="i sm vk-faint" v-if="A.ov.health.queue !== null"><use href="#gf-inbox"/></svg><span v-if="A.ov.health.queue !== null">{ t('ov.h.queue') }</span><b class="vk-num" v-if="A.ov.health.queue !== null">{ A.ov.health.queue }</b>
+      </div>
+      <hr class="vk-divider">
+      <div class="vk-row vk-between vk-sub vk-mono" style="font-size:11.5px"><span>valkyr-server v{ A.ov.health.version }</span><span v-if="A.ov.health.uptime">{ t('ov.h.uptime') } { Math.floor(A.ov.health.uptime / 86400) }d { Math.floor(A.ov.health.uptime % 86400 / 3600) }h</span></div>
+    </div>
+  </div>
+</section>
+
+      <section v-if="A.route === 'matches'"><h1>matches</h1></section>
+
+      <section v-if="A.route === 'player'"><h1>player</h1></section>
+
+      <section v-if="A.route === 'review'"><h1>review</h1></section>
+
+      <section v-if="A.route === 'rules'"><h1>rules</h1></section>
+
+      <section v-if="A.route === 'tiers'"><h1>tiers</h1></section>
+
+      <section v-if="A.route === 'integrations'"><h1>integrations</h1></section>
+
+      <section v-if="A.route === 'webhooks'"><h1>webhooks</h1></section>
+
+      <section v-if="A.route === 'bans'"><h1>bans</h1></section>
+
+      <section v-if="A.route === 'team'"><h1>team</h1></section>
+
+      <section v-if="A.route === 'settings'"><h1>settings</h1></section>
+
+      <footer class="vk-faint" style="margin-top:40px;font-size:12px;display:flex;gap:12px;flex-wrap:wrap;justify-content:space-between;border-top:1px solid var(--vk-line);padding-top:16px">
+        <span>Valkyr { t('footer.tag') }</span>
+        <span>{ t('footer.built') } <a href="https://github.com/kwy404/monsoon" rel="noopener" target="_blank">Monsoon</a>, <a href="https://github.com/kwy404/Voodoo.js" rel="noopener" target="_blank">Voodoo.js</a> { t('footer.and') } <a href="https://github.com/kwy404/glyphfox" rel="noopener" target="_blank">glyphfox</a></span>
+      </footer>
+    </main>
+  </div>
+</div>
+
+<section v-if="A.route === 'dialogs'"><h1>dialogs</h1></section>
+
+
+<div class="vk-toasts" role="status" aria-live="polite">
+  <div v-for="x in A.toasts" :key="x.id" :class="'vk-toast ' + x.kind">
+    <svg class="i" v-if="x.kind === 'ok'" style="color:var(--vk-green-text)"><use href="#gf-circle-check"/></svg>
+    <svg class="i" v-else-if="x.kind === 'bad'" style="color:var(--vk-red-text)"><use href="#gf-circle-alert"/></svg>
+    <svg class="i" v-else style="color:var(--vk-gold-text)"><use href="#gf-circle-info"/></svg>
+    <span>{ x.msg }</span>
+  </div>
+</div>
+
+</div>
+</body>
+</html>
