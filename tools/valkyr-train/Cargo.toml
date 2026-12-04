@@ -1,0 +1,19 @@
+[package]
+name = "valkyr-train"
+description = "Trains and evaluates the valkyr sequence aim model on the simulation corpus and reviewed replays"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+homepage.workspace = true
+keywords.workspace = true
+categories.workspace = true
+publish = false
+
+[dependencies]
+valkyr-core = { workspace = true }
+valkyr-sim = { path = "../../examples/sim" }
+serde = { workspace = true }
+serde_json = { workspace = true }
