@@ -1,7 +1,7 @@
 /*
  * valkyr.h - C interface of valkyr, the open anti-cheat library.
  *
- * Version 0.1.0, ABI version 1. Licensed under MIT OR Apache-2.0.
+ * Version 0.1.1, ABI version 1. Licensed under MIT OR Apache-2.0.
  *
  * Link against the valkyr_ffi library built by `cargo build -p valkyr-ffi`:
  *

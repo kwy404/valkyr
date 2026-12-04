@@ -20,7 +20,7 @@
 
 Site e documentação: https://kwy404.github.io/valkyr/
 
-> Status: a versão 0.1.0 ainda não foi marcada. Tudo neste README descreve o código na `main`. Os links de download apontam para os assets que o fluxo de release publica assim que a primeira tag existir; até lá, compile a partir do código (veja o [Início rápido](#início-rápido)).
+> Status: a 0.1.1 é a versão atual. Instaladores, pacotes e SHA256SUMS estão na [página de releases](https://github.com/kwy404/valkyr/releases/latest); os builds ainda não têm assinatura de código.
 
 ## Conteúdo
 

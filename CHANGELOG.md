@@ -2,6 +2,17 @@
 
 All notable changes to valkyr are listed here. The format follows the usual "Keep a Changelog" layout and the project uses semantic versioning.
 
+## 0.1.1 (2026-12-04)
+
+The 0.1.0 tag built no installers; this release ships them.
+
+- Fixed: the Windows MSI did not build with WiX 4, which rejects automatic component GUIDs when the key path is a registry value. Each component now has a fixed GUID.
+- Fixed: the macOS pkg stopped before productbuild on the bash that ships with macOS when no signing identity was set.
+- The release workflow can run by hand as a dry run that builds every artifact as version 0.0.0 and publishes nothing.
+- Website: no horizontal scrolling at any width, hyphenated words never split, even comparison table columns, reworked integration cards and every visible string in English, Portuguese, Spanish and Japanese, checked at build time.
+- Translated READMEs in Portuguese, Spanish and Japanese.
+- Rust 1.87 or newer.
+
 ## 0.1.0 (2026-12-04)
 
 The first version. Rust 1.87 or newer.
