@@ -46,6 +46,7 @@ pub mod combat;
 pub mod config;
 pub mod economy;
 pub mod engine;
+pub mod evasion;
 pub mod event;
 pub mod flag;
 pub mod info;

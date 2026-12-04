@@ -107,6 +107,7 @@ pub struct Engine {
     rules: Vec<Box<dyn CustomRule>>,
     reports: Vec<MatchReport>,
     seq: crate::seq::EngineSeq,
+    evasion: Option<crate::evasion::EvasionChecker>,
 }
 
 impl std::fmt::Debug for Engine {
@@ -146,6 +147,7 @@ impl Engine {
             rules: Vec::new(),
             reports: Vec::new(),
             seq: crate::seq::EngineSeq::new(),
+            evasion: None,
         }
     }
 
@@ -179,6 +181,51 @@ impl Engine {
             r.seq_model = model.clone();
         }
         self.seq.model = model;
+    }
+    /// Turns the ban evasion check (rule `account.evasion`) on with the
+    /// given settings, keeping registered profiles, or off with `None`
+    /// (dropping them). Off by default; see [`crate::evasion`] for what is
+    /// compared and the privacy notes.
+    pub fn set_evasion(&mut self, config: Option<crate::evasion::EvasionConfig>) {
+        match (config, self.evasion.as_mut()) {
+            (None, _) => self.evasion = None,
+            (Some(c), Some(e)) => e.config = c,
+            (Some(c), None) => self.evasion = Some(crate::evasion::EvasionChecker::new(c)),
+        }
+    }
+    /// The ban evasion checker, when turned on.
+    pub fn evasion(&self) -> Option<&crate::evasion::EvasionChecker> {
+        self.evasion.as_ref()
+    }
+    /// Registers a banned profile for the evasion check (for example one
+    /// exported from another server). Returns false when the check is off.
+    pub fn register_banned_profile(&mut self, profile: crate::evasion::BannedProfile) -> bool {
+        match self.evasion.as_mut() {
+            Some(e) => {
+                e.register(profile);
+                true
+            }
+            None => false,
+        }
+    }
+    /// Registers the gameplay profile this engine has built for `account`
+    /// as banned and returns it (to store or share). `None` when the check
+    /// is off or the account has no history yet.
+    pub fn register_banned_account(
+        &mut self,
+        account: PlayerId,
+        note: &str,
+    ) -> Option<crate::evasion::BannedProfile> {
+        let hist = self.account_history.get(&account)?;
+        let e = self.evasion.as_mut()?;
+        let p = crate::evasion::BannedProfile {
+            account,
+            matches: hist.matches,
+            features: hist.snapshot(),
+            note: note.to_string(),
+        };
+        e.register(p.clone());
+        Some(p)
     }
     /// The sequence aim model in use.
     pub fn seq_model(&self) -> Option<&crate::seq::SeqModel> {
@@ -634,6 +681,14 @@ impl Engine {
                 .entry(*id)
                 .or_insert_with(|| AccountHistory::new(0.3));
             hist.update(&features);
+            if let Some(e) = self.evasion.as_mut() {
+                let snap = hist.snapshot();
+                e.observe(*id, hist.matches, &snap);
+                let hits = e.check(*id, hist.matches, &snap);
+                if let Some(f) = e.flag(*id, now, &hits) {
+                    out.push(f);
+                }
+            }
             if ac.alts {
                 self.alts.update(*id, hist.matches, &hist.snapshot());
                 let sim = self.alts.similar(*id, ac.alt_similarity);
