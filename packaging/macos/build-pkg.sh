@@ -52,6 +52,6 @@ productbuild \
   --distribution "$work/distribution.xml" \
   --resources "$work/resources" \
   --package-path "$work" \
-  "${sign_args[@]}" \
+  ${sign_args[@]+"${sign_args[@]}"} \
   "$out"
 echo "wrote $out"
