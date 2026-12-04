@@ -2,9 +2,9 @@
 
 All notable changes to valkyr are listed here. The format follows the usual "Keep a Changelog" layout and the project uses semantic versioning.
 
-## 0.1.0 (unreleased)
+## 0.1.0 (2026-12-04)
 
-The first version. Nothing is tagged yet; everything below is on `main`.
+The first version. Rust 1.87 or newer.
 
 ### Engine (valkyr-core)
 
