@@ -20,7 +20,7 @@
 
 Website and docs: https://kwy404.github.io/valkyr/
 
-> Status: 0.1.1 is the current release. Installers, packages and SHA256SUMS are on the [releases page](https://github.com/kwy404/valkyr/releases/latest); builds are not code signed yet.
+> Status: 0.1.2 is the current release. Installers, packages and SHA256SUMS are on the [releases page](https://github.com/kwy404/valkyr/releases/latest); builds are not code signed yet.
 
 ## Contents
 

@@ -20,7 +20,7 @@
 
 Web サイトとドキュメント: https://kwy404.github.io/valkyr/
 
-> 現状: 現在のリリースは 0.1.1 です。インストーラー、パッケージ、SHA256SUMS は[リリースページ](https://github.com/kwy404/valkyr/releases/latest)にあります。ビルドにはまだコード署名がありません。
+> 現状: 現在のリリースは 0.1.2 です。インストーラー、パッケージ、SHA256SUMS は[リリースページ](https://github.com/kwy404/valkyr/releases/latest)にあります。ビルドにはまだコード署名がありません。
 
 ## 目次
 

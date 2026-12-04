@@ -2,6 +2,10 @@
 
 All notable changes to valkyr are listed here. The format follows the usual "Keep a Changelog" layout and the project uses semantic versioning.
 
+## 0.1.2 (2026-12-04)
+
+- Fixed: the Windows setup stopped on the components page with "this build has no release key" because the release manifest is not signed yet. The installer window now installs such a release, checks every file against its SHA-256 hash in the manifest, shows that the build is unsigned and says so on the last page. The command line still needs --allow-unsigned.
+
 ## 0.1.1 (2026-12-04)
 
 The 0.1.0 tag built no installers; this release ships them.

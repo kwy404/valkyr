@@ -20,7 +20,7 @@ default-members = [
 ]
 
 [workspace.package]
-version = "0.1.1"
+version = "0.1.2"
 edition = "2021"
 rust-version = "1.87"
 license = "MIT OR Apache-2.0"
@@ -31,9 +31,9 @@ keywords = ["anti-cheat", "gamedev", "multiplayer", "cheat-detection", "server-a
 categories = ["game-development", "network-programming"]
 
 [workspace.dependencies]
-valkyr-core = { path = "crates/valkyr-core", version = "0.1.1" }
-valkyr-client = { path = "crates/valkyr-client", version = "0.1.1" }
-valkyr-sys = { path = "crates/valkyr-sys", version = "0.1.1" }
+valkyr-core = { path = "crates/valkyr-core", version = "0.1.2" }
+valkyr-client = { path = "crates/valkyr-client", version = "0.1.2" }
+valkyr-sys = { path = "crates/valkyr-sys", version = "0.1.2" }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 sha2 = "0.10"
