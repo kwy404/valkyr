@@ -1,6 +1,7 @@
 [package]
 name = "valkyr-installer"
 description = "Branded user mode installer for valkyr: verifies a signed release manifest, installs, repairs, updates and uninstalls"
+readme = "../README.md"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

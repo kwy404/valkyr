@@ -1,6 +1,7 @@
 [package]
 name = "valkyr-core"
 description = "Server side cheat detection engine for multiplayer games: movement, combat, aim, information advantage, network and economy checks with explainable verdicts"
+readme = "../../README.md"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

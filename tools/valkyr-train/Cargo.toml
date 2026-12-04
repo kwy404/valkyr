@@ -1,6 +1,7 @@
 [package]
 name = "valkyr-train"
 description = "Trains and evaluates the valkyr sequence aim model on the simulation corpus and reviewed replays"
+readme = "README.md"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

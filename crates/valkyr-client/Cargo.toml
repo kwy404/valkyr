@@ -1,6 +1,7 @@
 [package]
 name = "valkyr-client"
 description = "User mode client helpers for valkyr: signed heartbeats, integrity manifests, protected values and tamper signals"
+readme = "../../README.md"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
