@@ -1,0 +1,3 @@
+# Kernel drivers link the C runtime statically.
+[build]
+rustflags = ["-C", "target-feature=+crt-static"]

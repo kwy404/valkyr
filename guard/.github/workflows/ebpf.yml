@@ -1,0 +1,48 @@
+# Builds the Linux eBPF sensor, then the agent with the object embedded.
+name: ebpf
+
+on:
+  push:
+    paths:
+      - "crates/valkyr-guard-ebpf/**"
+      - "crates/valkyr-agent/**"
+      - "crates/valkyr-sensor-proto/**"
+      - ".github/workflows/ebpf.yml"
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ebpf:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: valkyr-guard
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: valkyr-guard
+      - uses: actions/checkout@v4
+        with:
+          repository: kwy404/valkyr
+          path: valkyr
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: dtolnay/rust-toolchain@nightly
+        with:
+          components: rust-src
+      - name: bpf-linker
+        run: cargo +stable install bpf-linker --locked
+      - name: Build the eBPF object
+        working-directory: valkyr-guard/crates/valkyr-guard-ebpf
+        run: cargo build --release
+      - name: Build and test the agent with the object embedded
+        run: |
+          export VALKYR_EBPF_OBJECT="$PWD/crates/valkyr-guard-ebpf/target/bpfel-unknown-none/release/valkyr-guard-ebpf"
+          cargo +stable test -p valkyr-agent --features ebpf
+          cargo +stable build -p valkyr-agent --release --features ebpf
+      - uses: actions/upload-artifact@v4
+        with:
+          name: valkyr-guard-ebpf
+          path: valkyr-guard/crates/valkyr-guard-ebpf/target/bpfel-unknown-none/release/valkyr-guard-ebpf

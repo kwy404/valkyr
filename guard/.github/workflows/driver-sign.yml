@@ -1,0 +1,150 @@
+# Reusable workflow: build, sign and prepare a studio's own copy of the
+# Windows kernel sensor for Microsoft attestation signing.
+#
+# The valkyr project never signs drivers. Each studio calls this workflow
+# from its own repository, with its own identity file and its own secrets:
+#
+#   jobs:
+#     driver:
+#       uses: kwy404/valkyr-guard/.github/workflows/driver-sign.yml@main
+#       with:
+#         identity: security/valkyr-identity.toml
+#       secrets: inherit
+#
+# Every signing step is skipped when its secrets are absent, and the job
+# then produces an unsigned package (useful to try the pipeline). The
+# release check refuses the public development key whenever a report seed
+# is provided. See docs/sign-and-ship.md for the full walkthrough.
+name: driver-sign
+
+on:
+  workflow_call:
+    inputs:
+      identity:
+        description: Path of the studio identity TOML in the calling repository.
+        type: string
+        required: true
+      valkyr_guard_ref:
+        description: Git ref of valkyr-guard to build.
+        type: string
+        default: main
+    secrets:
+      VALKYR_REPORT_SEED:
+        required: false
+      AZURE_KEY_VAULT_URI:
+        required: false
+      AZURE_CERT_NAME:
+        required: false
+      AZURE_TENANT_ID:
+        required: false
+      AZURE_CLIENT_ID:
+        required: false
+      AZURE_CLIENT_SECRET:
+        required: false
+  workflow_dispatch:
+    inputs:
+      identity:
+        description: Path of the identity TOML (relative to the repository).
+        default: crates/valkyr-driver-identity/identity.example.toml
+      valkyr_guard_ref:
+        description: Git ref of valkyr-guard to build.
+        default: main
+
+permissions:
+  contents: read
+
+jobs:
+  sign:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: pwsh
+    env:
+      HAS_SEED: ${{ secrets.VALKYR_REPORT_SEED != '' }}
+      HAS_VAULT: ${{ secrets.AZURE_KEY_VAULT_URI != '' && secrets.AZURE_CERT_NAME != '' && secrets.AZURE_CLIENT_ID != '' }}
+    steps:
+      - name: Studio repository (identity file)
+        uses: actions/checkout@v4
+        with:
+          path: studio
+      - uses: actions/checkout@v4
+        with:
+          repository: kwy404/valkyr-guard
+          ref: ${{ inputs.valkyr_guard_ref }}
+          path: valkyr-guard
+      - uses: actions/checkout@v4
+        with:
+          repository: kwy404/valkyr
+          path: valkyr
+      - uses: dtolnay/rust-toolchain@stable
+      - name: WDK and LLVM
+        run: |
+          $kits = "C:\Program Files (x86)\Windows Kits\10"
+          if (-not (Test-Path "$kits\Include\*\km\ntddk.h")) {
+            winget install --source winget --exact --id Microsoft.WindowsWDK.10.0.26100 --accept-package-agreements --accept-source-agreements --disable-interactivity
+          }
+          $ver = (Get-ChildItem "$kits\Include" | Where-Object { Test-Path "$($_.FullName)\km\ntddk.h" } | Sort-Object Name | Select-Object -Last 1).Name
+          "$kits\bin\$ver\x64" | Out-File -Append -Encoding utf8 $env:GITHUB_PATH
+          "$kits\bin\$ver\x86" | Out-File -Append -Encoding utf8 $env:GITHUB_PATH
+          if (-not (Get-Command clang -ErrorAction SilentlyContinue)) { choco install llvm --no-progress -y }
+          "LIBCLANG_PATH=C:\Program Files\LLVM\bin" | Out-File -Append -Encoding utf8 $env:GITHUB_ENV
+      - name: Resolve the identity path
+        run: |
+          $p = Join-Path $env:GITHUB_WORKSPACE "studio\${{ inputs.identity }}"
+          if (-not (Test-Path $p)) { $p = Join-Path $env:GITHUB_WORKSPACE "valkyr-guard\${{ inputs.identity }}" }
+          if (-not (Test-Path $p)) { throw "identity file not found: ${{ inputs.identity }}" }
+          "VALKYR_DRIVER_IDENTITY=$p" | Out-File -Append -Encoding utf8 $env:GITHUB_ENV
+      - name: Release check (studio key, seed matches the pinned key)
+        if: env.HAS_SEED == 'true'
+        working-directory: valkyr-guard
+        env:
+          VALKYR_REPORT_SEED: ${{ secrets.VALKYR_REPORT_SEED }}
+        run: cargo run -q -p valkyr-driver-identity -- check $env:VALKYR_DRIVER_IDENTITY --release
+      - name: Build
+        working-directory: valkyr-guard/crates/valkyr-guard-kmdf
+        env:
+          VALKYR_REPORT_SEED: ${{ secrets.VALKYR_REPORT_SEED }}
+        run: cargo build --release
+      - name: Package (INF and catalog)
+        working-directory: valkyr-guard/crates/valkyr-guard-kmdf
+        run: ./package.ps1 -Identity $env:VALKYR_DRIVER_IDENTITY -Out ..\..\target\driver
+      - name: Sign with the EV certificate in Azure Key Vault (HSM)
+        if: env.HAS_VAULT == 'true'
+        working-directory: valkyr-guard/target/driver
+        env:
+          AZURE_KEY_VAULT_URI: ${{ secrets.AZURE_KEY_VAULT_URI }}
+          AZURE_CERT_NAME: ${{ secrets.AZURE_CERT_NAME }}
+          AZURE_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
+          AZURE_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
+          AZURE_CLIENT_SECRET: ${{ secrets.AZURE_CLIENT_SECRET }}
+        run: |
+          dotnet tool install --global AzureSignTool
+          function Sign-File($f) {
+            AzureSignTool sign -kvu $env:AZURE_KEY_VAULT_URI -kvc $env:AZURE_CERT_NAME -kvt $env:AZURE_TENANT_ID -kvi $env:AZURE_CLIENT_ID -kvs $env:AZURE_CLIENT_SECRET -fd sha256 -tr http://timestamp.digicert.com -td sha256 $f
+            if ($LASTEXITCODE -ne 0) { throw "signing failed: $f" }
+          }
+          $sys = Get-ChildItem *.sys | Select-Object -First 1
+          Sign-File $sys.FullName
+          # The catalog hashes the signed driver: rebuild it, then sign it.
+          Remove-Item *.cat
+          Inf2Cat.exe /driver:. /os:10_X64 /uselocaltime
+          Sign-File (Get-ChildItem *.cat | Select-Object -First 1).FullName
+          # Cabinet for the Partner Center attestation submission.
+          $name = $sys.BaseName
+          @(
+            ".OPTION EXPLICIT", ".Set CabinetFileCountThreshold=0", ".Set FolderFileCountThreshold=0",
+            ".Set FolderSizeThreshold=0", ".Set MaxCabinetSize=0", ".Set MaxDiskFileCount=0", ".Set MaxDiskSize=0",
+            ".Set CompressionType=MSZIP", ".Set Cabinet=on", ".Set Compress=on",
+            ".Set CabinetNameTemplate=$name.cab", ".Set DestinationDir=$name",
+            "$name.inf", "$name.sys", "$name.cat"
+          ) | Set-Content -Encoding ascii attestation.ddf
+          makecab.exe /f attestation.ddf
+          Sign-File (Join-Path "disk1" "$name.cab")
+      - name: Note when signing was skipped
+        if: env.HAS_VAULT != 'true'
+        run: Write-Host "No signing secrets: the package is unsigned and cannot load on production machines."
+      - uses: actions/upload-artifact@v4
+        with:
+          name: driver-package
+          path: valkyr-guard/target/driver
+          if-no-files-found: error

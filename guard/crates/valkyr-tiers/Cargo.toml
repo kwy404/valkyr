@@ -1,0 +1,19 @@
+[package]
+name = "valkyr-tiers"
+description = "Protection tiers for valkyr: per game operator policy, player consent, tier statements and the server side gate"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+homepage.workspace = true
+keywords.workspace = true
+categories.workspace = true
+
+[dependencies]
+valkyr-core = { workspace = true }
+valkyr-sensor-proto = { workspace = true, features = ["std"] }
+serde = { workspace = true }
+serde_json = { workspace = true }
+toml = { workspace = true }

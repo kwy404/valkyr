@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark" data-platform="windows">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Valkyr</title>
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<svg class="sprite" aria-hidden="true" focusable="false">
+  <defs>
+    <symbol id="i-overview" viewBox="0 0 24 24"><path d="M12 2.8 19.5 5.6V11c0 5-3.2 8.8-7.5 10.2C7.7 19.8 4.5 16 4.5 11V5.6Z"/><path d="m8.8 11.6 2.3 2.4 4.3-4.6"/></symbol>
+    <symbol id="i-sessions" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></symbol>
+    <symbol id="i-games" viewBox="0 0 24 24"><path d="M7.5 8h9a4.5 4.5 0 0 1 4.4 5.4l-.8 3.6a2.2 2.2 0 0 1-3.8 1L14.5 16h-5l-1.8 2a2.2 2.2 0 0 1-3.8-1l-.8-3.6A4.5 4.5 0 0 1 7.5 8Z"/><path d="M8 11v3M6.5 12.5h3"/><circle cx="16" cy="11.5" r=".6"/><circle cx="17.6" cy="13.4" r=".6"/></symbol>
+    <symbol id="i-privacy" viewBox="0 0 24 24"><path d="M2.8 12S6.2 5.5 12 5.5 21.2 12 21.2 12 17.8 18.5 12 18.5 2.8 12 2.8 12Z"/><circle cx="12" cy="12" r="3"/></symbol>
+    <symbol id="i-kernel" viewBox="0 0 24 24"><rect x="6.5" y="6.5" width="11" height="11" rx="2.2"/><rect x="9.6" y="9.6" width="4.8" height="4.8" rx=".8"/><path d="M9.5 3v3.5M14.5 3v3.5M9.5 17.5V21M14.5 17.5V21M3 9.5h3.5M3 14.5h3.5M17.5 9.5H21M17.5 14.5H21"/></symbol>
+    <symbol id="i-settings" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.2"/><circle cx="9" cy="17" r="2.2"/></symbol>
+    <symbol id="i-logs" viewBox="0 0 24 24"><rect x="4.5" y="3.5" width="15" height="17" rx="2.5"/><path d="M8.5 8.5h7M8.5 12h7M8.5 15.5h4"/></symbol>
+    <symbol id="i-min" viewBox="0 0 24 24"><path d="M6 12h12"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="m6.5 6.5 11 11M17.5 6.5l-11 11"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m5.5 12.5 4.2 4.2 8.8-9.4"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="m7.5 7.5 9 9M16.5 7.5l-9 9"/></symbol>
+    <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m7 10 5 5 5-5"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8.5" y="8.5" width="11" height="11" rx="2.2"/><path d="M15.5 8.5V6.7a2.2 2.2 0 0 0-2.2-2.2H6.7a2.2 2.2 0 0 0-2.2 2.2v6.6a2.2 2.2 0 0 0 2.2 2.2h1.8"/></symbol>
+    <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 15.5V4.5M7.5 9 12 4.5 16.5 9"/><path d="M4.5 15v2.5a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2V15"/></symbol>
+    <symbol id="i-pulse" viewBox="0 0 24 24"><path d="M3 12h4l2.5-6 5 12 2.5-6h4"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="9.5" rx="2.4"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/></symbol>
+    <symbol id="i-home" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="11" rx="2"/><path d="M9 20h6M12 16v4"/></symbol>
+    <symbol id="i-ban" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="m6 6 12 12"/></symbol>
+  </defs>
+</svg>
+
+<div class="app" id="app">
+  <header class="titlebar" id="titlebar">
+    <div class="brand" data-drag>
+      <svg class="brand-mark" viewBox="0 0 64 64" aria-hidden="true">
+        <defs>
+          <linearGradient id="bm" x1="0.1" y1="0" x2="0.9" y2="1"><stop offset="0" stop-color="#2ee6b6"/><stop offset="1" stop-color="#1592ff"/></linearGradient>
+          <mask id="bmcut"><rect width="64" height="64" fill="#fff"/><path d="M20.5 24.5 32 42 43.5 24.5" fill="none" stroke="#000" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></mask>
+        </defs>
+        <path mask="url(#bmcut)" d="M32 3 55 11V29C55 44 45.5 54.5 32 61 18.5 54.5 9 44 9 29V11Z" fill="url(#bm)"/>
+      </svg>
+      <span class="brand-name">Valkyr</span>
+      <span class="brand-tag" data-i18n="app.tagline"></span>
+    </div>
+    <div class="drag-fill" data-drag></div>
+    <div class="win-buttons">
+      <button class="win-btn" id="btn-min" type="button" data-i18n-label="common.minimize"><svg><use href="#i-min"/></svg></button>
+      <button class="win-btn win-close" id="btn-close" type="button" data-i18n-label="common.close"><svg><use href="#i-close"/></svg></button>
+    </div>
+  </header>
+
+  <nav class="sidebar" aria-label="Valkyr">
+    <ul class="nav" role="tablist" aria-orientation="vertical" id="nav">
+      <li><button role="tab" class="nav-item" data-page="overview" id="tab-overview"><svg><use href="#i-overview"/></svg><span data-i18n="nav.overview"></span></button></li>
+      <li><button role="tab" class="nav-item" data-page="sessions" id="tab-sessions"><svg><use href="#i-sessions"/></svg><span data-i18n="nav.sessions"></span></button></li>
+      <li><button role="tab" class="nav-item" data-page="games" id="tab-games"><svg><use href="#i-games"/></svg><span data-i18n="nav.games"></span></button></li>
+      <li><button role="tab" class="nav-item" data-page="privacy" id="tab-privacy"><svg><use href="#i-privacy"/></svg><span data-i18n="nav.privacy"></span></button></li>
+      <li><button role="tab" class="nav-item" data-page="kernel" id="tab-kernel"><svg><use href="#i-kernel"/></svg><span data-i18n="nav.kernel"></span></button></li>
+      <li><button role="tab" class="nav-item" data-page="settings" id="tab-settings"><svg><use href="#i-settings"/></svg><span data-i18n="nav.settings"></span></button></li>
+      <li><button role="tab" class="nav-item" data-page="logs" id="tab-logs"><svg><use href="#i-logs"/></svg><span data-i18n="nav.logs"></span></button></li>
+    </ul>
+    <div class="side-foot">
+      <div class="conn" id="conn"><span class="conn-dot"></span><span class="conn-text" id="conn-text"></span></div>
+    </div>
+  </nav>
+
+  <main class="content" id="content">
+    <section class="page" id="page-overview" role="tabpanel" aria-labelledby="tab-overview"></section>
+    <section class="page" id="page-sessions" role="tabpanel" aria-labelledby="tab-sessions" hidden></section>
+    <section class="page" id="page-games" role="tabpanel" aria-labelledby="tab-games" hidden></section>
+    <section class="page" id="page-privacy" role="tabpanel" aria-labelledby="tab-privacy" hidden></section>
+    <section class="page" id="page-kernel" role="tabpanel" aria-labelledby="tab-kernel" hidden></section>
+    <section class="page" id="page-settings" role="tabpanel" aria-labelledby="tab-settings" hidden></section>
+    <section class="page" id="page-logs" role="tabpanel" aria-labelledby="tab-logs" hidden></section>
+  </main>
+</div>
+
+<div class="modal-root" id="modal-root" hidden>
+  <div class="modal-scrim" data-close-modal></div>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="consent-title" id="consent"></div>
+</div>
+
+<div class="toasts" id="toasts" role="status" aria-live="polite"></div>
+
+<script src="app.js"></script>
+</body>
+</html>
