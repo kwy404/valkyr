@@ -317,6 +317,12 @@ function main() {
     ['assets/banner-light.svg', art.bannerSvg('light', en('hero.titleA') + ' ' + en('hero.titleB') + ' ' + en('hero.sub'))],
   ]);
 
+  // Every locale has every key, and no template holds literal text.
+  try {
+    execFileSync(process.execPath, [ROOT + 'scripts/check-site-strings.mjs'], { stdio: 'inherit' });
+  } catch {
+    process.exit(1);
+  }
   validate();
   if (missing.size) {
     console.error(`missing string keys in site/i18n/en.json:\n  ${[...missing].join('\n  ')}`);

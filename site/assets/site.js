@@ -249,7 +249,11 @@
         },
         get primaryText() {
           var p = this.primary;
-          return (this.label || '{os}').replace('{os}', this.names[this.os] || this.os) + (p.n ? ' (' + p.n + ')' : '');
+          return (this.label || '{os}').replace('{os}', this.names[this.os] || this.os);
+        },
+        // The file name goes on its own line under the button, so long names never widen it.
+        get primaryFile() {
+          return this.primary.n || '';
         },
         get detectedText() {
           return this.detected ? (this.names[this.detected] || this.detected) : this.names.unknown || '';

@@ -218,7 +218,7 @@ function table(rows, link) {
   const align = rows[1] && /^\|?\s*:?-+/.test(rows[1]) ? splitRow(rows[1]).map((c) => (c.endsWith(':') ? 'right' : '')) : [];
   const body = rows.slice(align.length ? 2 : 1).map(splitRow);
   const td = (c, k, tag) => `<${tag}${align[k] ? ' class="num"' : ''}>${inline(c, link)}</${tag}>`;
-  return `<div class="table-wrap" tabindex="0" role="region" aria-label="${escHtml(head.join(', ').replace(/`/g, ''))}"><table><thead><tr>${head.map((c, k) => td(c, k, 'th')).join('')}</tr></thead><tbody>${body
+  return `<div class="tbl-wrap" tabindex="0" role="region" aria-label="${escHtml(head.join(', ').replace(/`/g, ''))}"><table><thead><tr>${head.map((c, k) => td(c, k, 'th')).join('')}</tr></thead><tbody>${body
     .map((r) => `<tr>${r.map((c, k) => td(c, k, 'td')).join('')}</tr>`)
     .join('')}</tbody></table></div>`;
 }

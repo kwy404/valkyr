@@ -562,7 +562,7 @@
   "docs.type": "Tipo",
   "docs.description": "Descripción",
   "docs.rule": "Regla",
-  "docs.weight": "Peso de la evidencia (LLR)",
+  "docs.weight": "Peso",
   "docs.summary": "Resumen de la alerta",
   "docs.guideStatus": "Estado",
   "docs.guideFrom": "Desde",
@@ -767,5 +767,17 @@
   "hero.hudClient": "N2 CLIENTE",
   "hero.hudClientSub": "escáner, opcional",
   "hero.hudKernel": "N3 KERNEL",
-  "hero.hudKernelSub": "desactivado por defecto"
+  "hero.hudKernelSub": "desactivado por defecto",
+  "a11y.breadcrumb": "Ruta de navegación",
+  "docs.importance": "Importancia",
+  "docs.featuresTable": "Atributos del modelo",
+  "docs.modelKind": "regresión logística, {n} atributos",
+  "docs.modelAuc": "AUC {test} (prueba), {train} (entrenamiento); stumps con boosting {stumps}",
+  "docs.modelSamples": "{tc} + {th} jugadores de entrenamiento, {sc} + {sh} jugadores de prueba",
+  "docs.modelOver": "{oc} / {sc} tramposos y {oh} / {sh} jugadores honestos por encima del umbral del motor en el conjunto de prueba",
+  "ml.fpModelLine": "logística, {n} atributos, AUC {auc}, umbral {thr}",
+  "verdict.movement.teleport": "se movió {a} m en una sola actualización ({b} ms) sin teletransporte del servidor",
+  "verdict.network.timescale": "el reloj del cliente va un {a}% más rápido que el del servidor durante {b} s",
+  "verdict.aim.snap": "{a} impactos en {b} s llegaron justo después de un giro de {c}+ grados completado en un solo fotograma",
+  "verdict.aim.model": "el modelo de puntería {a} da {b}; factores principales: {c}"
 }

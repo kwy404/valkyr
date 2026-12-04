@@ -52,7 +52,7 @@ export function realtime(ctx, sec) {
 </div>`;
     })
     .join('');
-  const table = `<div class="table-wrap" tabindex="0" role="region" aria-label="${esc(t('rt.tableTitle'))}"><table class="data compact"><thead><tr><th scope="col">${esc(t('rt.colSignal'))}</th><th scope="col">${esc(t('docs.rule'))}</th><th scope="col" class="num">${esc(t('rt.severity'))}</th><th scope="col" class="num">${esc(t('rt.weight'))}</th></tr></thead><tbody>${sigs
+  const table = `<div class="tbl-wrap" tabindex="0" role="region" aria-label="${esc(t('rt.tableTitle'))}"><table class="data compact"><thead><tr><th scope="col">${esc(t('rt.colSignal'))}</th><th scope="col">${esc(t('docs.rule'))}</th><th scope="col" class="num">${esc(t('rt.severity'))}</th><th scope="col" class="num">${esc(t('rt.weight'))}</th></tr></thead><tbody>${sigs
     .map((s) => `<tr><th scope="row"><code>${esc(s.type)}</code><small>${esc(s.text)}</small></th><td><code>${esc(s.rule)}</code></td><td class="num">${s.severity}</td><td class="num">${s.llr}</td></tr>`)
     .join('')}</tbody></table></div>`;
   const body = `<div class="rt reveal" v-data="{ sel: 0 }">
@@ -101,7 +101,7 @@ export function aimScope(ctx) {
   const Y = (v) => H - P.b - (Math.sqrt(v) / Math.sqrt(top)) * (H - P.t - P.b);
   let grid = '';
   for (const v of [0, top / 16, top / 4, top]) grid += `<path d="M${P.l} ${Y(v).toFixed(1)} H${W - P.r}"/><text x="${P.l - 6}" y="${(Y(v) + 4).toFixed(1)}" text-anchor="end">${Math.round(v)}</text>`;
-  for (let s = 0; s <= demo.duration_s; s += 10) grid += `<text x="${X(s).toFixed(1)}" y="${H - 8}" text-anchor="middle">${s} s</text>`;
+  for (let s = 0; s <= demo.duration_s; s += 10) grid += `<text x="${X(s).toFixed(1)}" y="${H - 8}" text-anchor="${s === 0 ? 'start' : s + 10 > demo.duration_s ? 'end' : 'middle'}">${s} s</text>`;
   const order = demo.players.map((p, i) => i).sort((a, b) => Number(demo.players[a].role.startsWith('honest')) - Number(demo.players[b].role.startsWith('honest')));
   const lines = order
     .map((i, k) => {
@@ -307,7 +307,7 @@ ${last ? `<p class="small muted">${esc(t('ml.laneFinal', undefined, { odds: last
 <div class="panel-head"><h3>${icon('activity', 18)}${esc(t('ml.demoTitle'))}</h3><div class="ml-ctl"><button type="button" class="btn-vk btn-primary-vk btn-sm" @click="toggle()" aria-pressed="false" :aria-pressed="String(playing)"><span v-text="playing ? '${esc(t('ml.demoPause'))}' : '${esc(t('ml.demoPlay'))}'">${esc(t('ml.demoPlay'))}</span></button><span class="ml-clock" v-text="clock">0.0 s</span></div></div>
 <p class="small">${esc(t('ml.demoBody'))}</p>
 ${players.map(lane).join('')}
-<div class="ml-legend small"><span><i class="lg err"></i>${esc(t('ml.laneErr'))}</span><span><i class="lg agg"></i>${esc(t('ml.laneAgg'))}</span><span><i class="lg bar"></i>${esc(t('ml.laneWin'))}</span><span><i class="lg thr"></i>${esc(t('ml.demoThreshold'))}${thr != null ? ` ${thr}` : ''}</span></div>
+<div class="ml-legend small"><span><i class="vk-lg err"></i>${esc(t('ml.laneErr'))}</span><span><i class="vk-lg agg"></i>${esc(t('ml.laneAgg'))}</span><span><i class="vk-lg bar"></i>${esc(t('ml.laneWin'))}</span><span><i class="vk-lg thr"></i>${esc(t('ml.demoThreshold'))}${thr != null ? ` ${thr}` : ''}</span></div>
 <p class="note">${icon('info', 14)}${esc(t('ml.demoNote'))}</p>
 </div>`;
 }
@@ -322,7 +322,7 @@ export function seqFpTable(ctx) {
   const rows = pm.fp_table
     .map((r) => `<tr${r.chosen ? ' class="total"' : ''}><td class="num">${r.aggregate_threshold}${r.chosen ? ' *' : ''}</td><td class="num">${r.fp_per_1000_player_matches} <small class="muted">(${esc(t('ml.upTo'))} ${r.fp_per_1000_upper_95})</small></td>${kinds.map((k) => `<td class="num">${Math.round((r.tpr_by_kind[k] || 0) * 100)}%</td>`).join('')}</tr>`)
     .join('');
-  return `<h4 class="tbl-h">${esc(t('ml.seqFpTitle'))}</h4><div class="table-wrap" tabindex="0" role="region" aria-label="${esc(t('ml.seqFpTitle'))}"><table class="data compact"><thead><tr><th scope="col" class="num">${esc(t('ml.thr'))}</th><th scope="col" class="num">${esc(t('ml.fpPer1000'))}</th>${kinds.map((k) => `<th scope="col" class="num">${esc(t('cheat.' + k, k))}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table></div><p class="small muted">${esc(t('ml.seqFpNote', undefined, { honest: pm.honest_player_matches }))}</p>`;
+  return `<h4 class="tbl-h">${esc(t('ml.seqFpTitle'))}</h4><div class="tbl-wrap" tabindex="0" role="region" aria-label="${esc(t('ml.seqFpTitle'))}"><table class="data compact"><thead><tr><th scope="col" class="num">${esc(t('ml.thr'))}</th><th scope="col" class="num">${esc(t('ml.fpPer1000'))}</th>${kinds.map((k) => `<th scope="col" class="num">${esc(t('cheat.' + k, k))}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table></div><p class="small muted">${esc(t('ml.seqFpNote', undefined, { honest: pm.honest_player_matches }))}</p>`;
 }
 
 // ---------------------------------------------------------------- installer screenshots

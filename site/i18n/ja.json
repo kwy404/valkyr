@@ -563,7 +563,7 @@
   "docs.type": "型",
   "docs.description": "説明",
   "docs.rule": "ルール",
-  "docs.weight": "証拠の重み (LLR)",
+  "docs.weight": "重み",
   "docs.summary": "フラグの概要",
   "docs.guideStatus": "状態",
   "docs.guideFrom": "提供元",
@@ -768,5 +768,17 @@
   "hero.hudClient": "T2 クライアント",
   "hero.hudClientSub": "スキャナー、オプトイン",
   "hero.hudKernel": "T3 カーネル",
-  "hero.hudKernelSub": "既定ではオフ"
+  "hero.hudKernelSub": "既定ではオフ",
+  "a11y.breadcrumb": "パンくずリスト",
+  "docs.importance": "重要度",
+  "docs.featuresTable": "モデルの特徴量",
+  "docs.modelKind": "ロジスティック回帰、特徴量 {n} 個",
+  "docs.modelAuc": "AUC {test}（テスト）、{train}（学習）、ブースティング決定株 {stumps}",
+  "docs.modelSamples": "学習用プレイヤー {tc} + {th} 人、テスト用プレイヤー {sc} + {sh} 人",
+  "docs.modelOver": "テストセットでエンジンのしきい値を超えたのは、チーター {sc} 人中 {oc} 人、正直なプレイヤー {sh} 人中 {oh} 人",
+  "ml.fpModelLine": "ロジスティック、特徴量 {n} 個、AUC {auc}、しきい値 {thr}",
+  "verdict.movement.teleport": "サーバー側のテレポートなしに、1 回の更新で {a} m 移動（{b} ms）",
+  "verdict.network.timescale": "{b} 秒間、クライアントの時計がサーバーより {a}% 速く進んでいる",
+  "verdict.aim.snap": "1 フレーム内で完了した {c} 度以上の回転の直後に、{b} 秒以内で {a} 回命中",
+  "verdict.aim.model": "照準モデル {a} のスコアは {b}、主な要因: {c}"
 }

@@ -7,6 +7,7 @@ import { renderPage } from './page.mjs';
 import { createApi } from './openapi.mjs';
 import { realtime, aimScope, seqExplainer, storage, banRail, screens, mlReplay, seqFpTable, installerShots } from './landing2.mjs';
 import { integrationList, localized, categoryNames, statusNames } from './integrations.mjs';
+import { fit } from './art.mjs';
 
 const pct = (x) => `${(x * 100).toFixed(x === 1 || x === 0 ? 0 : 1)}%`;
 const num = (x, d = 1) => (Number.isInteger(x) ? String(x) : x.toFixed(d));
@@ -56,6 +57,20 @@ ${body}
 
 const actionKey = (a) => `action.${a}`;
 
+// Engine summaries in demo.json are English. Each known rule is parsed back
+// into its numbers and rendered from a translated template; unknown rules
+// keep the engine text.
+const SUMMARY_RE = {
+  'movement.teleport': /^moved ([\d.]+) m in one update \(([\d.]+) ms\)/,
+  'network.timescale': /^client clock runs ([\d.]+)% faster than the server clock over ([\d.]+) s/,
+  'aim.snap': /^(\d+) hits within ([\d.]+) s came right after a rotation of ([\d.]+)\+ deg/,
+  'aim.model': /^aim model (\S+) scores ([\d.]+); top factors: (.+)$/,
+};
+const summaryOf = (t, v) => {
+  const m = SUMMARY_RE[v.rule] && String(v.summary).match(SUMMARY_RE[v.rule]);
+  return m ? t('verdict.' + v.rule, v.summary, { a: m[1], b: m[2], c: m[3] }) : v.summary;
+};
+
 // ---------------------------------------------------------------- hero
 
 function hero(ctx) {
@@ -70,7 +85,7 @@ function hero(ctx) {
     card = `<div class="float-card fc-verdict" aria-hidden="true">
 <div class="fc-top"><span class="dot-live"></span><span>${esc(t('hero.cardLabel'))}</span><span class="fc-time">t = ${num(v.t)} s</span></div>
 <p class="fc-rule"><code>${esc(v.rule)}</code></p>
-<p class="fc-sum">${esc(v.summary)}</p>
+<p class="fc-sum">${esc(summaryOf(t, v))}</p>
 ${e ? `<div class="fc-ev"><span>${esc(e.name)}</span><b>${num(e.observed, 2)} ${esc(e.unit)}</b>${e.limit != null ? `<span class="fc-lim">/ ${num(e.limit, 2)}</span>` : ''}</div>` : ''}
 <div class="fc-foot"><span>${esc(t('hero.cardTrust'))} <b>${num(v.trust)}</b></span><span class="pill act-${v.action.toLowerCase()}">${esc(t(actionKey(v.action)))}</span></div>
 </div>
@@ -84,7 +99,7 @@ ${e ? `<div class="fc-ev"><span>${esc(e.name)}</span><b>${num(e.observed, 2)} ${
   }
   if (ev) stats.push([ev.cheats.length, t('hero.stat2')]);
   stats.push([3, t('hero.stat3')]);
-  return `<section class="hero" aria-labelledby="hero-title">
+  return `<section class="vk-hero" aria-labelledby="hero-title">
 <div class="hero-bg" aria-hidden="true"><div class="aurora"></div><div class="hud-grid"></div><div class="scan"></div><div class="grain"></div></div>
 <div class="wrap hero-grid">
 <div class="hero-copy">
@@ -108,7 +123,7 @@ ${card}
 </div>
 </div>
 <div class="wrap hero-stats">
-${stats.map(([n, label]) => `<div class="stat reveal"><b data-count="${n}">${n}</b><span>${esc(label)}</span></div>`).join('')}
+${stats.map(([n, label]) => `<div class="vk-stat reveal"><b data-count="${n}">${n}</b><span>${esc(label)}</span></div>`).join('')}
 </div>
 </section>`;
 }
@@ -141,7 +156,7 @@ function radar(ctx) {
   const feed = demo.verdicts
     .map((v, k) => {
       const p = demo.players.find((x) => x.id === v.player);
-      return `<li class="fv act-${v.action.toLowerCase()}" data-t="${v.t}" data-k="${k}"><div class="fv-head"><span class="fv-time">${num(v.t)} s</span><span class="fv-player">${esc(t('radar.player', undefined, { id: v.player }))}${p ? ` <small>${esc(t('role.' + p.role, p.role))}</small>` : ''}</span><span class="pill act-${v.action.toLowerCase()}">${esc(t(actionKey(v.action)))}</span></div><p class="fv-rule"><code>${esc(v.rule)}</code></p><p class="fv-sum">${esc(v.summary)}</p><ul class="fv-ev">${evid(v)}</ul><div class="fv-meta"><span>${esc(t('radar.probability'))} <b>${num(v.probability, 3)}</b></span><span>${esc(t('radar.trust'))} <b>${num(v.trust)}</b></span></div></li>`;
+      return `<li class="fv act-${v.action.toLowerCase()}" data-t="${v.t}" data-k="${k}"><div class="fv-head"><span class="fv-time">${num(v.t)} s</span><span class="fv-player">${esc(t('radar.player', undefined, { id: v.player }))}${p ? ` <small>${esc(t('role.' + p.role, p.role))}</small>` : ''}</span><span class="pill act-${v.action.toLowerCase()}">${esc(t(actionKey(v.action)))}</span></div><p class="fv-rule"><code>${esc(v.rule)}</code></p><p class="fv-sum">${esc(summaryOf(t, v))}</p><ul class="fv-ev">${evid(v)}</ul><div class="fv-meta"><span>${esc(t('radar.probability'))} <b>${num(v.probability, 3)}</b></span><span>${esc(t('radar.trust'))} <b>${num(v.trust)}</b></span></div></li>`;
     })
     .join('');
   const roster = demo.players
@@ -155,7 +170,7 @@ function radar(ctx) {
 <svg class="radar-map" viewBox="-35 -35 70 70" role="img" aria-label="${esc(t('radar.title'))}">
 <defs><radialGradient id="rd-sweep" cx="0" cy="0" r="1" gradientUnits="objectBoundingBox"><stop offset="0" stop-color="var(--vk-cyan)" stop-opacity=".0"/></radialGradient></defs>
 <rect x="-34" y="-34" width="68" height="68" class="floor"/>
-<g class="grid">${grid}</g>
+<g class="vk-grid">${grid}</g>
 <g class="walls">${rects}${occ}</g>
 <g class="players">${players}</g>
 </svg>
@@ -175,7 +190,7 @@ function radar(ctx) {
 <div class="roster" v-data="{ open: false }"><button type="button" class="roster-btn" aria-expanded="false" aria-controls="roster-list" :aria-expanded="String(open)" @click="open = !open"><span>${esc(t('radar.final'))}</span>${icon('chevron-down', 16)}</button><ul id="roster-list" hidden :hidden="!open">${roster}</ul></div>
 </aside>
 <p class="radar-note">${icon('info', 14)}${esc(t('radar.recorded', undefined, { seed: demo.seed, seconds: demo.duration_s, players: demo.players.length }))}</p>
-<div class="radar-legend" aria-hidden="true"><span><i class="lg honest"></i>${esc(t('radar.legendHonest'))}</span><span><i class="lg cheat"></i>${esc(t('radar.legendCheat'))}</span><span><i class="lg wall"></i>${esc(t('radar.legendWall'))}</span></div>
+<div class="radar-legend" aria-hidden="true"><span><i class="vk-lg honest"></i>${esc(t('radar.legendHonest'))}</span><span><i class="vk-lg cheat"></i>${esc(t('radar.legendCheat'))}</span><span><i class="vk-lg wall"></i>${esc(t('radar.legendWall'))}</span></div>
 </div>`;
   return sec(ctx, 'radar', 'radar', body, 'sec-radar');
 }
@@ -185,11 +200,11 @@ function radar(ctx) {
 function how(ctx) {
   const { S, t } = ctx;
   const { icon } = S;
-  const box = (x, y, w, h, title, sub, cls = '') => `<g class="node ${cls}" transform="translate(${x} ${y})"><path d="M10 0 H${w} V${h - 10} L${w - 10} ${h} H0 V10 Z" class="node-bg"/><path d="M0 10 L10 0" class="node-cut"/><text x="18" y="${h / 2 - 4}" class="nt">${esc(title)}</text>${sub ? `<text x="18" y="${h / 2 + 18}" class="ns">${esc(sub)}</text>` : ''}</g>`;
+  const box = (x, y, w, h, title, sub, cls = '') => `<g class="node ${cls}" transform="translate(${x} ${y})"><path d="M10 0 H${w} V${h - 10} L${w - 10} ${h} H0 V10 Z" class="node-bg"/><path d="M0 10 L10 0" class="node-cut"/><text x="18" y="${h / 2 - 4}" class="nt"${fit(title, 20, w - 28, true)}>${esc(title)}</text>${sub ? `<text x="18" y="${h / 2 + 18}" class="ns"${fit(sub, 13, w - 28)}>${esc(sub)}</text>` : ''}</g>`;
   const dets = [1, 2, 3, 4, 5, 6].map((k) => {
     const col = (k - 1) % 2;
     const row = Math.floor((k - 1) / 2);
-    return `<g transform="translate(${300 + col * 136} ${150 + row * 46})"><rect width="124" height="34" rx="4" class="chip"/><text x="62" y="22" text-anchor="middle" class="ct">${esc(t('how.det' + k))}</text></g>`;
+    return `<g transform="translate(${300 + col * 136} ${150 + row * 46})"><rect width="124" height="34" rx="4" class="vk-chip"/><text x="62" y="22" text-anchor="middle" class="ct">${esc(t('how.det' + k))}</text></g>`;
   });
   const flow = (id, d) => `<path id="${id}" d="${d}" class="wire"/><circle r="4" class="flow-dot"><animateMotion dur="2.6s" repeatCount="indefinite" rotate="auto"><mpath href="#${id}"/></animateMotion></circle>`;
   const svg = `<svg class="arch" viewBox="0 0 1100 520" role="img" aria-labelledby="arch-t"><title id="arch-t">${esc(t('how.title'))}</title>
@@ -198,7 +213,7 @@ ${flow('w1', 'M210 175 H280')}${flow('w2', 'M580 175 H650')}${flow('w3', 'M820 1
 <path id="w5" d="M210 425 H240 Q260 425 260 405 V330 Q260 310 280 310" class="wire dashed"/>
 <path d="M870 435 H250 Q240 435 240 440 V495 H120 V230" class="wire faint return"/>
 <text x="232" y="160" class="wl">${esc(t('how.events'))}</text>
-<text x="282" y="300" class="wl hint">${esc(t('how.hints'))}</text>
+<text x="282" y="300" class="wl vk-hint">${esc(t('how.hints'))}</text>
 ${box(30, 120, 180, 110, t('how.gameServer'), t('how.gameServerSub'), 'n-game')}
 <g class="node n-engine" transform="translate(280 60)"><path d="M14 0 H300 V216 L286 230 H0 V14 Z" class="node-bg"/><path d="M0 14 L14 0" class="node-cut"/><text x="20" y="36" class="nt">${esc(t('how.engine'))}</text><text x="20" y="60" class="ns">${esc(t('how.engineSub'))}</text></g>
 ${dets.join('')}
@@ -224,7 +239,7 @@ ${box(30, 380, 180, 90, t('how.client'), t('how.clientSub'), 'n-client')}
     .map((k) => `<article class="step-card reveal" style="--i:${k}"><span class="step-n">0${k}</span><h3>${esc(t(`how.step${k}t`))}</h3><p>${esc(t(`how.step${k}`))}</p></article>`)
     .join('');
   void icon;
-  return sec(ctx, 'how', 'how', `<div class="arch-wrap reveal">${svg}${mobile}</div><div class="steps">${steps}</div>`, 'sec-alt');
+  return sec(ctx, 'how', 'how', `<div class="arch-wrap reveal">${svg}${mobile}</div><div class="vk-steps">${steps}</div>`, 'sec-alt');
 }
 
 // ---------------------------------------------------------------- tiers
@@ -255,12 +270,12 @@ function detect(ctx) {
 <path d="M10 129 H295" class="target-line"/>
 <path d="${human}" class="trace human"/><path d="${bot}" class="trace bot"/>
 <circle cx="46" cy="129" r="5" class="snap-dot"/>
-</svg><div class="viz-legend"><span><i class="lg human"></i>${esc(t('detect.aimHuman'))}</span><span><i class="lg bot"></i>${esc(t('detect.aimBot'))}</span></div>`;
+</svg><div class="viz-legend"><span><i class="vk-lg human"></i>${esc(t('detect.aimHuman'))}</span><span><i class="vk-lg bot"></i>${esc(t('detect.aimBot'))}</span></div>`;
   const cullSvg = `<svg viewBox="0 0 300 180" class="viz" role="img" aria-label="${esc(t('detect.cullSent'))}, ${esc(t('detect.cullHidden'))}">
 <path d="M40 150 L250 40 L290 140 Z" class="cone"/>
 <rect x="150" y="70" width="18" height="70" class="wallr"/>
 <g transform="translate(40 150)"><circle r="9" class="you"/><text y="26" text-anchor="middle" class="vl">${esc(t('detect.cullYou'))}</text></g>
-<g transform="translate(230 70)"><circle r="8" class="seen"/><text x="12" y="-10" class="vl">${esc(t('detect.cullSent'))}</text></g>
+<g transform="translate(230 70)"><circle r="8" class="seen"/><text x="-14" y="-12" text-anchor="end" class="vl">${esc(t('detect.cullSent'))}</text></g>
 <g transform="translate(215 122)" class="ghost"><circle r="8"/><path d="M-11 -11 L11 11 M11 -11 L-11 11"/><text x="-4" y="30" text-anchor="middle" class="vl">${esc(t('detect.cullHidden'))}</text></g>
 </svg>`;
   const decoySvg = `<svg viewBox="0 0 300 160" class="viz" aria-hidden="true">
@@ -367,7 +382,7 @@ ${score ? `<div class="gauge-row"><div class="gauge"><div class="gauge-fill" sty
     ];
     if (allH) rows.push([t('ml.fpLedger'), `${Math.round((allH.fp_per_1000 * allH.player_matches) / 1000)} / ${allH.player_matches}`, `${num(allH.fp_per_1000)} / 1000`]);
     const extra = seqFpTable(ctx);
-    fp = `<div class="panel fp-panel reveal" style="--i:2"><div class="panel-head"><h3>${esc(t('ml.fpTitle'))}</h3></div><p class="small">${esc(t('ml.fpModel'))}: logistic, ${ev.model.features.length} features, AUC ${num(tr.logistic_test_auc, 3)}, threshold 0.97</p><div class="table-wrap" tabindex="0" role="region" aria-label="${esc(t('ml.fpTitle'))}"><table class="data"><tbody>${rows.map(([a, b, c]) => `<tr><th scope="row">${esc(a)}</th><td class="num">${b}</td><td class="num"><b>${c}</b></td></tr>`).join('')}</tbody></table></div>${extra}</div>`;
+    fp = `<div class="panel fp-panel reveal" style="--i:2"><div class="panel-head"><h3>${esc(t('ml.fpTitle'))}</h3></div><p class="small">${esc(t('ml.fpModel'))}: ${esc(t('ml.fpModelLine', undefined, { n: ev.model.features.length, auc: num(tr.logistic_test_auc, 3), thr: 0.97 }))}</p><div class="tbl-wrap" tabindex="0" role="region" aria-label="${esc(t('ml.fpTitle'))}"><table class="data"><tbody>${rows.map(([a, b, c]) => `<tr><th scope="row">${esc(a)}</th><td class="num">${b}</td><td class="num"><b>${c}</b></td></tr>`).join('')}</tbody></table></div>${extra}</div>`;
   }
   const can = `<div class="cancannot reveal"><div class="cc can"><h3>${icon('eye', 20)}${esc(t('ml.canTitle'))}</h3><ul>${[1, 2, 3, 4].map((k) => `<li>${icon('check', 16)}<span>${esc(t(`ml.can${k}`))}</span></li>`).join('')}</ul></div><div class="cc cannot"><h3>${icon('eye-off', 20)}${esc(t('ml.cannotTitle'))}</h3><ul>${[1, 2, 3, 4].map((k) => `<li>${icon('x', 16)}<span>${esc(t(`ml.cannot${k}`))}</span></li>`).join('')}</ul></div></div>`;
   return sec(ctx, 'ml', 'ml', `<ol class="pipeline">${steps}</ol>${aimScope(ctx)}<div class="ml-split">${seqExplainer(ctx)}${demo}</div><div class="ml-grid">${roc}${fp}</div>${can}`, 'sec-ml');
@@ -397,9 +412,9 @@ function evaluation(ctx) {
   const honest = ev.honest
     .map((h) => `<tr${h.archetype === 'all' ? ' class="total"' : ''}><th scope="row">${esc(t('arch.' + h.archetype, h.archetype))}</th><td class="num">${h.player_matches}</td><td class="num"><b>${num(h.fp_per_1000)}</b></td><td class="num">${num(h.any_flag_per_1000)}</td></tr>`)
     .join('');
-  const body = `<div class="panel reveal"><div class="table-wrap" tabindex="0" role="region" aria-label="${esc(t('eval.title'))}"><table class="data eval-table"><thead><tr><th scope="col">${esc(t('eval.cheat'))}</th><th scope="col" class="num">${esc(t('eval.matches'))}</th><th scope="col">${esc(t('eval.detection'))}</th><th scope="col" class="num">${esc(t('eval.anyFlag'))}</th><th scope="col" class="num">${esc(t('eval.ttd'))}</th><th scope="col">${esc(t('eval.rules'))}</th></tr></thead><tbody>${rows}</tbody></table></div></div>
+  const body = `<div class="panel reveal"><div class="tbl-wrap" tabindex="0" role="region" aria-label="${esc(t('eval.title'))}"><table class="data eval-table"><thead><tr><th scope="col">${esc(t('eval.cheat'))}</th><th scope="col" class="num">${esc(t('eval.matches'))}</th><th scope="col">${esc(t('eval.detection'))}</th><th scope="col" class="num">${esc(t('eval.anyFlag'))}</th><th scope="col" class="num">${esc(t('eval.ttd'))}</th><th scope="col">${esc(t('eval.rules'))}</th></tr></thead><tbody>${rows}</tbody></table></div></div>
 <div class="eval-split">
-<div class="panel reveal"><h3>${icon('users', 18)}${esc(t('eval.honestTitle'))}</h3><div class="table-wrap" tabindex="0" role="region" aria-label="${esc(t('eval.honestTitle'))}"><table class="data"><thead><tr><th scope="col">${esc(t('eval.archetype'))}</th><th scope="col" class="num">${esc(t('eval.matches'))}</th><th scope="col" class="num">${esc(t('eval.fp'))}</th><th scope="col" class="num">${esc(t('eval.anyFp'))}</th></tr></thead><tbody>${honest}</tbody></table></div></div>
+<div class="panel reveal"><h3>${icon('users', 18)}${esc(t('eval.honestTitle'))}</h3><div class="tbl-wrap" tabindex="0" role="region" aria-label="${esc(t('eval.honestTitle'))}"><table class="data"><thead><tr><th scope="col">${esc(t('eval.archetype'))}</th><th scope="col" class="num">${esc(t('eval.matches'))}</th><th scope="col" class="num">${esc(t('eval.fp'))}</th><th scope="col" class="num">${esc(t('eval.anyFp'))}</th></tr></thead><tbody>${honest}</tbody></table></div></div>
 <div class="panel hard reveal" style="--i:1"><h3>${icon('triangle-alert', 18)}${esc(t('eval.hardTitle'))}</h3><ul>${[1, 2, 3, 4, 5].map((k) => `<li>${esc(t(`eval.hard${k}`))}</li>`).join('')}</ul>
 <p class="small"><b>${esc(t('eval.command'))}:</b> <code>${esc(ev.command)}</code></p><p class="small"><b>${esc(t('eval.machine'))}:</b> ${esc(ev.machine)}</p></div>
 </div>`;
@@ -426,7 +441,7 @@ function why(ctx) {
   const cols = ['valkyr', 'kernel', 'serverMl', 'league', 'plugin'];
   const rows = ['cost', 'open', 'privacy', 'kernel', 'platforms', 'setup', 'fp', 'ml', 'authority', 'community', 'api', 'selfhost', 'coverage'];
   const mark = { yes: ['check', t('why.yes')], no: ['x', t('why.no')], partial: ['minus', t('why.partial')] };
-  const table = `<div class="table-wrap compare-wrap" tabindex="0" role="region" aria-label="${esc(t('why.compareTitle'))}"><table class="compare"><thead><tr><th scope="col"><span class="sr-only">${esc(t('why.compareTitle'))}</span></th>${cols.map((c) => `<th scope="col" class="${c === 'valkyr' ? 'hl' : ''}">${esc(t('why.col.' + c))}</th>`).join('')}</tr></thead><tbody>${rows
+  const table = `<div class="tbl-wrap compare-wrap" tabindex="0" role="region" aria-label="${esc(t('why.compareTitle'))}"><table class="vk-compare"><thead><tr><th scope="col"><span class="sr-only">${esc(t('why.compareTitle'))}</span></th>${cols.map((c) => `<th scope="col" class="${c === 'valkyr' ? 'hl' : ''}">${esc(t('why.col.' + c))}</th>`).join('')}</tr></thead><tbody>${rows
     .map((r) => `<tr><th scope="row">${esc(t('why.row.' + r))}</th>${cols
       .map((c) => {
         const [kind, text] = t(`why.cell.${c}.${r}`).split('|');
@@ -495,9 +510,10 @@ function integrations(ctx) {
     const name = localized(g.name, ctx.L.code);
     const art = g.illustration && S.readOpt('docs/' + g.illustration.replace(/^\//, '')) !== null ? `<img src="${ctx.base}${esc(g.illustration.replace(/^\//, ''))}" alt="" width="56" height="56" loading="lazy" decoding="async">` : icon(CAT_ICON[g.category] || 'puzzle', 26);
     return `<li class="itile reveal" style="--i:${k % 6}" data-cat="${esc(g.category)}" :hidden="cat !== 'all' && cat !== '${esc(g.category)}'">
-<div class="itile-head"><span class="itile-art cat-${esc(g.category)}">${art}</span><div><h3>${esc(name)}</h3><p class="itile-cat">${esc(catLabel(g.category))}</p></div><span class="vk-status ${g.status === 'stable' || g.status === 'tested' ? 'ok' : g.status === 'checked' ? 'mid' : 'soon'}" title="${esc(statLabel(g.status))}">${esc(t('integ.status.' + g.status, g.status))}</span></div>
+<div class="itile-head"><span class="itile-art cat-${esc(g.category)}">${art}</span><div class="itile-title"><h3>${esc(name)}</h3><p class="itile-cat">${esc(catLabel(g.category))}</p></div></div>
+<p class="itile-badge"><span class="vk-status ${g.status === 'stable' || g.status === 'tested' ? 'ok' : g.status === 'checked' ? 'mid' : 'soon'}" title="${esc(statLabel(g.status))}">${esc(t('integ.status.' + g.status, g.status))}</span></p>
 <p class="itile-method"><b>${esc(t('integ.method'))}:</b> ${esc(localized(g.method, ctx.L.code))}</p>
-${g.tags && g.tags.length ? `<p class="itile-fw">${g.tags.slice(0, 7).map((e) => `<span class="tagchip">${esc(e)}</span>`).join('')}</p>` : ''}
+<p class="itile-fw">${(g.tags || []).slice(0, 7).map((e) => `<span class="tagchip">${esc(e)}</span>`).join('')}</p>
 <a class="more" href="${ctx.docs}games/${esc(g.slug)}.html">${esc(t('integ.guide'))}${icon('arrow-right', 16)}<span class="sr-only">: ${esc(name)}</span></a>
 </li>`;
   };
@@ -507,7 +523,7 @@ ${g.tags && g.tags.length ? `<p class="itile-fw">${g.tags.slice(0, 7).map((e) =>
     ['godot', 'Godot', 'sdk-godot'],
     ['custom', t('code.custom'), 'your-own-game'],
   ]
-    .map(([id, name, page], k) => `<li class="itile own reveal" style="--i:${k}" data-cat="engine" :hidden="cat !== 'all' && cat !== 'engine'"><div class="itile-head"><span class="itile-art cat-engine">${icon(id === 'custom' ? 'terminal' : 'code', 26)}</span><div><h3>${esc(name)}</h3><p class="itile-cat">${esc(t('integ.ownTitle'))}</p></div></div><p class="itile-method">${esc(t('integ.ownLead'))}</p><a class="more" href="${ctx.docs}${page}.html">${esc(t('integ.guide'))}${icon('arrow-right', 16)}<span class="sr-only">: ${esc(name)}</span></a></li>`)
+    .map(([id, name, page], k) => `<li class="itile own reveal" style="--i:${k}" data-cat="engine" :hidden="cat !== 'all' && cat !== 'engine'"><div class="itile-head"><span class="itile-art cat-engine">${icon(id === 'custom' ? 'terminal' : 'code', 26)}</span><div class="itile-title"><h3>${esc(name)}</h3><p class="itile-cat">${esc(t('integ.ownTitle'))}</p></div></div><p class="itile-badge"></p><p class="itile-method">${esc(t('integ.ownLead'))}</p><p class="itile-fw"></p><a class="more" href="${ctx.docs}${page}.html">${esc(t('integ.guide'))}${icon('arrow-right', 16)}<span class="sr-only">: ${esc(name)}</span></a></li>`)
     .join('');
   const body = `<div class="integ" v-data="{ cat: 'all' }">
 <div class="chips reveal" role="radiogroup" aria-label="${esc(t('integ.filter'))}" @keydown="chipKey($event)">${chips}</div>
@@ -547,6 +563,7 @@ function downloads(ctx) {
 <div class="dl-main">
 <p class="dl-detected" v-text="detectedText">${esc(t('dl.pick'))}</p>
 <a class="btn-vk btn-primary-vk btn-lg" :href="primary.url" href="${S.REPO}/releases/latest">${icon('download', 20)}<span v-text="primaryText">${esc(t('dl.others'))}</span></a>
+<p class="dl-file" v-show="primaryFile" v-text="primaryFile"></p>
 <div class="seg" role="radiogroup" aria-label="${esc(t('dl.pick'))}" @keydown="segKey($event)">${oses.map((o, k) => `<button type="button" role="radio" data-v="${o}" aria-checked="${k === 0}" :aria-checked="String(os === '${o}')" tabindex="${k === 0 ? 0 : -1}" :tabindex="os === '${o}' ? 0 : -1" @click="os = '${o}'">${icon(osIcon[o], 16)}${esc(t('dl.os.' + o))}</button>`).join('')}</div>
 </div>
 <div class="dl-side">

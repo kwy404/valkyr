@@ -35,7 +35,7 @@
 <script>
   // Theme before first paint: the stored choice, else the OS scheme. Monsoon
   // and the page tokens both read data-theme on <html>. On the root page only,
-  // a first visit goes to the visitor's language when that translation is done.
+  // the visitor's stored or browser language is used when that translation is done.
   (function () {
     var d = document.documentElement;
     var t = null;
@@ -45,13 +45,13 @@
     d.classList.add('js');
     if (false) {
       try {
-        if (!localStorage.getItem('valkyr-lang')) {
-          var nav = ((navigator.languages && navigator.languages[0]) || navigator.language || '').slice(0, 2).toLowerCase();
-          if (["pt","es","ja"].indexOf(nav) >= 0) {
-            localStorage.setItem('valkyr-lang', nav);
-            location.replace(nav + '/' + location.hash);
-          }
+        // A stored choice wins; a first visit follows the browser language.
+        var pick = localStorage.getItem('valkyr-lang');
+        if (!pick) {
+          pick = ((navigator.languages && navigator.languages[0]) || navigator.language || '').slice(0, 2).toLowerCase();
+          if (["pt","es","ja"].indexOf(pick) >= 0) localStorage.setItem('valkyr-lang', pick);
         }
+        if (["pt","es","ja"].indexOf(pick) >= 0) location.replace(pick + '/' + location.hash);
       } catch (e) {}
     }
   })();
@@ -72,9 +72,9 @@
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Manrope:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/monsooncss@0.2.0/dist/monsoon.min.css">
-<link rel="stylesheet" href="../../assets/site.css?v=e04d7922b0">
+<link rel="stylesheet" href="../../assets/site.css?v=5a671692c7">
 <script src="https://cdn.jsdelivr.net/npm/voodoojs@1.1.0/dist/voodoo.min.js" defer></script>
-<script src="../../assets/site.js?v=4d561f389a" defer></script>
+<script src="../../assets/site.js?v=0b0714a694" defer></script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"ホーム","item":"https://kwy404.github.io/valkyr/ja/"},{"@type":"ListItem","position":2,"name":"ドキュメント","item":"https://kwy404.github.io/valkyr/ja/docs/"},{"@type":"ListItem","position":3,"name":"プライバシー","item":"https://kwy404.github.io/valkyr/ja/docs/privacy.html"}]}</script>
 </head>
 <body class="bg-background text-foreground antialiased page-docs" data-base="../../" data-lang="ja">
@@ -108,30 +108,30 @@
 <li v-if="q && !results.length" class="ds-none" role="presentation">この検索に一致する結果はありません。</li>
 </ul>
 <p class="sr-only" aria-live="polite" v-text="status"></p>
-</div><nav aria-label="ドキュメント"><div class="side-group"><h2>はじめに</h2><ul><li><a href="index.html">概要</a></li><li><a href="quick-start.html">クイックスタート</a></li><li><a href="concepts.html">基本概念</a></li><li><a href="your-own-game.html">自作のゲーム</a></li></ul></div><div class="side-group"><h2>検出</h2><ul><li><a href="protection-tiers.html">保護層</a></li><li><a href="detectors.html">検出器</a></li><li><a href="ml-model.html">ML モデル</a></li><li><a href="threat-model.html">脅威モデル</a></li></ul></div><div class="side-group"><h2>サーバー</h2><ul><li><a href="configuration.html">設定</a></li><li><a href="api.html">HTTP API</a></li><li><a href="webhooks.html">Webhook</a></li><li><a href="bans-appeals.html">BAN と異議申し立て</a></li><li><a href="community-review.html">コミュニティレビュー</a></li><li><a href="dashboard.html">ダッシュボード</a></li></ul></div><div class="side-group"><h2>SDK</h2><ul><li><a href="client-sdk.html">クライアント SDK</a></li><li><a href="sdk-rust.html">Rust</a></li><li><a href="sdk-c.html">C</a></li><li><a href="sdk-cpp.html">C++ と Unreal Engine</a></li><li><a href="sdk-csharp.html">C# と Unity</a></li><li><a href="sdk-godot.html">Godot</a></li></ul></div><div class="side-group"><h2>ゲーム</h2><ul><li><a href="games/cs2-counterstrikesharp.html">Counter-Strike 2 (CounterStrikeSharp)</a></li><li><a href="games/dota2-custom-games.html">Dota 2 custom games</a></li><li><a href="games/fivem.html">FiveM</a></li><li><a href="games/garrysmod.html">Garry's Mod</a></li><li><a href="games/http-bridge.html">Generic HTTP bridge</a></li><li><a href="games/minecraft-paper.html">Minecraft (Paper)</a></li><li><a href="games/rust-oxide.html">Rust game servers (Oxide/uMod)</a></li></ul></div><div class="side-group"><h2>プロジェクト</h2><ul><li><a href="privacy.html" aria-current="page" class="current">プライバシー</a></li><li><a href="faq.html">FAQ</a></li><li><a href="changelog.html">変更履歴</a></li></ul></div></nav></div>
+</div><nav aria-label="ドキュメント"><div class="side-group"><h2>はじめに</h2><ul><li><a href="index.html">概要</a></li><li><a href="quick-start.html">クイックスタート</a></li><li><a href="concepts.html">基本概念</a></li><li><a href="your-own-game.html">自作のゲーム</a></li></ul></div><div class="side-group"><h2>検出</h2><ul><li><a href="protection-tiers.html">保護層</a></li><li><a href="detectors.html">検出器</a></li><li><a href="ml-model.html">ML モデル</a></li><li><a href="threat-model.html">脅威モデル</a></li></ul></div><div class="side-group"><h2>サーバー</h2><ul><li><a href="configuration.html">設定</a></li><li><a href="api.html">HTTP API</a></li><li><a href="webhooks.html">Webhook</a></li><li><a href="bans-appeals.html">BAN と異議申し立て</a></li><li><a href="community-review.html">コミュニティレビュー</a></li><li><a href="dashboard.html">ダッシュボード</a></li></ul></div><div class="side-group"><h2>SDK</h2><ul><li><a href="client-sdk.html">クライアント SDK</a></li><li><a href="sdk-rust.html">Rust</a></li><li><a href="sdk-c.html">C</a></li><li><a href="sdk-cpp.html">C++ と Unreal Engine</a></li><li><a href="sdk-csharp.html">C# と Unity</a></li><li><a href="sdk-godot.html">Godot</a></li></ul></div><div class="side-group"><h2>ゲーム</h2><ul><li><a href="games/cs2-counterstrikesharp.html"><span class="nw">Counter-Strike</span> 2 (CounterStrikeSharp)</a></li><li><a href="games/dota2-custom-games.html">Dota 2 custom games</a></li><li><a href="games/fivem.html">FiveM</a></li><li><a href="games/garrysmod.html">Garry's Mod</a></li><li><a href="games/http-bridge.html">Generic HTTP bridge</a></li><li><a href="games/minecraft-paper.html">Minecraft (Paper)</a></li><li><a href="games/rust-oxide.html">Rust game servers (Oxide/uMod)</a></li></ul></div><div class="side-group"><h2>プロジェクト</h2><ul><li><a href="privacy.html" aria-current="page" class="current">プライバシー</a></li><li><a href="faq.html">FAQ</a></li><li><a href="changelog.html">変更履歴</a></li></ul></div></nav></div>
 </aside>
 <article class="docs-main" aria-labelledby="doc-title">
-<nav class="crumbs" aria-label="Breadcrumb"><ol><li><a href="../">ホーム</a></li><li><a href="index.html">ドキュメント</a></li><li><span aria-current="page">プライバシー</span></li></ol></nav>
+<nav class="crumbs" aria-label="パンくずリスト"><ol><li><a href="../">ホーム</a></li><li><a href="index.html">ドキュメント</a></li><li><span aria-current="page">プライバシー</span></li></ol></nav>
 <header class="doc-head"><p class="eyebrow"><span class="eb-mark" aria-hidden="true"></span>プロジェクト</p><h1 id="doc-title">プライバシー</h1><p class="doc-lead">valkyr が何を収集し、どこに保存し、何がプレイヤーのマシンから決して出ず、どれだけの期間保持されるか。プレイヤーとサーバー所有者向けの説明です。</p></header>
 
 <div class="prose">
 <p>valkyr は、プレイヤーのコンピューターをのぞき込むためではなく、ゲームサーバーがすでに知っていることを判断するために作られています。</p>
 <h2 id="プレイヤーの方へ">プレイヤーの方へ<a class="anchor" href="#プレイヤーの方へ" aria-hidden="true" tabindex="-1">#</a></h2>
-<ul><li><strong>valkyr のほとんどはゲームサーバー上で動きます。</strong> あなたの移動、エイム、射撃、ゲーム内経済を読みます。これはサーバーがゲームを動かすために必要なのと同じデータです。</li><li><strong>valkyr-server やゲームブリッジが、あなたのコンピューターに何かをインストールすることはありません。</strong> 管理者権限で動くものもありません。</li><li><strong>ゲームが任意のクライアント SDK を組み込んでいる場合は、</strong> 下に記載した短い固定の信号の一覧を送り、それ以外は何も送りません。</li><li><strong>ハードウェア ID、ユーザー名、プロセスの一覧、スクリーンショットは収集しません。</strong> サーバーもクライアント SDK も収集しません。</li><li><strong>理由を尋ねられます。</strong> すべての判定はルール、数値、上限を示します。BAN されたプレイヤーは異議を申し立てられます。</li></ul>
+<ul><li><strong>valkyr のほとんどはゲームサーバー上で動きます。</strong> あなたの移動、エイム、射撃、ゲーム内経済を読みます。これはサーバーがゲームを動かすために必要なのと同じデータです。</li><li><strong><span class="nw">valkyr-server</span> やゲームブリッジが、あなたのコンピューターに何かをインストールすることはありません。</strong> 管理者権限で動くものもありません。</li><li><strong>ゲームが任意のクライアント SDK を組み込んでいる場合は、</strong> 下に記載した短い固定の信号の一覧を送り、それ以外は何も送りません。</li><li><strong>ハードウェア ID、ユーザー名、プロセスの一覧、スクリーンショットは収集しません。</strong> サーバーもクライアント SDK も収集しません。</li><li><strong>理由を尋ねられます。</strong> すべての判定はルール、数値、上限を示します。BAN されたプレイヤーは異議を申し立てられます。</li></ul>
 <h2 id="サーバーが保存するもの">サーバーが保存するもの<a class="anchor" href="#サーバーが保存するもの" aria-hidden="true" tabindex="-1">#</a></h2>
-<div class="table-wrap" tabindex="0" role="region" aria-label="データ, 保存場所, 保持期間"><table><thead><tr><th>データ</th><th>保存場所</th><th>保持期間</th></tr></thead><tbody><tr><td>ゲームが決めたプレイヤー ID</td><td>サーバー所有者のストレージ</td><td>プレイヤーに信頼度、モデレーションの記録、未処理の案件がある間</td></tr><tr><td>信頼度とその根拠となる証拠</td><td>同上</td><td>証拠は半減期で減衰し、記録は削除されるまで残る</td></tr><tr><td>BAN、警告、キック、異議申し立て</td><td>同上</td><td>運営者が撤回または削除するまで</td></tr><tr><td>監査ログ</td><td>同上</td><td>運営者の保持ポリシーに従う</td></tr><tr><td>アカウントのリンク (オプトイン)</td><td>同上、ソルト付きハッシュとして</td><td><code>retention_days</code>、既定では 180 日</td></tr></tbody></table></div>
+<div class="tbl-wrap" tabindex="0" role="region" aria-label="データ, 保存場所, 保持期間"><table><thead><tr><th>データ</th><th>保存場所</th><th>保持期間</th></tr></thead><tbody><tr><td>ゲームが決めたプレイヤー ID</td><td>サーバー所有者のストレージ</td><td>プレイヤーに信頼度、モデレーションの記録、未処理の案件がある間</td></tr><tr><td>信頼度とその根拠となる証拠</td><td>同上</td><td>証拠は半減期で減衰し、記録は削除されるまで残る</td></tr><tr><td>BAN、警告、キック、異議申し立て</td><td>同上</td><td>運営者が撤回または削除するまで</td></tr><tr><td>監査ログ</td><td>同上</td><td>運営者の保持ポリシーに従う</td></tr><tr><td>アカウントのリンク (オプトイン)</td><td>同上、ソルト付きハッシュとして</td><td><code>retention_days</code>、既定では 180 日</td></tr></tbody></table></div>
 <p>サーバー所有者は、自分のマシンで valkyr を動かします。valkyr プロジェクトは何も受け取りません。テレメトリーも、ライセンスサーバーも、クラウドサービスもありません。</p>
 <h2 id="アカウントのリンクはオプトインです">アカウントのリンクはオプトインです<a class="anchor" href="#アカウントのリンクはオプトインです" aria-hidden="true" tabindex="-1">#</a></h2>
 <p>アカウントのリンク (スマーフと BAN 回避のチェック用) は既定ではオフです。ゲームがこれを有効にした場合、識別子はデプロイごとの秘密のソルトを混ぜたハッシュとしてのみ保存され、<code>retention_days</code> の間見かけなかったアカウントは忘れられ、どの種類の識別子を送るかはゲームが決めます。</p>
 <h2 id="クライアント-sdk">クライアント SDK<a class="anchor" href="#クライアント-sdk" aria-hidden="true" tabindex="-1">#</a></h2>
-<p>ゲームが <a href="client-sdk.html">valkyr-client</a> を使う場合、ハートビートに含まれうる内容の完全な一覧は、クレートのドキュメントにある次のとおりです。</p>
+<p>ゲームが <a href="client-sdk.html"><span class="nw">valkyr-client</span></a> を使う場合、ハートビートに含まれうる内容の完全な一覧は、クレートのドキュメントにある次のとおりです。</p>
 <figure class="codewin">
 <div class="codewin-bar"><span class="lights" aria-hidden="true"><i></i><i></i><i></i></span><span class="codewin-title">what</span><span class="codewin-lang">Text</span><button type="button" class="copybtn" v-data="copier()" @click="copy($event)" :class="{ 'is-done': done }" aria-label="コードをコピー"><span class="copy-idle"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.259" stroke-linecap="round" stroke-linejoin="round" class="glyphfox glyphfox-copy" aria-hidden="true"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/></svg></span><span class="copy-done"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.259" stroke-linecap="round" stroke-linejoin="round" class="glyphfox glyphfox-check" aria-hidden="true"><path d="M5 13l4 4L19 7"/></svg></span><span class="copy-text" aria-live="polite" v-text="done ? 'コピーしました' : ''"></span></button></div>
 <pre class="code numbered" tabindex="0"><code class="lang-text"><span class="ln">game enables them in [`signals::SignalConfig`].</span><span class="ln"> </span><span class="ln">| Field | Default | What is sent |</span><span class="ln">|---|---|---|</span><span class="ln">| `client_key`, `next_key` | always | random ed25519 public keys, fresh per session, not tied to the machine or the user |</span><span class="ln">| `build_hash` | always | SHA-256 of the game build, chosen by the game |</span><span class="ln">| `manifest_root` | always | one SHA-256 over the game's own listed files (paths, sizes, hashes stay local) |</span><span class="ln">| `code_hash` | when the game passes it | SHA-256 of the game's own in memory code section |</span><span class="ln">| `client_time_ms`, `monotonic_ms` | always | wall clock and time since session start |</span><span class="ln">| `signals.debugger` | on | one state: a debugger is attached to the game process |</span><span class="ln">| `signals.hardware_breakpoints` | on | one state: debug registers set on the collecting thread |</span><span class="ln">| `signals.timing_anomaly` | on | one state from timing a fixed workload |</span><span class="ln">| `signals.hypervisor` | on | one state from CPUID, a hint only, never treated as cheating |</span><span class="ln">| `signals.preload_env` | on | one state: `LD_PRELOAD` / `DYLD_INSERT_LIBRARIES` is set for the game; the value is not sent |</span><span class="ln">| `signals.unexpected_modules` | **opt in** | a count and the SHA-256 of each unexpected module *file name*; never paths, never the allowed modules |</span><span class="ln">| `signals.overlay_windows` | **opt in** | for each window covering the game: SHA-256 of a per session random salt plus the title (the title itself is never sent and cannot be correlated across sessions), and four flags (topmost, layered, click through, same process) |</span><span class="ln">| `signals.clock` | on | one state, a count of wall clock jumps, the largest jump, and the client to server speed ratio |</span><span class="ln">| `signals.code_drift` | on | one state: the game's code section changed since startup |</span><span class="ln"> </span><span class="ln">Nothing else is collected: no hardware identifiers, no user names, no</span><span class="ln">process lists, no file lists outside the manifest, no screenshots.</span></code></pre>
 </figure>
 <p>2 つの信号はオプトインです。想定外のモジュールのファイル名のハッシュと、ゲームを覆っているウィンドウのタイトルのハッシュです。タイトルそのものは決して送られず、ハッシュはセッションごとにソルトが加えられるので、セッションをまたいで追跡することはできません。</p>
 <h2 id="任意の-guard-層とカーネル層">任意の Guard 層とカーネル層<a class="anchor" href="#任意の-guard-層とカーネル層" aria-hidden="true" tabindex="-1">#</a></h2>
-<p>独立した valkyr-guard 層と、その任意のカーネルセンサーは、ゲームプロセスへの改ざんを監視します。ローカルの名前 (モジュールのパス、プロセス名、ウィンドウクラス) が平文でマシンの外に出ることはありません。検出結果に含まれるのは、署名付きパックの ID か、セッションごとにソルトを加えたハッシュです。カーネル層にはプレイヤーの同意が必要で、ゲームが求めない限りオフです。</p>
+<p>独立した <span class="nw">valkyr-guard</span> 層と、その任意のカーネルセンサーは、ゲームプロセスへの改ざんを監視します。ローカルの名前 (モジュールのパス、プロセス名、ウィンドウクラス) が平文でマシンの外に出ることはありません。検出結果に含まれるのは、署名付きパックの ID か、セッションごとにソルトを加えたハッシュです。カーネル層にはプレイヤーの同意が必要で、ゲームが求めない限りオフです。</p>
 <h2 id="サーバー所有者の方へ">サーバー所有者の方へ<a class="anchor" href="#サーバー所有者の方へ" aria-hidden="true" tabindex="-1">#</a></h2>
 <p>あなたの valkyr サーバーが保存するデータの管理者はあなたです。アンチチートを運用していること、それが何を見ているか、どうすれば異議を申し立てられるかをプレイヤーに伝えてください。キー、ソルト、データベースのパスワードは非公開にし、監査ログには、適用される法律に合った保持ポリシーを選んでください。</p>
 </div>

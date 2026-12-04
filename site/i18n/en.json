@@ -562,7 +562,7 @@
   "docs.type": "Type",
   "docs.description": "Description",
   "docs.rule": "Rule",
-  "docs.weight": "Evidence weight (LLR)",
+  "docs.weight": "Weight",
   "docs.summary": "Flag summary",
   "docs.guideStatus": "Status",
   "docs.guideFrom": "From",
@@ -767,5 +767,17 @@
   "hero.hudClient": "T2 CLIENT",
   "hero.hudClientSub": "scanner, opt in",
   "hero.hudKernel": "T3 KERNEL",
-  "hero.hudKernelSub": "off by default"
+  "hero.hudKernelSub": "off by default",
+  "a11y.breadcrumb": "Breadcrumb",
+  "docs.importance": "Importance",
+  "docs.featuresTable": "Model features",
+  "docs.modelKind": "logistic regression, {n} features",
+  "docs.modelAuc": "AUC {test} (test), {train} (train); boosted stumps {stumps}",
+  "docs.modelSamples": "{tc} + {th} training players, {sc} + {sh} test players",
+  "docs.modelOver": "{oc} / {sc} cheaters and {oh} / {sh} honest players above the engine threshold on the test set",
+  "ml.fpModelLine": "logistic, {n} features, AUC {auc}, threshold {thr}",
+  "verdict.movement.teleport": "moved {a} m in one update ({b} ms) without a server teleport",
+  "verdict.network.timescale": "client clock runs {a}% faster than the server clock over {b} s",
+  "verdict.aim.snap": "{a} hits within {b} s came right after a rotation of {c}+ deg completed inside a single frame",
+  "verdict.aim.model": "aim model {a} scores {b}; top factors: {c}"
 }

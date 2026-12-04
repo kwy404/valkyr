@@ -92,7 +92,7 @@ export function createApi(spec) {
     const props = Object.entries(merged.properties);
     if (!props.length) return '';
     const req = new Set(merged.required);
-    return `<div class="table-wrap" tabindex="0" role="region" aria-label="${esc(t('api.fields'))}"><table class="fields"><thead><tr><th>${t('api.field')}</th><th>${t('api.type')}</th><th>${t('api.description')}</th></tr></thead><tbody>${props
+    return `<div class="tbl-wrap" tabindex="0" role="region" aria-label="${esc(t('api.fields'))}"><table class="fields"><thead><tr><th>${t('api.field')}</th><th>${t('api.type')}</th><th>${t('api.description')}</th></tr></thead><tbody>${props
       .map(([k, v]) => {
         const r = resolve(v);
         const desc = v.description || r.description || '';
@@ -194,7 +194,7 @@ export function createApi(spec) {
         parts.push(`<div class="op-head"><span class="method m-${method}">${method.toUpperCase()}</span><code class="op-path">${esc(path).replace(/\{([^}]+)\}/g, '<span class="pp">{$1}</span>')}</code>${role ? `<span class="role">${t('api.role')}: <code>${esc(role)}</code></span>` : ''}${op['x-valkyr-status'] ? `<span class="role">${esc(op['x-valkyr-status'])}</span>` : ''}</div>`);
         if (op.description) parts.push(`<p>${inline(op.description)}</p>`);
         if (params.length) {
-          parts.push(`<h4>${t('api.parameters')}</h4><div class="table-wrap" tabindex="0" role="region" aria-label="${esc(t('api.parameters'))}"><table class="fields"><thead><tr><th>${t('api.name')}</th><th>${t('api.in')}</th><th>${t('api.type')}</th><th>${t('api.description')}</th></tr></thead><tbody>${params
+          parts.push(`<h4>${t('api.parameters')}</h4><div class="tbl-wrap" tabindex="0" role="region" aria-label="${esc(t('api.parameters'))}"><table class="fields"><thead><tr><th>${t('api.name')}</th><th>${t('api.in')}</th><th>${t('api.type')}</th><th>${t('api.description')}</th></tr></thead><tbody>${params
             .map((p) => `<tr><td><code>${esc(p.name)}</code>${p.required ? ` <span class="req">${t('api.required')}</span>` : ''}</td><td>${esc(p.in)}</td><td>${schemaLink(p.schema || {})}</td><td>${inline(p.description || '')}</td></tr>`)
             .join('')}</tbody></table></div>`);
         }

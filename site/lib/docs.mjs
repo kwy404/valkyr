@@ -81,6 +81,10 @@ export function buildDocs(S, put) {
         ({ html: bodyHtml, toc } = render(p.c.body, hooks));
         fallback = p.c.fallback;
       }
+      // Pages are written as docs/<slug>.md in English, so "../assets/" means the site
+      // root there; translated pages sit one folder deeper.
+      const siteRoot = homeRoot + '../'.repeat(L.dir.split('/').length - 1);
+      bodyHtml = bodyHtml.replace(/(src|href|srcset)="\.\.\/assets\//g, `$1="${siteRoot}assets/`);
       if (hooks.extraToc.length) toc = toc.concat(hooks.extraToc);
       const prev = pages[k - 1];
       const next = pages[k + 1];
@@ -120,7 +124,7 @@ export function buildDocs(S, put) {
 <div class="docs-side-inner" id="docs-nav" :class="{ open: open }">${search}<nav aria-label="${esc(t('docs.title'))}">${sidebar}</nav></div>
 </aside>
 <article class="docs-main" aria-labelledby="doc-title">
-<nav class="crumbs" aria-label="Breadcrumb"><ol>${crumbs.map((c) => `<li>${c.href ? `<a href="${c.href}">${esc(c.name)}</a>` : `<span aria-current="page">${esc(c.name)}</span>`}</li>`).join('')}</ol></nav>
+<nav class="crumbs" aria-label="${esc(t('a11y.breadcrumb'))}"><ol>${crumbs.map((c) => `<li>${c.href ? `<a href="${c.href}">${esc(c.name)}</a>` : `<span aria-current="page">${esc(c.name)}</span>`}</li>`).join('')}</ol></nav>
 <header class="doc-head"><p class="eyebrow"><span class="eb-mark" aria-hidden="true"></span>${esc(t('docs.group.' + (groupOf ? groupOf[0] : 'start')))}</p><h1 id="doc-title">${esc(p.title)}</h1>${p.description ? `<p class="doc-lead">${inline(p.description, link)}</p>` : ''}</header>
 ${fallback ? `<p class="untranslated">${S.icon('globe', 16)}<span>${esc(t('docs.untranslated'))}</span></p>` : ''}
 <div class="prose"${fallback ? ' lang="en"' : ''}>
@@ -201,7 +205,7 @@ function makeHooks(S, t, L, env) {
 }
 
 function optionTable(t, rows, prefix) {
-  return `<div class="table-wrap" tabindex="0" role="region" aria-label="${esc(prefix || t('docs.option'))}"><table class="opts"><thead><tr><th scope="col">${esc(t('docs.option'))}</th><th scope="col">${esc(t('docs.type'))}</th><th scope="col">${esc(t('docs.default'))}</th><th scope="col">${esc(t('docs.description'))}</th></tr></thead><tbody>${rows
+  return `<div class="tbl-wrap" tabindex="0" role="region" aria-label="${esc(prefix || t('docs.option'))}"><table class="opts"><thead><tr><th scope="col">${esc(t('docs.option'))}</th><th scope="col">${esc(t('docs.type'))}</th><th scope="col">${esc(t('docs.default'))}</th><th scope="col">${esc(t('docs.description'))}</th></tr></thead><tbody>${rows
     .map((r) => `<tr><td><code>${esc(prefix ? `${prefix}.${r.name}` : r.name)}</code></td><td><code>${esc(r.type.replace(/^crate::\w+::/, '').replace(/^valkyr_core::/, ''))}</code></td><td>${r.value === 'required' ? `<span class="req">${esc(t('docs.required'))}</span>` : r.value === 'unset' ? `<span class="muted">${esc(t('docs.unset'))}</span>` : `<code>${esc(r.value)}</code>`}</td><td>${inline(r.doc || '')}</td></tr>`)
     .join('')}</tbody></table></div>`;
 }
@@ -227,32 +231,32 @@ function gen(S, t, L, name, args, env) {
       const fam = args._[1];
       const rules = ruleSummaries(src(file)).filter((r, i, a) => a.findIndex((x) => x.rule === r.rule) === i && (!fam || r.rule.startsWith(fam)));
       if (!rules.length) return '';
-      return `<div class="table-wrap" tabindex="0" role="region" aria-label="${esc(t('docs.rule'))}"><table class="opts"><thead><tr><th scope="col">${esc(t('docs.rule'))}</th><th scope="col" class="num">${esc(t('docs.weight'))}</th><th scope="col">${esc(t('docs.summary'))}</th></tr></thead><tbody>${rules
+      return `<div class="tbl-wrap" tabindex="0" role="region" aria-label="${esc(t('docs.rule'))}"><table class="opts"><thead><tr><th scope="col">${esc(t('docs.rule'))}</th><th scope="col" class="num">${esc(t('docs.weight'))}</th><th scope="col">${esc(t('docs.summary'))}</th></tr></thead><tbody>${rules
         .map((r) => `<tr><td><code>${esc(r.rule)}</code></td><td class="num">${llr[r.rule] != null ? llr[r.rule] : '1.0'}</td><td>${r.summary ? `<code class="fmt">${esc(r.summary.replace(/\{[^}]*\}/g, 'N'))}</code>` : ''}</td></tr>`)
         .join('')}</tbody></table></div>${note(file)}`;
     }
     case 'llr': {
       const pairs = rulePairs(src(CORE + 'trust.rs'), 'default_rule_llr');
-      return `<div class="table-wrap" tabindex="0" role="region" aria-label="${esc(t('docs.weight'))}"><table class="opts compact"><thead><tr><th scope="col">${esc(t('docs.rule'))}</th><th scope="col" class="num">${esc(t('docs.weight'))}</th></tr></thead><tbody>${pairs.map((p) => `<tr><td><code>${esc(p.rule)}</code></td><td class="num">${p.llr}</td></tr>`).join('')}</tbody></table></div>${note(CORE + 'trust.rs')}`;
+      return `<div class="tbl-wrap" tabindex="0" role="region" aria-label="${esc(t('docs.weight'))}"><table class="opts compact"><thead><tr><th scope="col">${esc(t('docs.rule'))}</th><th scope="col" class="num">${esc(t('docs.weight'))}</th></tr></thead><tbody>${pairs.map((p) => `<tr><td><code>${esc(p.rule)}</code></td><td class="num">${p.llr}</td></tr>`).join('')}</tbody></table></div>${note(CORE + 'trust.rs')}`;
     }
     case 'eval-cheats': {
       const ev = S.data.eval;
       if (!ev) return '';
-      return `<div class="table-wrap" tabindex="0" role="region" aria-label="${esc(t('eval.title'))}"><table class="data"><thead><tr><th scope="col">${esc(t('eval.cheat'))}</th><th scope="col" class="num">${esc(t('eval.matches'))}</th><th scope="col" class="num">${esc(t('eval.detection'))}</th><th scope="col" class="num">${esc(t('eval.anyFlag'))}</th><th scope="col" class="num">${esc(t('eval.ttd'))}</th></tr></thead><tbody>${ev.cheats
+      return `<div class="tbl-wrap" tabindex="0" role="region" aria-label="${esc(t('eval.title'))}"><table class="data"><thead><tr><th scope="col">${esc(t('eval.cheat'))}</th><th scope="col" class="num">${esc(t('eval.matches'))}</th><th scope="col" class="num">${esc(t('eval.detection'))}</th><th scope="col" class="num">${esc(t('eval.anyFlag'))}</th><th scope="col" class="num">${esc(t('eval.ttd'))}</th></tr></thead><tbody>${ev.cheats
         .map((c) => `<tr><th scope="row">${esc(t('cheat.' + c.cheat, c.cheat))}</th><td class="num">${c.matches}</td><td class="num">${pctS(c.detection_rate)}</td><td class="num">${pctS(c.any_flag_rate)}</td><td class="num">${c.median_ttd_s == null ? '-' : c.median_ttd_s + ' s'}</td></tr>`)
         .join('')}</tbody></table></div>${note('docs/data/eval.json')}`;
     }
     case 'eval-honest': {
       const ev = S.data.eval;
       if (!ev) return '';
-      return `<div class="table-wrap" tabindex="0" role="region" aria-label="${esc(t('eval.honestTitle'))}"><table class="data"><thead><tr><th scope="col">${esc(t('eval.archetype'))}</th><th scope="col" class="num">${esc(t('eval.matches'))}</th><th scope="col" class="num">${esc(t('eval.fp'))}</th><th scope="col" class="num">${esc(t('eval.anyFp'))}</th></tr></thead><tbody>${ev.honest
+      return `<div class="tbl-wrap" tabindex="0" role="region" aria-label="${esc(t('eval.honestTitle'))}"><table class="data"><thead><tr><th scope="col">${esc(t('eval.archetype'))}</th><th scope="col" class="num">${esc(t('eval.matches'))}</th><th scope="col" class="num">${esc(t('eval.fp'))}</th><th scope="col" class="num">${esc(t('eval.anyFp'))}</th></tr></thead><tbody>${ev.honest
         .map((h) => `<tr><th scope="row">${esc(t('arch.' + h.archetype, h.archetype))}</th><td class="num">${h.player_matches}</td><td class="num">${h.fp_per_1000}</td><td class="num">${h.any_flag_per_1000}</td></tr>`)
         .join('')}</tbody></table></div>${note('docs/data/eval.json')}`;
     }
     case 'model-features': {
       const ev = S.data.eval;
       if (!ev || !ev.model) return '';
-      return `<div class="table-wrap" tabindex="0" role="region" aria-label="features"><table class="opts compact"><thead><tr><th scope="col">${esc(t('docs.option'))}</th><th scope="col" class="num">importance</th><th scope="col" class="num">weight</th></tr></thead><tbody>${ev.model.importances
+      return `<div class="tbl-wrap" tabindex="0" role="region" aria-label="${esc(t('docs.featuresTable'))}"><table class="opts compact"><thead><tr><th scope="col">${esc(t('docs.option'))}</th><th scope="col" class="num">${esc(t('docs.importance'))}</th><th scope="col" class="num">${esc(t('docs.weight'))}</th></tr></thead><tbody>${ev.model.importances
         .map((f) => `<tr><td><code>${esc(f.feature)}</code></td><td class="num">${f.importance}</td><td class="num">${f.weight > 0 ? '+' : ''}${f.weight}</td></tr>`)
         .join('')}</tbody></table></div>${note('docs/data/eval.json')}`;
     }
@@ -266,7 +270,7 @@ function gen(S, t, L, name, args, env) {
         const auc = me.auc ?? (me.roc && (Array.isArray(me.roc) ? me.roc[0] && me.roc[0].auc : me.roc.auc));
         seq = `<li><b>aim.seq</b>: ${auc != null ? `AUC ${auc}` : ''} <span class="muted">(docs/data/ml-eval.json)</span></li>`;
       }
-      return `<ul class="facts"><li><b>${esc(ev.model.name)} v${ev.model.version}</b>: logistic regression, ${ev.model.features.length} features</li><li>AUC ${tr.logistic_test_auc} (test), ${tr.logistic_train_auc} (train); boosted stumps ${tr.stump_test_auc}</li><li>${tr.train_samples.cheaters} + ${tr.train_samples.honest} training players, ${tr.test_samples.cheaters} + ${tr.test_samples.honest} test players</li><li>${tr.test_over_threshold.cheaters} / ${tr.test_samples.cheaters} cheaters and ${tr.test_over_threshold.honest} / ${tr.test_samples.honest} honest players above the engine threshold on the test set</li>${seq}</ul>${note('docs/data/eval.json')}`;
+      return `<ul class="facts"><li><b>${esc(ev.model.name)} v${ev.model.version}</b>: ${esc(t('docs.modelKind', undefined, { n: ev.model.features.length }))}</li><li>${esc(t('docs.modelAuc', undefined, { test: tr.logistic_test_auc, train: tr.logistic_train_auc, stumps: tr.stump_test_auc }))}</li><li>${esc(t('docs.modelSamples', undefined, { tc: tr.train_samples.cheaters, th: tr.train_samples.honest, sc: tr.test_samples.cheaters, sh: tr.test_samples.honest }))}</li><li>${esc(t('docs.modelOver', undefined, { oc: tr.test_over_threshold.cheaters, sc: tr.test_samples.cheaters, oh: tr.test_over_threshold.honest, sh: tr.test_samples.honest }))}</li>${seq}</ul>${note('docs/data/eval.json')}`;
     }
     case 'seq-fp': {
       const html = seqFpTable({ S, t });
@@ -280,7 +284,7 @@ function gen(S, t, L, name, args, env) {
     case 'struct': {
       // @gen struct <file> <Struct>: fields with docs, no defaults.
       const fields = structFields(src(args._[0]), args._[1]) || [];
-      return `<div class="table-wrap" tabindex="0" role="region" aria-label="${esc(args._[1])}"><table class="opts"><thead><tr><th scope="col">${esc(t('api.field'))}</th><th scope="col">${esc(t('docs.type'))}</th><th scope="col">${esc(t('docs.description'))}</th></tr></thead><tbody>${fields
+      return `<div class="tbl-wrap" tabindex="0" role="region" aria-label="${esc(args._[1])}"><table class="opts"><thead><tr><th scope="col">${esc(t('api.field'))}</th><th scope="col">${esc(t('docs.type'))}</th><th scope="col">${esc(t('docs.description'))}</th></tr></thead><tbody>${fields
         .map((f) => `<tr><td><code>${esc(f.name)}</code></td><td><code>${esc(f.type)}</code></td><td>${inline(f.doc)}</td></tr>`)
         .join('')}</tbody></table></div>${note(`${args._[0]} (${args._[1]})`)}`;
     }
@@ -325,7 +329,7 @@ function gen(S, t, L, name, args, env) {
     }
     case 'downloads': {
       const { assets } = S.data.release;
-      return `<div class="table-wrap" tabindex="0" role="region" aria-label="${esc(t('dl.others'))}"><table class="opts compact"><thead><tr><th scope="col">${esc(t('dl.pick'))}</th><th scope="col">${esc(t('dl.archive'))}</th></tr></thead><tbody>${assets
+      return `<div class="tbl-wrap" tabindex="0" role="region" aria-label="${esc(t('dl.others'))}"><table class="opts compact"><thead><tr><th scope="col">${esc(t('dl.pick'))}</th><th scope="col">${esc(t('dl.archive'))}</th></tr></thead><tbody>${assets
         .map((a) => `<tr><td>${esc(t('dl.os.' + a.os, a.os))} ${esc(a.arch)}</td><td><a href="${a.url}"><code>${esc(a.name)}</code></a></td></tr>`)
         .join('')}</tbody></table></div>`;
     }
@@ -365,7 +369,7 @@ ${g.source ? `<div><dt>${esc(t('docs.guideFrom'))}</dt><dd><a href="${repo}/tree
     if (steps.length) parts.push(h2('install', 'docs.install') + list(steps, true));
     const c = guide.configure;
     if (c && c.options && c.options.length) {
-      parts.push(`${h2('configure', 'docs.configure')}${c.file ? `<p>${esc(t('docs.cfgFile'))}: <code>${esc(c.file)}</code></p>` : ''}<div class="table-wrap" tabindex="0" role="region" aria-label="${esc(t('docs.configure'))}"><table class="opts"><thead><tr><th scope="col">${esc(t('docs.option'))}</th><th scope="col">${esc(t('docs.default'))}</th><th scope="col">${esc(t('docs.description'))}</th></tr></thead><tbody>${c.options
+      parts.push(`${h2('configure', 'docs.configure')}${c.file ? `<p>${esc(t('docs.cfgFile'))}: <code>${esc(c.file)}</code></p>` : ''}<div class="tbl-wrap" tabindex="0" role="region" aria-label="${esc(t('docs.configure'))}"><table class="opts"><thead><tr><th scope="col">${esc(t('docs.option'))}</th><th scope="col">${esc(t('docs.default'))}</th><th scope="col">${esc(t('docs.description'))}</th></tr></thead><tbody>${c.options
         .map((o) => `<tr><td><code>${esc(o.key)}</code></td><td><code>${esc(o.default)}</code></td><td>${il(o.meaning)}</td></tr>`)
         .join('')}</tbody></table></div>`);
     }
