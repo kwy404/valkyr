@@ -129,14 +129,14 @@ public OnKilled(victim, attacker)
 public OnDamage(victim, inflictor, attacker, Float:damage, bits)
 {
 	if (!is_user_connected(attacker) || attacker == victim) return HAM_IGNORED;
-	new sid[24], tid[24], ts[20], ev[EVLEN], Float:a[3], hit, body;
-	get_user_attacker(victim, hit, body);
+	new sid[24], tid[24], ts[20], ev[EVLEN], Float:a[3], weap, body;
+	get_user_attacker(victim, weap, body);
 	steamId64(attacker, sid, charsmax(sid));
 	steamId64(victim, tid, charsmax(tid));
 	pev(attacker, pev_v_angle, a);
 	nowMs(ts, charsmax(ts));
 	formatex(ev, charsmax(ev), "{^"type^":^"shot^",^"player^":%s,^"server_time_ms^":%s,^"client_time_ms^":%s,^"weapon^":%d,^"yaw^":%.2f,^"pitch^":%.2f,^"target^":%s,^"bone^":^"%s^",^"latency_ms^":%d}",
-		sid, ts, ts, get_user_weapon(attacker), a[1], a[0], tid, (hit == HIT_HEAD) ? "head" : "body", get_user_ping_ms(attacker));
+		sid, ts, ts, get_user_weapon(attacker), a[1], a[0], tid, (body == HIT_HEAD) ? "head" : "body", get_user_ping_ms(attacker));
 	push(ev);
 	return HAM_IGNORED;
 }
