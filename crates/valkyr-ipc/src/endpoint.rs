@@ -31,7 +31,9 @@ pub fn default_dir() -> PathBuf {
         return PathBuf::from(d);
     }
     if cfg!(windows) {
-        let base = std::env::var_os("ProgramData").map(PathBuf::from).unwrap_or_else(|| PathBuf::from(r"C:\ProgramData"));
+        let base = std::env::var_os("ProgramData")
+            .map(PathBuf::from)
+            .unwrap_or_else(|| PathBuf::from(r"C:\ProgramData"));
         base.join("Valkyr")
     } else {
         PathBuf::from("/var/run/valkyr")
@@ -62,7 +64,8 @@ impl Endpoint {
     /// Writes the endpoint file.
     pub fn store(&self, dir: &Path) -> Result<(), IpcError> {
         std::fs::create_dir_all(dir)?;
-        let s = serde_json::to_string_pretty(self).map_err(|e| IpcError::Malformed(e.to_string()))?;
+        let s =
+            serde_json::to_string_pretty(self).map_err(|e| IpcError::Malformed(e.to_string()))?;
         std::fs::write(endpoint_path(dir), s)?;
         Ok(())
     }
@@ -95,7 +98,11 @@ impl Endpoint {
 }
 
 /// Connects and authenticates using the files in `dir`.
-pub fn connect(dir: &Path, role: Role, timeout: Duration) -> Result<Channel<Box<dyn Duplex>>, IpcError> {
+pub fn connect(
+    dir: &Path,
+    role: Role,
+    timeout: Duration,
+) -> Result<Channel<Box<dyn Duplex>>, IpcError> {
     let token = Token::load(&token_path(dir))?;
     let ep = Endpoint::load(dir)?;
     Channel::connect(ep.open(timeout)?, &token, role)

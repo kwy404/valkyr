@@ -6,7 +6,10 @@ use std::io::{Read, Write};
 /// Writes one frame.
 pub fn write_frame<W: Write>(w: &mut W, body: &[u8]) -> Result<(), IpcError> {
     if body.len() > MAX_FRAME {
-        return Err(IpcError::Malformed(format!("frame of {} bytes", body.len())));
+        return Err(IpcError::Malformed(format!(
+            "frame of {} bytes",
+            body.len()
+        )));
     }
     w.write_all(&(body.len() as u32).to_le_bytes())?;
     w.write_all(body)?;

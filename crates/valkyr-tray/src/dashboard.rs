@@ -61,7 +61,10 @@ impl Dashboard {
         #[cfg(target_os = "macos")]
         {
             use tao::platform::macos::WindowBuilderExtMacOS;
-            wb = wb.with_titlebar_transparent(true).with_fullsize_content_view(true).with_title_hidden(true);
+            wb = wb
+                .with_titlebar_transparent(true)
+                .with_fullsize_content_view(true)
+                .with_title_hidden(true);
         }
         #[cfg(not(target_os = "macos"))]
         {
@@ -96,14 +99,18 @@ impl Dashboard {
                 let _ = ipc_proxy.send_event(UserEvent::Ui(req.body().clone()));
             })
             // Links never navigate the dashboard away from its own page.
-            .with_navigation_handler(|url| url.starts_with("valkyr://") || url.starts_with("http://valkyr.localhost"))
+            .with_navigation_handler(|url| {
+                url.starts_with("valkyr://") || url.starts_with("http://valkyr.localhost")
+            })
             .with_new_window_req_handler(|_, _| wry::NewWindowResponse::Deny)
             .with_url(start_url());
         #[cfg(not(any(windows, target_os = "macos")))]
         let webview = {
             use tao::platform::unix::WindowExtUnix;
             use wry::WebViewBuilderExtUnix;
-            builder.build_gtk(window.default_vbox().ok_or("no gtk box")?).map_err(|e| e.to_string())?
+            builder
+                .build_gtk(window.default_vbox().ok_or("no gtk box")?)
+                .map_err(|e| e.to_string())?
         };
         #[cfg(any(windows, target_os = "macos"))]
         let webview = builder.build(&window).map_err(|e| e.to_string())?;
@@ -112,7 +119,9 @@ impl Dashboard {
 
     /// Sends a JSON message to the page.
     pub fn push(&self, json: &str) {
-        let _ = self.webview.evaluate_script(&format!("window.valkyr&&window.valkyr.receive({json})"));
+        let _ = self
+            .webview
+            .evaluate_script(&format!("window.valkyr&&window.valkyr.receive({json})"));
     }
 
     /// The window.
@@ -144,10 +153,21 @@ mod tests {
     fn page_loads_nothing_external() {
         for (name, body) in [("index.html", INDEX), ("app.css", CSS), ("app.js", JS)] {
             let stripped = body.replace("http://www.w3.org/2000/svg", "");
-            assert!(!stripped.contains("http://") && !stripped.contains("https://"), "{name} references the network");
-            assert!(!body.contains("<select") && !body.contains("type=\"checkbox\"") && !body.contains("type=\"radio\""), "{name} uses a native control");
+            assert!(
+                !stripped.contains("http://") && !stripped.contains("https://"),
+                "{name} references the network"
+            );
+            assert!(
+                !body.contains("<select")
+                    && !body.contains("type=\"checkbox\"")
+                    && !body.contains("type=\"radio\""),
+                "{name} uses a native control"
+            );
             for c in body.chars() {
-                assert!(c.is_ascii(), "{name} contains non ASCII {c:?}; text belongs in i18n/");
+                assert!(
+                    c.is_ascii(),
+                    "{name} contains non ASCII {c:?}; text belongs in i18n/"
+                );
             }
         }
     }

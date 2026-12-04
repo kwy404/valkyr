@@ -12,14 +12,16 @@ use valkyr_sensor_proto::access::{decide, ObjectKind, Request};
 use valkyr_sensor_proto::event::EventKind;
 use valkyr_sensor_proto::image::{classify, file_name_of, ImageLoad, ImageVerdict};
 use wdk_sys::ntddk::{
-    IoGetCurrentProcess, ObRegisterCallbacks, PsProcessType, PsThreadType, ObUnRegisterCallbacks, PsGetCurrentProcessId, PsGetProcessId,
-    PsGetThreadProcessId, PsRemoveCreateThreadNotifyRoutine, PsRemoveLoadImageNotifyRoutine,
-    PsSetCreateProcessNotifyRoutineEx, PsSetCreateThreadNotifyRoutine, PsSetLoadImageNotifyRoutine,
+    IoGetCurrentProcess, ObRegisterCallbacks, ObUnRegisterCallbacks, PsGetCurrentProcessId,
+    PsGetProcessId, PsGetThreadProcessId, PsProcessType, PsRemoveCreateThreadNotifyRoutine,
+    PsRemoveLoadImageNotifyRoutine, PsSetCreateProcessNotifyRoutineEx,
+    PsSetCreateThreadNotifyRoutine, PsSetLoadImageNotifyRoutine, PsThreadType,
 };
 use wdk_sys::{
-    BOOLEAN, HANDLE, NTSTATUS, OB_CALLBACK_REGISTRATION, OB_OPERATION_HANDLE_CREATE, OB_OPERATION_HANDLE_DUPLICATE,
-    OB_OPERATION_REGISTRATION, OB_PREOP_CALLBACK_STATUS, PEPROCESS, PETHREAD, PIMAGE_INFO,
-    POB_PRE_OPERATION_INFORMATION, PPS_CREATE_NOTIFY_INFO, PUNICODE_STRING, PVOID, STATUS_SUCCESS,
+    BOOLEAN, HANDLE, NTSTATUS, OB_CALLBACK_REGISTRATION, OB_OPERATION_HANDLE_CREATE,
+    OB_OPERATION_HANDLE_DUPLICATE, OB_OPERATION_REGISTRATION, OB_PREOP_CALLBACK_STATUS, PEPROCESS,
+    PETHREAD, PIMAGE_INFO, POB_PRE_OPERATION_INFORMATION, PPS_CREATE_NOTIFY_INFO, PUNICODE_STRING,
+    PVOID, STATUS_SUCCESS,
 };
 
 extern "system" {
@@ -41,7 +43,12 @@ struct Registration {
 struct RegCell(UnsafeCell<Registration>);
 // SAFETY: written in DriverEntry and unload only, both single threaded.
 unsafe impl Sync for RegCell {}
-static REG: RegCell = RegCell(UnsafeCell::new(Registration { ob_handle: null_mut(), process: false, thread: false, image: false }));
+static REG: RegCell = RegCell(UnsafeCell::new(Registration {
+    ob_handle: null_mut(),
+    process: false,
+    thread: false,
+    image: false,
+}));
 
 fn pid(h: HANDLE) -> u32 {
     h as usize as u32
@@ -170,7 +177,10 @@ pub unsafe fn unregister() {
 ///
 /// IRQL: `PASSIVE_LEVEL` (documented `<= APC_LEVEL`). Hot path: no
 /// allocation, one spin lock round trip when nothing is armed.
-unsafe extern "C" fn pre_operation(_ctx: PVOID, info: POB_PRE_OPERATION_INFORMATION) -> OB_PREOP_CALLBACK_STATUS {
+unsafe extern "C" fn pre_operation(
+    _ctx: PVOID,
+    info: POB_PRE_OPERATION_INFORMATION,
+) -> OB_PREOP_CALLBACK_STATUS {
     const OB_PREOP_SUCCESS: OB_PREOP_CALLBACK_STATUS = 0;
     let Some(armed) = state::SHARED.armed() else {
         return OB_PREOP_SUCCESS;
@@ -207,7 +217,11 @@ unsafe extern "C" fn pre_operation(_ctx: PVOID, info: POB_PRE_OPERATION_INFORMAT
         };
         let requester = IoGetCurrentProcess();
         let req = Request {
-            kind: if is_process { ObjectKind::Process } else { ObjectKind::Thread },
+            kind: if is_process {
+                ObjectKind::Process
+            } else {
+                ObjectKind::Thread
+            },
             kernel_handle: flags & 1 != 0,
             requester_pid: pid(PsGetCurrentProcessId()),
             target_pid,
@@ -237,7 +251,11 @@ unsafe extern "C" fn pre_operation(_ctx: PVOID, info: POB_PRE_OPERATION_INFORMAT
 /// Process creation and exit. Disarms when the protected game exits.
 ///
 /// IRQL: `PASSIVE_LEVEL`.
-unsafe extern "C" fn process_notify(_process: PEPROCESS, process_id: HANDLE, create_info: PPS_CREATE_NOTIFY_INFO) {
+unsafe extern "C" fn process_notify(
+    _process: PEPROCESS,
+    process_id: HANDLE,
+    create_info: PPS_CREATE_NOTIFY_INFO,
+) {
     if !create_info.is_null() {
         return;
     }
@@ -268,17 +286,27 @@ unsafe extern "C" fn thread_notify(process_id: HANDLE, _thread_id: HANDLE, creat
     }
     // SAFETY: plain query of the current process id.
     let creator = pid(unsafe { PsGetCurrentProcessId() });
-    if creator == target || creator == valkyr_sensor_proto::access::SYSTEM_PID || armed.is_trusted(creator) {
+    if creator == target
+        || creator == valkyr_sensor_proto::access::SYSTEM_PID
+        || armed.is_trusted(creator)
+    {
         return;
     }
     let name = current_image_name();
-    SHARED.push(state::event(EventKind::RemoteThread, target, creator).with_name_bytes(&name[..name_len(&name)]));
+    SHARED.push(
+        state::event(EventKind::RemoteThread, target, creator)
+            .with_name_bytes(&name[..name_len(&name)]),
+    );
 }
 
 /// Image loads. Only kernel drivers are classified, and only while armed.
 ///
 /// IRQL: `PASSIVE_LEVEL`.
-unsafe extern "C" fn image_notify(full_name: PUNICODE_STRING, _process_id: HANDLE, info: PIMAGE_INFO) {
+unsafe extern "C" fn image_notify(
+    full_name: PUNICODE_STRING,
+    _process_id: HANDLE,
+    info: PIMAGE_INFO,
+) {
     if info.is_null() || full_name.is_null() {
         return;
     }

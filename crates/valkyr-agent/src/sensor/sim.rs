@@ -29,7 +29,13 @@ impl SimSensor {
     pub fn new(seed: [u8; 32], installed: bool) -> (SimSensor, Injector) {
         let ring: Injector = Arc::new(Mutex::new(Ring::new()));
         (
-            SimSensor { key: SigningKey::from_bytes(&seed), installed, writer: None, ring: ring.clone(), pid: 0 },
+            SimSensor {
+                key: SigningKey::from_bytes(&seed),
+                installed,
+                writer: None,
+                ring: ring.clone(),
+                pid: 0,
+            },
             ring,
         )
     }
@@ -61,7 +67,10 @@ impl Sensor for SimSensor {
         }
         self.writer = Some(BatchWriter::new(session));
         self.pid = pid;
-        self.ring.lock().map_err(|_| "poisoned")?.push(Event::new(EventKind::Armed, 0, pid, 0));
+        self.ring
+            .lock()
+            .map_err(|_| "poisoned")?
+            .push(Event::new(EventKind::Armed, 0, pid, 0));
         Ok(())
     }
     fn disarm(&mut self) -> Result<(), String> {
@@ -70,13 +79,17 @@ impl Sensor for SimSensor {
         Ok(())
     }
     fn poll(&mut self) -> Result<Vec<Output>, String> {
-        let Some(w) = self.writer.as_mut() else { return Ok(Vec::new()) };
+        let Some(w) = self.writer.as_mut() else {
+            return Ok(Vec::new());
+        };
         let mut ring = self.ring.lock().map_err(|_| "poisoned")?;
         let mut out = Vec::new();
         loop {
             let mut buf = vec![0u8; MAX_BATCH_LEN];
             let dropped = ring.take_dropped();
-            let n = w.write(&self.key, dropped, || ring.pop(), &mut buf).map_err(|e| e.to_string())?;
+            let n = w
+                .write(&self.key, dropped, || ring.pop(), &mut buf)
+                .map_err(|e| e.to_string())?;
             buf.truncate(n);
             out.push(Output::SignedBatch(buf));
             if ring.is_empty() {

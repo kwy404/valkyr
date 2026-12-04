@@ -20,8 +20,8 @@ use valkyr_driver_identity::Identity;
 use valkyr_sensor_proto::access::{Armed, MAX_TRUSTED};
 use valkyr_sensor_proto::batch::MAX_BATCH_LEN;
 use valkyr_sensor_proto::command::{
-    Command as SensorCommand, Session, Status, IOCTL_COMMAND, IOCTL_READ_BATCH, IOCTL_STATUS, MAX_COMMAND_LEN,
-    STATUS_LEN,
+    Command as SensorCommand, Session, Status, IOCTL_COMMAND, IOCTL_READ_BATCH, IOCTL_STATUS,
+    MAX_COMMAND_LEN, STATUS_LEN,
 };
 use valkyr_tiers::SensorAvailability;
 
@@ -38,7 +38,11 @@ pub struct WindowsSensor {
 impl WindowsSensor {
     /// Creates the backend for one studio identity and package directory.
     pub fn new(id: Identity, dir: PathBuf) -> Self {
-        WindowsSensor { id, dir, device: None }
+        WindowsSensor {
+            id,
+            dir,
+            device: None,
+        }
     }
 
     fn inf(&self) -> PathBuf {
@@ -91,14 +95,21 @@ impl WindowsSensor {
             )
         };
         if ok == 0 {
-            return Err(format!("sensor ioctl {code:#x}: {}", std::io::Error::last_os_error()));
+            return Err(format!(
+                "sensor ioctl {code:#x}: {}",
+                std::io::Error::last_os_error()
+            ));
         }
         Ok((returned as usize).min(output.len()))
     }
 
     fn open(&mut self) -> Result<(), String> {
         let path = self.id.user_path();
-        let f = OpenOptions::new().read(true).write(true).open(&path).map_err(|e| format!("open {path}: {e}"))?;
+        let f = OpenOptions::new()
+            .read(true)
+            .write(true)
+            .open(&path)
+            .map_err(|e| format!("open {path}: {e}"))?;
         self.device = Some(f);
         let mut buf = [0u8; STATUS_LEN];
         let n = self.ioctl(IOCTL_STATUS, &[], &mut buf)?;
@@ -134,14 +145,25 @@ impl Sensor for WindowsSensor {
         self.hinf("DefaultUninstall.NTamd64")
     }
 
-    fn arm(&mut self, pid: u32, trusted: [u32; MAX_TRUSTED], session: Session) -> Result<(), String> {
+    fn arm(
+        &mut self,
+        pid: u32,
+        trusted: [u32; MAX_TRUSTED],
+        session: Session,
+    ) -> Result<(), String> {
         // 1056: already running.
         match self.sc("start")? {
             0 | 1056 => {}
             code => return Err(format!("could not start the sensor service ({code})")),
         }
         self.open()?;
-        let cmd = SensorCommand::Arm { armed: Armed { protected_pid: pid, trusted }, session };
+        let cmd = SensorCommand::Arm {
+            armed: Armed {
+                protected_pid: pid,
+                trusted,
+            },
+            session,
+        };
         let mut buf = [0u8; MAX_COMMAND_LEN];
         let n = cmd.encode(&mut buf).map_err(|e| e.to_string())?;
         self.ioctl(IOCTL_COMMAND, &buf[..n], &mut [])?;
@@ -151,7 +173,9 @@ impl Sensor for WindowsSensor {
     fn disarm(&mut self) -> Result<(), String> {
         if self.device.is_some() {
             let mut buf = [0u8; MAX_COMMAND_LEN];
-            let n = SensorCommand::Disarm.encode(&mut buf).map_err(|e| e.to_string())?;
+            let n = SensorCommand::Disarm
+                .encode(&mut buf)
+                .map_err(|e| e.to_string())?;
             let _ = self.ioctl(IOCTL_COMMAND, &buf[..n], &mut []);
             self.device = None;
         }

@@ -28,16 +28,16 @@ fn string(strings: &[u8], off: u32) -> Option<&[u8]> {
 /// Extra bytes that follow a type record of `kind` with `vlen` entries.
 fn trailer(kind: u32, vlen: usize) -> Option<usize> {
     Some(match kind {
-        1 => 4,                // INT
+        1 => 4,                    // INT
         2 | 7..=12 | 14 | 18 => 0, // PTR, FWD, TYPEDEF, VOLATILE, CONST, RESTRICT, FUNC, FLOAT, TYPE_TAG
-        3 => 12,               // ARRAY
-        4 | 5 => 12 * vlen,    // STRUCT, UNION
-        6 => 8 * vlen,         // ENUM
-        13 => 8 * vlen,        // FUNC_PROTO
-        15 => 4,               // VAR
-        16 => 12 * vlen,       // DATASEC
-        17 => 4,               // DECL_TAG
-        19 => 12 * vlen,       // ENUM64
+        3 => 12,                   // ARRAY
+        4 | 5 => 12 * vlen,        // STRUCT, UNION
+        6 => 8 * vlen,             // ENUM
+        13 => 8 * vlen,            // FUNC_PROTO
+        15 => 4,                   // VAR
+        16 => 12 * vlen,           // DATASEC
+        17 => 4,                   // DECL_TAG
+        19 => 12 * vlen,           // ENUM64
         _ => return None,
     })
 }
@@ -72,7 +72,11 @@ pub fn member_offset(btf: &[u8], name: &str, member: &str) -> Option<u32> {
                 if string(strings, m_name) == Some(member.as_bytes()) {
                     // With kind_flag the offset packs a bitfield size in the
                     // top 8 bits; a plain member has size 0 there.
-                    let (bits, bitfield) = if kind_flag { (m_off & 0x00ff_ffff, m_off >> 24 != 0) } else { (m_off, false) };
+                    let (bits, bitfield) = if kind_flag {
+                        (m_off & 0x00ff_ffff, m_off >> 24 != 0)
+                    } else {
+                        (m_off, false)
+                    };
                     if bitfield || bits % 8 != 0 {
                         return None;
                     }
@@ -93,7 +97,12 @@ mod tests {
     /// STRUCT "other" { int tgid @ 0 }.
     fn sample() -> Vec<u8> {
         let strings = b"\0int\0task_struct\0pid\0tgid\0other\0".to_vec();
-        let s = |x: &str| strings.windows(x.len() + 1).position(|w| &w[..x.len()] == x.as_bytes() && w[x.len()] == 0).unwrap() as u32;
+        let s = |x: &str| {
+            strings
+                .windows(x.len() + 1)
+                .position(|w| &w[..x.len()] == x.as_bytes() && w[x.len()] == 0)
+                .unwrap() as u32
+        };
         let mut t = Vec::new();
         let rec = |t: &mut Vec<u8>, name: u32, kind: u32, vlen: u32, size: u32| {
             t.extend_from_slice(&name.to_le_bytes());
@@ -103,11 +112,9 @@ mod tests {
         rec(&mut t, s("int"), 1, 0, 4);
         t.extend_from_slice(&0x0100_0020u32.to_le_bytes());
         rec(&mut t, s("other"), 4, 1, 4);
-        for (n, off) in [(s("tgid"), 0u32)] {
-            t.extend_from_slice(&n.to_le_bytes());
-            t.extend_from_slice(&1u32.to_le_bytes());
-            t.extend_from_slice(&off.to_le_bytes());
-        }
+        t.extend_from_slice(&s("tgid").to_le_bytes());
+        t.extend_from_slice(&1u32.to_le_bytes());
+        t.extend_from_slice(&0u32.to_le_bytes());
         rec(&mut t, s("task_struct"), 4, 2, 0x100);
         for (n, off) in [(s("pid"), 0x10u32 * 8), (s("tgid"), 0x14 * 8)] {
             t.extend_from_slice(&n.to_le_bytes());

@@ -25,14 +25,18 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         .map(PathBuf::from)
         .unwrap_or_else(|_| manifest.join("../valkyr-driver-identity/identity.example.toml"));
     println!("cargo:rerun-if-changed={}", identity_path.display());
-    let identity = Identity::from_toml(&std::fs::read_to_string(&identity_path)?).map_err(|e| e.0)?;
+    let identity =
+        Identity::from_toml(&std::fs::read_to_string(&identity_path)?).map_err(|e| e.0)?;
 
     let seed = match std::env::var("VALKYR_REPORT_SEED") {
         Ok(s) if !s.trim().is_empty() => hex32("VALKYR_REPORT_SEED", s.trim()).map_err(|e| e.0)?,
         _ if identity.uses_dev_key() => dev_seed(),
         _ => return Err("VALKYR_REPORT_SEED must be set for an identity with a studio key".into()),
     };
-    std::fs::write(out.join("identity.rs"), identity.rust_consts(&seed).map_err(|e| e.0)?)?;
+    std::fs::write(
+        out.join("identity.rs"),
+        identity.rust_consts(&seed).map_err(|e| e.0)?,
+    )?;
 
     // Version resource.
     let rc = render(RC_TEMPLATE, &identity.vars("01/01/2000")).map_err(|e| e.0)?;

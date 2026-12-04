@@ -48,11 +48,7 @@ fn serve_conn<S: Read + Write>(ctx: &Ctx, stream: S) {
         }
     };
     let role = ch.role();
-    loop {
-        let req: Request = match ch.recv() {
-            Ok(r) => r,
-            Err(_) => break,
-        };
+    while let Ok(req) = ch.recv::<Request>() {
         let starts = matches!(req, Request::GameStart { .. });
         let ends = matches!(req, Request::GameEnd);
         let resp = {
@@ -62,10 +58,18 @@ fn serve_conn<S: Read + Write>(ctx: &Ctx, stream: S) {
                 && matches!(req, Request::TierStatement { .. } | Request::GameEnd)
                 && !is_owner;
             if blocked {
-                Response::error("not_owner", "this connection did not start the running game")
+                Response::error(
+                    "not_owner",
+                    "this connection did not start the running game",
+                )
             } else {
                 let r = lock(&ctx.agent).handle(role, req);
-                if starts && matches!(r, Response::Admission(valkyr_tiers::Admission::Start { .. })) {
+                if starts
+                    && matches!(
+                        r,
+                        Response::Admission(valkyr_tiers::Admission::Start { .. })
+                    )
+                {
                     *owner = Some(id);
                 }
                 if ends && is_owner {
@@ -103,7 +107,9 @@ fn spawn_conn<S: Read + Write + Send + 'static>(ctx: Arc<Ctx>, stream: S) {
 pub fn start(agent: Shared, dir: &Path) -> std::io::Result<Running> {
     std::fs::create_dir_all(dir)?;
     let token = Token::generate().map_err(std::io::Error::other)?;
-    token.store(&token_path(dir)).map_err(std::io::Error::other)?;
+    token
+        .store(&token_path(dir))
+        .map_err(std::io::Error::other)?;
     let ctx = Arc::new(Ctx {
         agent: agent.clone(),
         token,
@@ -133,12 +139,17 @@ pub fn start(agent: Shared, dir: &Path) -> std::io::Result<Running> {
                 spawn_conn(ctx.clone(), s);
             }
         });
-        Ok(Running { endpoint, dir: dir.to_path_buf() })
+        Ok(Running {
+            endpoint,
+            dir: dir.to_path_buf(),
+        })
     }
     #[cfg(not(unix))]
     {
         let l = std::net::TcpListener::bind("127.0.0.1:0")?;
-        let endpoint = Endpoint::Loopback { port: l.local_addr()?.port() };
+        let endpoint = Endpoint::Loopback {
+            port: l.local_addr()?.port(),
+        };
         endpoint.store(dir).map_err(std::io::Error::other)?;
         thread::spawn(move || {
             for s in l.incoming().flatten() {
@@ -147,7 +158,10 @@ pub fn start(agent: Shared, dir: &Path) -> std::io::Result<Running> {
                 spawn_conn(ctx.clone(), s);
             }
         });
-        Ok(Running { endpoint, dir: dir.to_path_buf() })
+        Ok(Running {
+            endpoint,
+            dir: dir.to_path_buf(),
+        })
     }
 }
 
@@ -169,27 +183,61 @@ mod tests {
     fn end_to_end_over_ipc() {
         let dir = std::env::temp_dir().join(format!("valkyr-srv-{}", std::process::id()));
         let (s, _) = SimSensor::new(dev_seed(), true);
-        let agent = Arc::new(Mutex::new(Agent::new(None, Box::new(s), Some(public_key_of(&dev_seed())))));
+        let agent = Arc::new(Mutex::new(Agent::new(
+            None,
+            Box::new(s),
+            Some(public_key_of(&dev_seed())),
+        )));
         start(agent.clone(), &dir).unwrap();
         let t = Duration::from_secs(5);
         let mut app = connect(&dir, Role::Companion, t).unwrap();
         assert!(app.peer().starts_with("valkyr-agent"));
-        let r: Response = app.call(&Request::KernelConsent { accept: true, language: "es".into() }).unwrap();
+        let r: Response = app
+            .call(&Request::KernelConsent {
+                accept: true,
+                language: "es".into(),
+            })
+            .unwrap();
         assert_eq!(r, Response::Ok);
         {
             let mut game = connect(&dir, Role::Game, t).unwrap();
-            let policy = GamePolicy { kernel: KernelMode::Optional, ..GamePolicy::new("arena", "Arena") };
-            let r: Response = game.call(&Request::GameStart { policy, pid: 77, has_client: true }).unwrap();
-            assert!(matches!(r, Response::Admission(valkyr_tiers::Admission::Start { arm_kernel: true, .. })));
+            let policy = GamePolicy {
+                kernel: KernelMode::Optional,
+                ..GamePolicy::new("arena", "Arena")
+            };
+            let r: Response = game
+                .call(&Request::GameStart {
+                    policy,
+                    pid: 77,
+                    has_client: true,
+                })
+                .unwrap();
+            assert!(matches!(
+                r,
+                Response::Admission(valkyr_tiers::Admission::Start {
+                    arm_kernel: true,
+                    ..
+                })
+            ));
             let mut other = connect(&dir, Role::Game, t).unwrap();
             let r: Response = other.call(&Request::GameEnd).unwrap();
-            assert!(matches!(r, Response::Error { .. }), "only the starting connection may end the game");
-            let r: Response = game.call(&Request::TierStatement { session_id: "x".into(), counter: 1 }).unwrap();
+            assert!(
+                matches!(r, Response::Error { .. }),
+                "only the starting connection may end the game"
+            );
+            let r: Response = game
+                .call(&Request::TierStatement {
+                    session_id: "x".into(),
+                    counter: 1,
+                })
+                .unwrap();
             assert!(matches!(r, Response::Statement(_)));
         } // game connection dropped without GameEnd
         let mut idle = false;
         for _ in 0..50 {
-            let Response::Status(s) = app.call(&Request::Status).unwrap() else { panic!() };
+            let Response::Status(s) = app.call(&Request::Status).unwrap() else {
+                panic!()
+            };
             if s.game.is_none() {
                 idle = true;
                 break;

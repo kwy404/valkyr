@@ -48,7 +48,11 @@ pub static SHARED: Shared = Shared {
     // A zeroed KSPIN_LOCK is an initialized, released spin lock
     // (KeInitializeSpinLock only stores zero).
     lock: UnsafeCell::new(0),
-    inner: UnsafeCell::new(Inner { armed: None, ring: Ring::new(), dropped_total: 0 }),
+    inner: UnsafeCell::new(Inner {
+        armed: None,
+        ring: Ring::new(),
+        dropped_total: 0,
+    }),
 };
 
 impl Shared {

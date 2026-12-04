@@ -26,7 +26,9 @@
 #![no_std]
 #![no_main]
 
-use aya_ebpf::helpers::{bpf_get_current_comm, bpf_get_current_pid_tgid, bpf_ktime_get_ns, bpf_probe_read_kernel};
+use aya_ebpf::helpers::{
+    bpf_get_current_comm, bpf_get_current_pid_tgid, bpf_ktime_get_ns, bpf_probe_read_kernel,
+};
 use aya_ebpf::macros::{lsm, map, tracepoint};
 use aya_ebpf::maps::{Array, HashMap, RingBuf};
 use aya_ebpf::programs::{LsmContext, TracePointContext};
@@ -101,7 +103,8 @@ fn emit(kind: u8, blocked: u8, target: u32, actor: u32) {
 pub fn ptrace_access_check(ctx: LsmContext) -> i32 {
     // SAFETY: argument 0 is the child task pointer, 1 the mode and 2 the
     // return value of the previous LSM program, as the hook defines.
-    let (child, mode, previous): (*const u8, u32, i32) = unsafe { (ctx.arg(0), ctx.arg(1), ctx.arg(2)) };
+    let (child, mode, previous): (*const u8, u32, i32) =
+        unsafe { (ctx.arg(0), ctx.arg(1), ctx.arg(2)) };
     if previous != 0 {
         return previous;
     }
@@ -146,7 +149,8 @@ fn report(kind: u8, target: u32) {
 pub fn sys_enter_ptrace(ctx: TracePointContext) -> u32 {
     // SAFETY: offsets from the tracepoint format (common header, then the
     // syscall number padded to 8 bytes, then the arguments).
-    let (request, pid): (i64, i64) = unsafe { (ctx.read_at(16).unwrap_or(0), ctx.read_at(24).unwrap_or(0)) };
+    let (request, pid): (i64, i64) =
+        unsafe { (ctx.read_at(16).unwrap_or(0), ctx.read_at(24).unwrap_or(0)) };
     if request == PTRACE_ATTACH || request == PTRACE_SEIZE {
         report(KIND_PTRACE, pid as u32);
     }

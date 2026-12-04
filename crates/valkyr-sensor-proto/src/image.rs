@@ -70,7 +70,9 @@ pub fn classify(load: &ImageLoad<'_>) -> ImageVerdict {
         load.signature_level,
         Some(SIGNING_LEVEL_UNCHECKED) | Some(SIGNING_LEVEL_UNSIGNED)
     );
-    let bad = KNOWN_BAD.iter().any(|b| eq_ignore_ascii_case_utf16(load.file_name, b));
+    let bad = KNOWN_BAD
+        .iter()
+        .any(|b| eq_ignore_ascii_case_utf16(load.file_name, b));
     match (unsigned, bad) {
         (false, false) => ImageVerdict::Ok,
         (true, false) => ImageVerdict::Unsigned,
@@ -81,7 +83,10 @@ pub fn classify(load: &ImageLoad<'_>) -> ImageVerdict {
 
 /// Returns the part of a UTF-16 path after the last `\` or `/`.
 pub fn file_name_of(path: &[u16]) -> &[u16] {
-    match path.iter().rposition(|&c| c == 0x5c || c == u16::from(b'/')) {
+    match path
+        .iter()
+        .rposition(|&c| c == 0x5c || c == u16::from(b'/'))
+    {
         Some(i) => &path[i + 1..],
         None => path,
     }
@@ -91,9 +96,9 @@ pub fn file_name_of(path: &[u16]) -> &[u16] {
 /// string. Non ASCII code units never match.
 pub fn eq_ignore_ascii_case_utf16(a: &[u16], b: &str) -> bool {
     a.len() == b.len()
-        && a.iter().zip(b.bytes()).all(|(&x, y)| {
-            x < 0x80 && (x as u8).eq_ignore_ascii_case(&y)
-        })
+        && a.iter()
+            .zip(b.bytes())
+            .all(|(&x, y)| x < 0x80 && (x as u8).eq_ignore_ascii_case(&y))
 }
 
 #[cfg(test)]
@@ -109,7 +114,11 @@ mod tests {
     }
 
     fn load<'a>(name: &'a [u16], level: Option<u8>) -> ImageLoad<'a> {
-        ImageLoad { system_mode: true, signature_level: level, file_name: name }
+        ImageLoad {
+            system_mode: true,
+            signature_level: level,
+            file_name: name,
+        }
     }
 
     #[test]

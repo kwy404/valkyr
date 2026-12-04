@@ -18,17 +18,18 @@
 use crate::identity;
 use crate::state::{self, SHARED};
 use core::ptr::null_mut;
-use valkyr_sensor_proto::command::{
-    Command, Status, COMMAND_HEADER_LEN, IOCTL_COMMAND, IOCTL_READ_BATCH, IOCTL_STATUS, MAX_COMMAND_LEN, STATUS_LEN,
-};
 use valkyr_sensor_proto::batch::{BatchWriter, HEADER_LEN, SIG_LEN};
+use valkyr_sensor_proto::command::{
+    Command, Status, COMMAND_HEADER_LEN, IOCTL_COMMAND, IOCTL_READ_BATCH, IOCTL_STATUS,
+    MAX_COMMAND_LEN, STATUS_LEN,
+};
 use valkyr_sensor_proto::event::EventKind;
 use valkyr_sensor_proto::PROTO_VERSION;
 use wdk_sys::{
-    call_unsafe_wdf_function_binding, NTSTATUS, PVOID, PWDFDEVICE_INIT, STATUS_BUFFER_TOO_SMALL, STATUS_DEVICE_NOT_READY,
-    STATUS_INSUFFICIENT_RESOURCES, STATUS_INVALID_DEVICE_REQUEST, STATUS_INVALID_PARAMETER, STATUS_SUCCESS, ULONG,
-    UNICODE_STRING, USHORT, WDFDEVICE, WDFDRIVER, WDFQUEUE, WDFREQUEST, WDF_IO_QUEUE_CONFIG, WDF_NO_OBJECT_ATTRIBUTES,
-    WDF_OBJECT_ATTRIBUTES,
+    call_unsafe_wdf_function_binding, NTSTATUS, PVOID, PWDFDEVICE_INIT, STATUS_BUFFER_TOO_SMALL,
+    STATUS_DEVICE_NOT_READY, STATUS_INSUFFICIENT_RESOURCES, STATUS_INVALID_DEVICE_REQUEST,
+    STATUS_INVALID_PARAMETER, STATUS_SUCCESS, ULONG, UNICODE_STRING, USHORT, WDFDEVICE, WDFDRIVER,
+    WDFQUEUE, WDFREQUEST, WDF_IO_QUEUE_CONFIG, WDF_NO_OBJECT_ATTRIBUTES, WDF_OBJECT_ATTRIBUTES,
 };
 
 struct DeviceCell(core::cell::UnsafeCell<WDFDEVICE>);
@@ -61,7 +62,8 @@ pub unsafe fn create(driver: WDFDRIVER) -> NTSTATUS {
     // the duration of the call; failure paths free the init structure as
     // the framework requires.
     unsafe {
-        let mut init: PWDFDEVICE_INIT = call_unsafe_wdf_function_binding!(WdfControlDeviceInitAllocate, driver, &sddl);
+        let mut init: PWDFDEVICE_INIT =
+            call_unsafe_wdf_function_binding!(WdfControlDeviceInitAllocate, driver, &sddl);
         if init.is_null() {
             return STATUS_INSUFFICIENT_RESOURCES;
         }
@@ -78,11 +80,17 @@ pub unsafe fn create(driver: WDFDRIVER) -> NTSTATUS {
         let mut attributes = WDF_OBJECT_ATTRIBUTES {
             Size: core::mem::size_of::<WDF_OBJECT_ATTRIBUTES>() as ULONG,
             ExecutionLevel: wdk_sys::_WDF_EXECUTION_LEVEL::WdfExecutionLevelPassive,
-            SynchronizationScope: wdk_sys::_WDF_SYNCHRONIZATION_SCOPE::WdfSynchronizationScopeInheritFromParent,
+            SynchronizationScope:
+                wdk_sys::_WDF_SYNCHRONIZATION_SCOPE::WdfSynchronizationScopeInheritFromParent,
             ..WDF_OBJECT_ATTRIBUTES::default()
         };
         let mut device: WDFDEVICE = null_mut();
-        let status = call_unsafe_wdf_function_binding!(WdfDeviceCreate, &mut init, &mut attributes, &mut device);
+        let status = call_unsafe_wdf_function_binding!(
+            WdfDeviceCreate,
+            &mut init,
+            &mut attributes,
+            &mut device
+        );
         if !wdk_sys::NT_SUCCESS(status) {
             if !init.is_null() {
                 call_unsafe_wdf_function_binding!(WdfDeviceInitFree, init);
@@ -159,7 +167,14 @@ unsafe extern "C" fn evt_io_device_control(
         }
     };
     // SAFETY: completes the request exactly once.
-    unsafe { call_unsafe_wdf_function_binding!(WdfRequestCompleteWithInformation, request, status, info as u64) };
+    unsafe {
+        call_unsafe_wdf_function_binding!(
+            WdfRequestCompleteWithInformation,
+            request,
+            status,
+            info as u64
+        )
+    };
 }
 
 /// Retrieves the input buffer as a slice of at least `min` bytes.
@@ -169,7 +184,13 @@ unsafe fn input<'a>(request: WDFREQUEST, min: usize) -> Result<&'a [u8], NTSTATU
     // SAFETY: WDF validates `min` and returns the system buffer of a
     // buffered request, valid until the request completes.
     unsafe {
-        let status = call_unsafe_wdf_function_binding!(WdfRequestRetrieveInputBuffer, request, min, &mut buf, &mut len);
+        let status = call_unsafe_wdf_function_binding!(
+            WdfRequestRetrieveInputBuffer,
+            request,
+            min,
+            &mut buf,
+            &mut len
+        );
         if !wdk_sys::NT_SUCCESS(status) {
             return Err(status);
         }
@@ -186,7 +207,13 @@ unsafe fn output<'a>(request: WDFREQUEST, min: usize) -> Result<&'a mut [u8], NT
     let mut len: usize = 0;
     // SAFETY: as for `input`; the output system buffer is writable.
     unsafe {
-        let status = call_unsafe_wdf_function_binding!(WdfRequestRetrieveOutputBuffer, request, min, &mut buf, &mut len);
+        let status = call_unsafe_wdf_function_binding!(
+            WdfRequestRetrieveOutputBuffer,
+            request,
+            min,
+            &mut buf,
+            &mut len
+        );
         if !wdk_sys::NT_SUCCESS(status) {
             return Err(status);
         }
@@ -249,7 +276,10 @@ unsafe fn handle_read_batch(request: WDFREQUEST) -> (NTSTATUS, usize) {
         return (STATUS_DEVICE_NOT_READY, 0);
     };
     // Drain under the lock (a copy per event), sign without it.
-    let room = q.scratch.len().min((out.len() - HEADER_LEN - SIG_LEN) / valkyr_sensor_proto::batch::RECORD_LEN);
+    let room = q
+        .scratch
+        .len()
+        .min((out.len() - HEADER_LEN - SIG_LEN) / valkyr_sensor_proto::batch::RECORD_LEN);
     let (n, dropped) = SHARED.with(|s| {
         let mut n = 0;
         while n < room {
@@ -290,7 +320,8 @@ unsafe fn handle_status(request: WDFREQUEST) -> (NTSTATUS, usize) {
         Ok(b) => b,
         Err(s) => return (s, 0),
     };
-    let (armed, pending, dropped_total) = SHARED.with(|s| (s.armed, s.ring.len() as u32, s.dropped_total));
+    let (armed, pending, dropped_total) =
+        SHARED.with(|s| (s.armed, s.ring.len() as u32, s.dropped_total));
     let status = Status {
         version: PROTO_VERSION,
         armed: armed.is_some(),

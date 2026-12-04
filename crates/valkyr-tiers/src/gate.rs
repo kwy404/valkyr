@@ -56,13 +56,19 @@ pub const RULES: &[(&str, f64)] = &[
 ];
 
 fn severity(rule: &str) -> f64 {
-    RULES.iter().find(|(r, _)| *r == rule).map_or(0.2, |(_, s)| *s)
+    RULES
+        .iter()
+        .find(|(r, _)| *r == rule)
+        .map_or(0.2, |(_, s)| *s)
 }
 
 impl TierGate {
     /// Creates a gate.
     pub fn new(policy: PolicyFile) -> Self {
-        TierGate { policy, seen: HashMap::new() }
+        TierGate {
+            policy,
+            seen: HashMap::new(),
+        }
     }
 
     /// Forgets a player (end of match or disconnect).
@@ -86,7 +92,9 @@ impl TierGate {
             return refuse(format!("game {game_id} has no tier policy on this server"));
         };
         let st = statement.filter(|s| {
-            s.game == game_id && s.session_id == verified_session && s.heartbeat_counter == verified_counter
+            s.game == game_id
+                && s.session_id == verified_session
+                && s.heartbeat_counter == verified_counter
         });
         let tier = st.map_or(Tier::Server, |s| s.tier);
         let sensor = st.map_or(SensorState::Off, |s| s.sensor);
@@ -97,25 +105,55 @@ impl TierGate {
             ));
         }
         let mut flags = Vec::new();
-        let prev = self.seen.get(&player).filter(|p| p.session == verified_session).cloned();
+        let prev = self
+            .seen
+            .get(&player)
+            .filter(|p| p.session == verified_session)
+            .cloned();
         if let Some(p) = &prev {
-            if p.sensor == SensorState::Armed && sensor != SensorState::Armed && game.kernel != KernelMode::Off {
-                flags.push(flag(player, now_ms, "client.kernel.sensor_lost", "the kernel sensor stopped during the match".into(), vec![]));
+            if p.sensor == SensorState::Armed
+                && sensor != SensorState::Armed
+                && game.kernel != KernelMode::Off
+            {
+                flags.push(flag(
+                    player,
+                    now_ms,
+                    "client.kernel.sensor_lost",
+                    "the kernel sensor stopped during the match".into(),
+                    vec![],
+                ));
             }
         }
         if game.kernel == KernelMode::Required && sensor != SensorState::Armed {
-            self.remember(player, verified_session, verified_counter, sensor, KernelSummary::default());
+            self.remember(
+                player,
+                verified_session,
+                verified_counter,
+                sensor,
+                KernelSummary::default(),
+            );
             return GateDecision {
                 admit: false,
-                reason: Some(format!("{} requires the optional kernel sensor (tier 3)", game.name)),
+                reason: Some(format!(
+                    "{} requires the optional kernel sensor (tier 3)",
+                    game.name
+                )),
                 flags,
             };
         }
-        let kernel = st.and_then(|s| s.kernel).filter(|_| sensor == SensorState::Armed);
+        let kernel = st
+            .and_then(|s| s.kernel)
+            .filter(|_| sensor == SensorState::Armed);
         if let Some(k) = kernel {
             let base = prev.map(|p| p.kernel).unwrap_or_default();
             if k.last_seq < base.last_seq {
-                flags.push(flag(player, now_ms, "client.kernel.sensor_lost", "the sensor batch sequence went backwards".into(), vec![]));
+                flags.push(flag(
+                    player,
+                    now_ms,
+                    "client.kernel.sensor_lost",
+                    "the sensor batch sequence went backwards".into(),
+                    vec![],
+                ));
             }
             let d = k.since(&base);
             let blocked = d.handles_stripped + d.access_blocked + d.access_observed;
@@ -130,20 +168,65 @@ impl TierGate {
                     ));
                 }
             };
-            push("client.kernel.memory_access_blocked", blocked, "attempts to read or write game memory from another process");
-            push("client.kernel.remote_thread", d.remote_threads, "threads started inside the game by another process");
-            push("client.kernel.vulnerable_driver", d.known_bad_drivers, "known vulnerable drivers loaded");
-            push("client.kernel.unsigned_driver", d.unsigned_drivers, "unsigned drivers loaded");
-            push("client.kernel.event_flood", d.dropped, "sensor events dropped because of a flood");
+            push(
+                "client.kernel.memory_access_blocked",
+                blocked,
+                "attempts to read or write game memory from another process",
+            );
+            push(
+                "client.kernel.remote_thread",
+                d.remote_threads,
+                "threads started inside the game by another process",
+            );
+            push(
+                "client.kernel.vulnerable_driver",
+                d.known_bad_drivers,
+                "known vulnerable drivers loaded",
+            );
+            push(
+                "client.kernel.unsigned_driver",
+                d.unsigned_drivers,
+                "unsigned drivers loaded",
+            );
+            push(
+                "client.kernel.event_flood",
+                d.dropped,
+                "sensor events dropped because of a flood",
+            );
             self.remember(player, verified_session, verified_counter, sensor, k);
         } else {
-            self.remember(player, verified_session, verified_counter, sensor, KernelSummary::default());
+            self.remember(
+                player,
+                verified_session,
+                verified_counter,
+                sensor,
+                KernelSummary::default(),
+            );
         }
-        GateDecision { admit: true, reason: None, flags }
+        GateDecision {
+            admit: true,
+            reason: None,
+            flags,
+        }
     }
 
-    fn remember(&mut self, player: PlayerId, session: &str, counter: u64, sensor: SensorState, kernel: KernelSummary) {
-        self.seen.insert(player, Seen { session: session.into(), counter, sensor, kernel });
+    fn remember(
+        &mut self,
+        player: PlayerId,
+        session: &str,
+        counter: u64,
+        sensor: SensorState,
+        kernel: KernelSummary,
+    ) {
+        self.seen.insert(
+            player,
+            Seen {
+                session: session.into(),
+                counter,
+                sensor,
+                kernel,
+            },
+        );
     }
 
     /// Last heartbeat counter seen for a player, for diagnostics.
@@ -153,11 +236,29 @@ impl TierGate {
 }
 
 fn refuse(reason: String) -> GateDecision {
-    GateDecision { admit: false, reason: Some(reason), flags: Vec::new() }
+    GateDecision {
+        admit: false,
+        reason: Some(reason),
+        flags: Vec::new(),
+    }
 }
 
-fn flag(player: PlayerId, now_ms: u64, rule: &str, summary: String, evidence: Vec<Evidence>) -> Flag {
-    Flag::new(rule, Category::Client, player, now_ms, severity(rule), summary, evidence)
+fn flag(
+    player: PlayerId,
+    now_ms: u64,
+    rule: &str,
+    summary: String,
+    evidence: Vec<Evidence>,
+) -> Flag {
+    Flag::new(
+        rule,
+        Category::Client,
+        player,
+        now_ms,
+        severity(rule),
+        summary,
+        evidence,
+    )
 }
 
 #[cfg(test)]
@@ -166,11 +267,28 @@ mod tests {
     use crate::policy::GamePolicy;
 
     fn gate(kernel: KernelMode) -> TierGate {
-        TierGate::new(PolicyFile { games: vec![GamePolicy { kernel, ..GamePolicy::new("arena", "Arena") }] })
+        TierGate::new(PolicyFile {
+            games: vec![GamePolicy {
+                kernel,
+                ..GamePolicy::new("arena", "Arena")
+            }],
+        })
     }
 
-    fn st(counter: u64, tier: Tier, sensor: SensorState, kernel: Option<KernelSummary>) -> TierStatement {
-        TierStatement { game: "arena".into(), session_id: "s1".into(), heartbeat_counter: counter, tier, sensor, kernel }
+    fn st(
+        counter: u64,
+        tier: Tier,
+        sensor: SensorState,
+        kernel: Option<KernelSummary>,
+    ) -> TierStatement {
+        TierStatement {
+            game: "arena".into(),
+            session_id: "s1".into(),
+            heartbeat_counter: counter,
+            tier,
+            sensor,
+            kernel,
+        }
     }
 
     #[test]
@@ -180,44 +298,127 @@ mod tests {
         let d = g.evaluate(1, 0, None, "s1", 1, "arena");
         assert!(!d.admit);
         assert!(d.reason.unwrap().contains("tier 2"));
-        assert!(g.evaluate(1, 0, Some(&st(1, Tier::ClientUser, SensorState::Off, None)), "s1", 1, "arena").admit);
+        assert!(
+            g.evaluate(
+                1,
+                0,
+                Some(&st(1, Tier::ClientUser, SensorState::Off, None)),
+                "s1",
+                1,
+                "arena"
+            )
+            .admit
+        );
     }
 
     #[test]
     fn statement_for_another_heartbeat_is_ignored() {
         let mut g = gate(KernelMode::Off);
-        let d = g.evaluate(1, 0, Some(&st(7, Tier::ClientUser, SensorState::Off, None)), "s1", 8, "arena");
+        let d = g.evaluate(
+            1,
+            0,
+            Some(&st(7, Tier::ClientUser, SensorState::Off, None)),
+            "s1",
+            8,
+            "arena",
+        );
         assert!(!d.admit);
     }
 
     #[test]
     fn required_kernel_refuses_without_sensor() {
         let mut g = gate(KernelMode::Required);
-        let d = g.evaluate(1, 0, Some(&st(1, Tier::ClientUser, SensorState::Off, None)), "s1", 1, "arena");
+        let d = g.evaluate(
+            1,
+            0,
+            Some(&st(1, Tier::ClientUser, SensorState::Off, None)),
+            "s1",
+            1,
+            "arena",
+        );
         assert!(!d.admit);
         assert!(d.flags.is_empty(), "a refusal is not evidence");
-        let ok = g.evaluate(1, 0, Some(&st(2, Tier::Kernel, SensorState::Armed, Some(KernelSummary::default()))), "s1", 2, "arena");
+        let ok = g.evaluate(
+            1,
+            0,
+            Some(&st(
+                2,
+                Tier::Kernel,
+                SensorState::Armed,
+                Some(KernelSummary::default()),
+            )),
+            "s1",
+            2,
+            "arena",
+        );
         assert!(ok.admit);
     }
 
     #[test]
     fn kernel_counters_become_flags_once() {
         let mut g = gate(KernelMode::Optional);
-        let k1 = KernelSummary { handles_stripped: 2, batches: 1, last_seq: 1, ..Default::default() };
-        let d = g.evaluate(9, 5, Some(&st(1, Tier::Kernel, SensorState::Armed, Some(k1))), "s1", 1, "arena");
+        let k1 = KernelSummary {
+            handles_stripped: 2,
+            batches: 1,
+            last_seq: 1,
+            ..Default::default()
+        };
+        let d = g.evaluate(
+            9,
+            5,
+            Some(&st(1, Tier::Kernel, SensorState::Armed, Some(k1))),
+            "s1",
+            1,
+            "arena",
+        );
         assert!(d.admit);
         assert_eq!(d.flags.len(), 1);
         assert_eq!(d.flags[0].rule, "client.kernel.memory_access_blocked");
         assert_eq!(d.flags[0].category, Category::Client);
         assert!(d.flags[0].severity <= 0.5);
-        let same = g.evaluate(9, 6, Some(&st(2, Tier::Kernel, SensorState::Armed, Some(k1))), "s1", 2, "arena");
+        let same = g.evaluate(
+            9,
+            6,
+            Some(&st(2, Tier::Kernel, SensorState::Armed, Some(k1))),
+            "s1",
+            2,
+            "arena",
+        );
         assert!(same.flags.is_empty());
-        let k2 = KernelSummary { remote_threads: 1, known_bad_drivers: 1, last_seq: 2, ..k1 };
-        let more = g.evaluate(9, 7, Some(&st(3, Tier::Kernel, SensorState::Armed, Some(k2))), "s1", 3, "arena");
+        let k2 = KernelSummary {
+            remote_threads: 1,
+            known_bad_drivers: 1,
+            last_seq: 2,
+            ..k1
+        };
+        let more = g.evaluate(
+            9,
+            7,
+            Some(&st(3, Tier::Kernel, SensorState::Armed, Some(k2))),
+            "s1",
+            3,
+            "arena",
+        );
         let rules: Vec<&str> = more.flags.iter().map(|f| f.rule.as_str()).collect();
-        assert_eq!(rules, ["client.kernel.remote_thread", "client.kernel.vulnerable_driver"]);
-        let lost = g.evaluate(9, 8, Some(&st(4, Tier::ClientUser, SensorState::Unavailable, None)), "s1", 4, "arena");
-        assert!(lost.admit, "optional kernel: losing the sensor is evidence, not a refusal");
+        assert_eq!(
+            rules,
+            [
+                "client.kernel.remote_thread",
+                "client.kernel.vulnerable_driver"
+            ]
+        );
+        let lost = g.evaluate(
+            9,
+            8,
+            Some(&st(4, Tier::ClientUser, SensorState::Unavailable, None)),
+            "s1",
+            4,
+            "arena",
+        );
+        assert!(
+            lost.admit,
+            "optional kernel: losing the sensor is evidence, not a refusal"
+        );
         assert_eq!(lost.flags[0].rule, "client.kernel.sensor_lost");
         g.forget(9);
         assert_eq!(g.last_counter(9), None);

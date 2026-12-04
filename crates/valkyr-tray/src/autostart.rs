@@ -29,7 +29,9 @@ mod imp {
     const KEY: &str = r"Software\Microsoft\Windows\CurrentVersion\Run";
 
     pub fn set(enabled: bool) -> std::io::Result<()> {
-        let key = windows_registry::CURRENT_USER.create(KEY).map_err(std::io::Error::other)?;
+        let key = windows_registry::CURRENT_USER
+            .create(KEY)
+            .map_err(std::io::Error::other)?;
         if enabled {
             let cmd = format!("\"{}\" --background", exe()?.display());
             key.set_string(NAME, &cmd).map_err(std::io::Error::other)
@@ -43,7 +45,10 @@ mod imp {
     }
 
     pub fn is_enabled() -> bool {
-        windows_registry::CURRENT_USER.open(KEY).and_then(|k| k.get_string(NAME)).is_ok()
+        windows_registry::CURRENT_USER
+            .open(KEY)
+            .and_then(|k| k.get_string(NAME))
+            .is_ok()
     }
 }
 
@@ -52,7 +57,9 @@ mod imp {
     use super::*;
 
     fn plist() -> PathBuf {
-        dirs::home_dir().unwrap_or_default().join("Library/LaunchAgents/io.github.kwy404.valkyr.tray.plist")
+        dirs::home_dir()
+            .unwrap_or_default()
+            .join("Library/LaunchAgents/io.github.kwy404.valkyr.tray.plist")
     }
 
     pub fn set(enabled: bool) -> std::io::Result<()> {
@@ -76,7 +83,9 @@ mod imp {
     }
 
     fn xml_escape(s: &str) -> String {
-        s.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;")
+        s.replace('&', "&amp;")
+            .replace('<', "&lt;")
+            .replace('>', "&gt;")
     }
 }
 
@@ -85,7 +94,9 @@ mod imp {
     use super::*;
 
     fn desktop() -> PathBuf {
-        dirs::config_dir().unwrap_or_default().join("autostart/valkyr-tray.desktop")
+        dirs::config_dir()
+            .unwrap_or_default()
+            .join("autostart/valkyr-tray.desktop")
     }
 
     pub fn set(enabled: bool) -> std::io::Result<()> {

@@ -113,12 +113,21 @@ impl GamePolicy {
     pub fn validate(&self) -> Result<(), PolicyError> {
         let id_ok = !self.id.is_empty()
             && self.id.len() <= 64
-            && self.id.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-' || b == b'_');
+            && self
+                .id
+                .bytes()
+                .all(|b| b.is_ascii_alphanumeric() || b == b'-' || b == b'_');
         if !id_ok {
-            return Err(PolicyError(format!("game id {:?}: use 1 to 64 letters, digits, dash or underscore", self.id)));
+            return Err(PolicyError(format!(
+                "game id {:?}: use 1 to 64 letters, digits, dash or underscore",
+                self.id
+            )));
         }
         if self.name.trim().is_empty() || self.name.chars().count() > 80 {
-            return Err(PolicyError(format!("game {}: name must be 1 to 80 characters", self.id)));
+            return Err(PolicyError(format!(
+                "game {}: name must be 1 to 80 characters",
+                self.id
+            )));
         }
         if self.minimum_tier == Tier::Kernel {
             return Err(PolicyError(format!(
@@ -127,7 +136,10 @@ impl GamePolicy {
             )));
         }
         if self.kernel_bonus && self.kernel != KernelMode::Optional {
-            return Err(PolicyError(format!("game {}: kernel_bonus only applies to kernel = \"optional\"", self.id)));
+            return Err(PolicyError(format!(
+                "game {}: kernel_bonus only applies to kernel = \"optional\"",
+                self.id
+            )));
         }
         Ok(())
     }

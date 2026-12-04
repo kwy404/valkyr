@@ -125,7 +125,11 @@ impl Event {
     /// Copies an ASCII or UTF-8 name (used by the Linux and macOS sensors,
     /// whose kernels give `comm` or paths as bytes).
     pub fn with_name_bytes(mut self, name: &[u8]) -> Event {
-        let n = name.iter().position(|&b| b == 0).unwrap_or(name.len()).min(NAME_CAP);
+        let n = name
+            .iter()
+            .position(|&b| b == 0)
+            .unwrap_or(name.len())
+            .min(NAME_CAP);
         for (dst, &b) in self.name.iter_mut().zip(&name[..n]) {
             *dst = u16::from(b);
         }

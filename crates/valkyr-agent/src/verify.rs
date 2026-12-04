@@ -91,14 +91,19 @@ mod tests {
     use valkyr_sensor_proto::event::{Event, EventKind};
 
     fn session() -> Session {
-        Session { nonce: [5; 16], salt: [6; 32] }
+        Session {
+            nonce: [5; 16],
+            salt: [6; 32],
+        }
     }
 
     #[test]
     fn sim_batches_verify_with_dev_key() {
         let (mut s, inj) = SimSensor::new(dev_seed(), true);
         s.arm(10, [0; 8], session()).unwrap();
-        inj.lock().unwrap().push(Event::new(EventKind::HandleStripped, 1, 10, 99));
+        inj.lock()
+            .unwrap()
+            .push(Event::new(EventKind::HandleStripped, 1, 10, 99));
         let mut v = BatchVerifier::new(Some(public_key_of(&dev_seed())), session());
         for o in s.poll().unwrap() {
             v.absorb(&o).unwrap();

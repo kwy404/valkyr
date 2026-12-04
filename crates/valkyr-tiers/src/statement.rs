@@ -59,14 +59,21 @@ impl KernelSummary {
             EventKind::HandleStripped => inc(&mut self.handles_stripped),
             EventKind::RemoteThread => inc(&mut self.remote_threads),
             EventKind::DriverLoad => {
-                if r.detail == ImageVerdict::Unsigned as u8 || r.detail == ImageVerdict::UnsignedKnownBad as u8 {
+                if r.detail == ImageVerdict::Unsigned as u8
+                    || r.detail == ImageVerdict::UnsignedKnownBad as u8
+                {
                     inc(&mut self.unsigned_drivers);
                 }
-                if r.detail == ImageVerdict::KnownBad as u8 || r.detail == ImageVerdict::UnsignedKnownBad as u8 {
+                if r.detail == ImageVerdict::KnownBad as u8
+                    || r.detail == ImageVerdict::UnsignedKnownBad as u8
+                {
                     inc(&mut self.known_bad_drivers);
                 }
             }
-            EventKind::PtraceAttach | EventKind::VmRead | EventKind::VmWrite | EventKind::TaskPort => {
+            EventKind::PtraceAttach
+            | EventKind::VmRead
+            | EventKind::VmWrite
+            | EventKind::TaskPort => {
                 if r.detail == 1 {
                     inc(&mut self.access_blocked)
                 } else {
@@ -94,10 +101,16 @@ impl KernelSummary {
     /// session (saturating, so a reset reads as zero, not as a wrap).
     pub fn since(&self, earlier: &KernelSummary) -> KernelSummary {
         KernelSummary {
-            handles_stripped: self.handles_stripped.saturating_sub(earlier.handles_stripped),
+            handles_stripped: self
+                .handles_stripped
+                .saturating_sub(earlier.handles_stripped),
             remote_threads: self.remote_threads.saturating_sub(earlier.remote_threads),
-            unsigned_drivers: self.unsigned_drivers.saturating_sub(earlier.unsigned_drivers),
-            known_bad_drivers: self.known_bad_drivers.saturating_sub(earlier.known_bad_drivers),
+            unsigned_drivers: self
+                .unsigned_drivers
+                .saturating_sub(earlier.unsigned_drivers),
+            known_bad_drivers: self
+                .known_bad_drivers
+                .saturating_sub(earlier.known_bad_drivers),
             access_blocked: self.access_blocked.saturating_sub(earlier.access_blocked),
             access_observed: self.access_observed.saturating_sub(earlier.access_observed),
             dropped: self.dropped.saturating_sub(earlier.dropped),
@@ -146,7 +159,10 @@ mod tests {
         let mut s = KernelSummary::default();
         s.absorb(&rec(EventKind::HandleStripped, 0));
         s.absorb(&rec(EventKind::RemoteThread, 0));
-        s.absorb(&rec(EventKind::DriverLoad, ImageVerdict::UnsignedKnownBad as u8));
+        s.absorb(&rec(
+            EventKind::DriverLoad,
+            ImageVerdict::UnsignedKnownBad as u8,
+        ));
         s.absorb(&rec(EventKind::DriverLoad, ImageVerdict::KnownBad as u8));
         s.absorb(&rec(EventKind::PtraceAttach, 1));
         s.absorb(&rec(EventKind::VmRead, 0));
@@ -162,12 +178,21 @@ mod tests {
     #[test]
     fn headers_must_increase() {
         let mut s = KernelSummary::default();
-        let h = |seq, dropped| BatchHeader { count: 0, nonce: [0; 16], seq, dropped };
+        let h = |seq, dropped| BatchHeader {
+            count: 0,
+            nonce: [0; 16],
+            seq,
+            dropped,
+        };
         assert!(s.absorb_header(&h(1, 2)));
         assert!(!s.absorb_header(&h(1, 2)));
         assert!(s.absorb_header(&h(5, 1)));
         assert_eq!((s.batches, s.dropped, s.last_seq), (2, 3, 5));
-        let d = s.since(&KernelSummary { dropped: 2, batches: 1, ..Default::default() });
+        let d = s.since(&KernelSummary {
+            dropped: 2,
+            batches: 1,
+            ..Default::default()
+        });
         assert_eq!((d.dropped, d.batches), (1, 1));
     }
 

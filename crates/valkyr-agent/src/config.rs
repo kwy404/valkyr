@@ -39,7 +39,9 @@ impl AgentConfig {
 
     /// Loads the sensor identity, if configured.
     pub fn identity(&self) -> Result<Option<Identity>, String> {
-        let Some(p) = &self.identity else { return Ok(None) };
+        let Some(p) = &self.identity else {
+            return Ok(None);
+        };
         let s = std::fs::read_to_string(p).map_err(|e| format!("{}: {e}", p.display()))?;
         Identity::from_toml(&s).map(Some).map_err(|e| e.to_string())
     }

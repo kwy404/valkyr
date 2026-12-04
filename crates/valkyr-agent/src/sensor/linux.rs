@@ -41,7 +41,11 @@ impl Default for EbpfSensor {
 impl EbpfSensor {
     /// Creates an unloaded sensor.
     pub fn new() -> Self {
-        EbpfSensor { bpf: None, ring: None, blocking: false }
+        EbpfSensor {
+            bpf: None,
+            ring: None,
+            blocking: false,
+        }
     }
 
     fn bpf_lsm_enabled() -> bool {
@@ -77,7 +81,12 @@ impl Sensor for EbpfSensor {
         self.disarm()
     }
 
-    fn arm(&mut self, pid: u32, trusted: [u32; MAX_TRUSTED], _session: Session) -> Result<(), String> {
+    fn arm(
+        &mut self,
+        pid: u32,
+        trusted: [u32; MAX_TRUSTED],
+        _session: Session,
+    ) -> Result<(), String> {
         let mut bpf = Ebpf::load(OBJECT).map_err(|e| format!("load eBPF object: {e}"))?;
         // The LSM program needs the offset of task_struct.tgid in this
         // kernel; without it only the report only tracepoints are used.
@@ -88,9 +97,12 @@ impl Sensor for EbpfSensor {
         self.blocking = Self::bpf_lsm_enabled() && tgid_offset != 0;
         {
             let mut config: BpfArray<_, u32> =
-                BpfArray::try_from(bpf.map_mut("CONFIG").ok_or("missing CONFIG map")?).map_err(|e| format!("{e}"))?;
+                BpfArray::try_from(bpf.map_mut("CONFIG").ok_or("missing CONFIG map")?)
+                    .map_err(|e| format!("{e}"))?;
             config.set(0, tgid_offset, 0).map_err(|e| format!("{e}"))?;
-            config.set(1, u32::from(self.blocking), 0).map_err(|e| format!("{e}"))?;
+            config
+                .set(1, u32::from(self.blocking), 0)
+                .map_err(|e| format!("{e}"))?;
         }
         if self.blocking {
             let btf = Btf::from_sys_fs().map_err(|e| format!("BTF: {e}"))?;
@@ -99,7 +111,8 @@ impl Sensor for EbpfSensor {
                 .ok_or("missing lsm program")?
                 .try_into()
                 .map_err(|e| format!("{e}"))?;
-            prog.load("ptrace_access_check", &btf).map_err(|e| format!("load lsm: {e}"))?;
+            prog.load("ptrace_access_check", &btf)
+                .map_err(|e| format!("load lsm: {e}"))?;
             prog.attach().map_err(|e| format!("attach lsm: {e}"))?;
         }
         for (prog_name, tp) in [
@@ -113,7 +126,8 @@ impl Sensor for EbpfSensor {
                 .try_into()
                 .map_err(|e| format!("{e}"))?;
             prog.load().map_err(|e| format!("load {prog_name}: {e}"))?;
-            prog.attach("syscalls", tp).map_err(|e| format!("attach {tp}: {e}"))?;
+            prog.attach("syscalls", tp)
+                .map_err(|e| format!("attach {tp}: {e}"))?;
         }
         {
             let mut protected: BpfHashMap<_, u32, u8> =

@@ -13,7 +13,9 @@
 //! `pubkey` prints the public key of `VALKYR_REPORT_SEED`.
 
 use std::process::ExitCode;
-use valkyr_driver_identity::{dev_seed, hex32, public_key_of, render, to_hex, Identity, INF_TEMPLATE, RC_TEMPLATE};
+use valkyr_driver_identity::{
+    dev_seed, hex32, public_key_of, render, to_hex, Identity, INF_TEMPLATE, RC_TEMPLATE,
+};
 
 fn seed_from_env(identity: Option<&Identity>) -> Result<[u8; 32], String> {
     match std::env::var("VALKYR_REPORT_SEED") {

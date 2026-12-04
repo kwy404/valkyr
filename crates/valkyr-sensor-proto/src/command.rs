@@ -32,9 +32,11 @@ const FILE_READ_DATA: u32 = 1;
 const FILE_WRITE_DATA: u32 = 2;
 
 /// Sends a [`Command`]. Requires write access to the device.
-pub const IOCTL_COMMAND: u32 = ctl_code(FILE_DEVICE_UNKNOWN, 0x800, METHOD_BUFFERED, FILE_WRITE_DATA);
+pub const IOCTL_COMMAND: u32 =
+    ctl_code(FILE_DEVICE_UNKNOWN, 0x800, METHOD_BUFFERED, FILE_WRITE_DATA);
 /// Drains one signed batch. Requires read access.
-pub const IOCTL_READ_BATCH: u32 = ctl_code(FILE_DEVICE_UNKNOWN, 0x801, METHOD_BUFFERED, FILE_READ_DATA);
+pub const IOCTL_READ_BATCH: u32 =
+    ctl_code(FILE_DEVICE_UNKNOWN, 0x801, METHOD_BUFFERED, FILE_READ_DATA);
 /// Returns a [`Status`]. Requires read access.
 pub const IOCTL_STATUS: u32 = ctl_code(FILE_DEVICE_UNKNOWN, 0x802, METHOD_BUFFERED, FILE_READ_DATA);
 
@@ -89,7 +91,10 @@ impl Command {
                     return Err(ProtoError::BadField);
                 }
                 Command::Arm {
-                    armed: Armed { protected_pid: pid, trusted },
+                    armed: Armed {
+                        protected_pid: pid,
+                        trusted,
+                    },
                     session: Session { nonce, salt },
                 }
             }
@@ -182,8 +187,14 @@ mod tests {
         let mut trusted = [0; MAX_TRUSTED];
         trusted[0] = 77;
         Command::Arm {
-            armed: Armed { protected_pid: 1234, trusted },
-            session: Session { nonce: [7; 16], salt: [9; 32] },
+            armed: Armed {
+                protected_pid: 1234,
+                trusted,
+            },
+            session: Session {
+                nonce: [7; 16],
+                salt: [9; 32],
+            },
         }
     }
 
@@ -217,7 +228,10 @@ mod tests {
     fn trailing_and_oversized_rejected() {
         let mut buf = [0u8; MAX_COMMAND_LEN + 8];
         let n = Command::Disarm.encode(&mut buf).unwrap();
-        assert_eq!(Command::parse(&buf[..n + 1]), Err(ProtoError::TrailingBytes));
+        assert_eq!(
+            Command::parse(&buf[..n + 1]),
+            Err(ProtoError::TrailingBytes)
+        );
         assert_eq!(Command::parse(&buf), Err(ProtoError::TrailingBytes));
     }
 
@@ -234,8 +248,14 @@ mod tests {
             let mut trusted = [0; MAX_TRUSTED];
             trusted[0] = trusted0;
             let c = Command::Arm {
-                armed: Armed { protected_pid: pid, trusted },
-                session: Session { nonce, salt: [1; 32] },
+                armed: Armed {
+                    protected_pid: pid,
+                    trusted,
+                },
+                session: Session {
+                    nonce,
+                    salt: [1; 32],
+                },
             };
             let n = c.encode(&mut buf).unwrap();
             assert_eq!(Command::parse(&buf[..n]), Err(ProtoError::BadField));

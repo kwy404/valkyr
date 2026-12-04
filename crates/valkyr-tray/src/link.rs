@@ -10,7 +10,9 @@ use std::path::PathBuf;
 use std::sync::mpsc::{channel, RecvTimeoutError, Sender};
 use std::time::{Duration, Instant};
 use valkyr_ipc::auth::Role;
-use valkyr_ipc::proto::{GameEntry, LogLine, PrivacyItem, Request, Response, SessionRecord, StatusView};
+use valkyr_ipc::proto::{
+    GameEntry, LogLine, PrivacyItem, Request, Response, SessionRecord, StatusView,
+};
 
 /// Everything the app shows about the agent.
 #[derive(Debug, Clone, Default, PartialEq, Serialize)]
@@ -42,7 +44,10 @@ pub enum Cmd {
     Refresh,
 }
 
-fn fetch_all(ch: &mut valkyr_ipc::Channel<Box<dyn valkyr_ipc::endpoint::Duplex>>, snap: &mut Snapshot) -> bool {
+fn fetch_all(
+    ch: &mut valkyr_ipc::Channel<Box<dyn valkyr_ipc::endpoint::Duplex>>,
+    snap: &mut Snapshot,
+) -> bool {
     let mut ok = true;
     let mut call = |r: Request| -> Option<Response> {
         match ch.call::<_, Response>(&r) {
@@ -84,10 +89,17 @@ pub fn spawn<F: Fn(Snapshot) + Send + 'static>(dir: PathBuf, publish: F) -> Send
             }
         };
         loop {
-            let mut ch = match valkyr_ipc::endpoint::connect(&dir, Role::Companion, Duration::from_secs(4)) {
+            let mut ch = match valkyr_ipc::endpoint::connect(
+                &dir,
+                Role::Companion,
+                Duration::from_secs(4),
+            ) {
                 Ok(c) => c,
                 Err(_) => {
-                    snap = Snapshot { answers: snap.answers, ..Snapshot::default() };
+                    snap = Snapshot {
+                        answers: snap.answers,
+                        ..Snapshot::default()
+                    };
                     emit(&snap);
                     match rx.recv_timeout(Duration::from_secs(3)) {
                         Err(RecvTimeoutError::Disconnected) => return,

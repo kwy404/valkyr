@@ -59,26 +59,44 @@ pub fn admit(
     if policy.minimum_tier >= Tier::ClientUser && !has_client {
         return Admission::ClientMissing;
     }
-    let base = if has_client { Tier::ClientUser } else { Tier::Server };
+    let base = if has_client {
+        Tier::ClientUser
+    } else {
+        Tier::Server
+    };
     let can_arm = consent.is_valid() && *sensor == SensorAvailability::Available;
     match policy.kernel {
-        KernelMode::Off => Admission::Start { tier: base, arm_kernel: false },
+        KernelMode::Off => Admission::Start {
+            tier: base,
+            arm_kernel: false,
+        },
         KernelMode::Optional => {
             if can_arm {
-                Admission::Start { tier: Tier::Kernel, arm_kernel: true }
+                Admission::Start {
+                    tier: Tier::Kernel,
+                    arm_kernel: true,
+                }
             } else {
-                Admission::Start { tier: base, arm_kernel: false }
+                Admission::Start {
+                    tier: base,
+                    arm_kernel: false,
+                }
             }
         }
         KernelMode::Required => {
             if !consent.is_valid() {
                 Admission::NeedsConsent
             } else if can_arm {
-                Admission::Start { tier: Tier::Kernel, arm_kernel: true }
+                Admission::Start {
+                    tier: Tier::Kernel,
+                    arm_kernel: true,
+                }
             } else {
                 let reason = match sensor {
                     SensorAvailability::Available => unreachable!("can_arm covers this"),
-                    SensorAvailability::NotInstalled => "the kernel sensor is not installed".to_string(),
+                    SensorAvailability::NotInstalled => {
+                        "the kernel sensor is not installed".to_string()
+                    }
                     SensorAvailability::Unsupported(r) | SensorAvailability::Failed(r) => r.clone(),
                 };
                 Admission::SensorProblem { reason }
@@ -92,13 +110,27 @@ mod tests {
     use super::*;
 
     fn game(kernel: KernelMode) -> GamePolicy {
-        GamePolicy { kernel, ..GamePolicy::new("g", "G") }
+        GamePolicy {
+            kernel,
+            ..GamePolicy::new("g", "G")
+        }
     }
 
     #[test]
     fn off_never_arms_even_with_consent() {
-        let a = admit(&game(KernelMode::Off), true, &Consent::accept(1, "en"), &SensorAvailability::Available);
-        assert_eq!(a, Admission::Start { tier: Tier::ClientUser, arm_kernel: false });
+        let a = admit(
+            &game(KernelMode::Off),
+            true,
+            &Consent::accept(1, "en"),
+            &SensorAvailability::Available,
+        );
+        assert_eq!(
+            a,
+            Admission::Start {
+                tier: Tier::ClientUser,
+                arm_kernel: false
+            }
+        );
     }
 
     #[test]
@@ -107,38 +139,86 @@ mod tests {
         let yes = Consent::accept(1, "en");
         assert_eq!(
             admit(&g, true, &yes, &SensorAvailability::Available),
-            Admission::Start { tier: Tier::Kernel, arm_kernel: true }
+            Admission::Start {
+                tier: Tier::Kernel,
+                arm_kernel: true
+            }
         );
         assert_eq!(
-            admit(&g, true, &Consent::default(), &SensorAvailability::Available),
-            Admission::Start { tier: Tier::ClientUser, arm_kernel: false }
+            admit(
+                &g,
+                true,
+                &Consent::default(),
+                &SensorAvailability::Available
+            ),
+            Admission::Start {
+                tier: Tier::ClientUser,
+                arm_kernel: false
+            }
         );
         assert_eq!(
             admit(&g, true, &yes, &SensorAvailability::NotInstalled),
-            Admission::Start { tier: Tier::ClientUser, arm_kernel: false }
+            Admission::Start {
+                tier: Tier::ClientUser,
+                arm_kernel: false
+            }
         );
     }
 
     #[test]
     fn required_asks_for_consent_then_reports_problems() {
         let g = game(KernelMode::Required);
-        assert_eq!(admit(&g, true, &Consent::default(), &SensorAvailability::Available), Admission::NeedsConsent);
+        assert_eq!(
+            admit(
+                &g,
+                true,
+                &Consent::default(),
+                &SensorAvailability::Available
+            ),
+            Admission::NeedsConsent
+        );
         let yes = Consent::accept(1, "en");
         assert_eq!(
-            admit(&g, true, &yes, &SensorAvailability::Unsupported("BPF LSM is disabled".into())),
-            Admission::SensorProblem { reason: "BPF LSM is disabled".into() }
+            admit(
+                &g,
+                true,
+                &yes,
+                &SensorAvailability::Unsupported("BPF LSM is disabled".into())
+            ),
+            Admission::SensorProblem {
+                reason: "BPF LSM is disabled".into()
+            }
         );
-        assert!(matches!(admit(&g, true, &yes, &SensorAvailability::NotInstalled), Admission::SensorProblem { .. }));
+        assert!(matches!(
+            admit(&g, true, &yes, &SensorAvailability::NotInstalled),
+            Admission::SensorProblem { .. }
+        ));
     }
 
     #[test]
     fn tier_one_games_run_without_client() {
         let mut g = game(KernelMode::Off);
-        assert_eq!(admit(&g, false, &Consent::default(), &SensorAvailability::NotInstalled), Admission::ClientMissing);
+        assert_eq!(
+            admit(
+                &g,
+                false,
+                &Consent::default(),
+                &SensorAvailability::NotInstalled
+            ),
+            Admission::ClientMissing
+        );
         g.minimum_tier = Tier::Server;
         assert_eq!(
-            admit(&g, false, &Consent::default(), &SensorAvailability::NotInstalled),
-            Admission::Start { tier: Tier::Server, arm_kernel: false }
+            admit(
+                &g,
+                false,
+                &Consent::default(),
+                &SensorAvailability::NotInstalled
+            ),
+            Admission::Start {
+                tier: Tier::Server,
+                arm_kernel: false
+            }
         );
     }
 }

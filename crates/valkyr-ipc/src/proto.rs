@@ -5,7 +5,9 @@
 //! `valkyr-client` and the [`valkyr_tiers::TierStatement`] next to it.
 
 use serde::{Deserialize, Serialize};
-use valkyr_tiers::{Admission, Consent, GamePolicy, KernelSummary, SensorAvailability, SensorState, Tier};
+use valkyr_tiers::{
+    Admission, Consent, GamePolicy, KernelSummary, SensorAvailability, SensorState, Tier,
+};
 
 /// Overall state, drives the tray icon.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -230,7 +232,10 @@ pub enum Response {
 impl Response {
     /// Builds an error response.
     pub fn error(code: &str, message: impl Into<String>) -> Response {
-        Response::Error { code: code.into(), message: message.into() }
+        Response::Error {
+            code: code.into(),
+            message: message.into(),
+        }
     }
 }
 
@@ -240,11 +245,20 @@ mod tests {
 
     #[test]
     fn requests_have_readable_json() {
-        let r = Request::KernelConsent { accept: true, language: "ja".into() };
+        let r = Request::KernelConsent {
+            accept: true,
+            language: "ja".into(),
+        };
         let j = serde_json::to_string(&r).unwrap();
-        assert_eq!(j, r#"{"op":"kernel_consent","accept":true,"language":"ja"}"#);
+        assert_eq!(
+            j,
+            r#"{"op":"kernel_consent","accept":true,"language":"ja"}"#
+        );
         assert_eq!(serde_json::from_str::<Request>(&j).unwrap(), r);
-        assert_eq!(serde_json::to_string(&Request::Status).unwrap(), r#"{"op":"status"}"#);
+        assert_eq!(
+            serde_json::to_string(&Request::Status).unwrap(),
+            r#"{"op":"status"}"#
+        );
         assert!(serde_json::from_str::<Request>(r#"{"op":"format_disk"}"#).is_err());
     }
 
@@ -253,6 +267,9 @@ mod tests {
         let r = Response::error("denied", "no");
         let j = serde_json::to_string(&r).unwrap();
         assert_eq!(serde_json::from_str::<Response>(&j).unwrap(), r);
-        assert_eq!(serde_json::to_string(&Response::Ok).unwrap(), r#"{"kind":"ok"}"#);
+        assert_eq!(
+            serde_json::to_string(&Response::Ok).unwrap(),
+            r#"{"kind":"ok"}"#
+        );
     }
 }

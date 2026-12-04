@@ -35,7 +35,12 @@ pub fn status_line(s: &Strings, snap: &Snapshot) -> String {
         TrayState::Offline => s.t("state.offline"),
         TrayState::Issue => s.t("state.issue"),
         TrayState::Game => {
-            let name = snap.status.as_ref().and_then(|st| st.game.as_ref()).map(|g| g.name.clone()).unwrap_or_default();
+            let name = snap
+                .status
+                .as_ref()
+                .and_then(|st| st.game.as_ref())
+                .map(|g| g.name.clone())
+                .unwrap_or_default();
             s.f("state.game", &[("game", &name)])
         }
         TrayState::Update | TrayState::Protected => s.t("state.protected"),
@@ -49,10 +54,20 @@ pub fn build(s: &Strings, snap: &Snapshot, settings: &TraySettings) -> Menu {
 
     let games = Submenu::with_id("games", s.t("menu.games"), true);
     if snap.games.is_empty() {
-        let _ = games.append(&MenuItem::with_id("games.none", s.t("menu.games.none"), false, None));
+        let _ = games.append(&MenuItem::with_id(
+            "games.none",
+            s.t("menu.games.none"),
+            false,
+            None,
+        ));
     } else {
         for g in &snap.games {
-            let _ = games.append(&MenuItem::with_id(format!("{}{}", id::GAME, g.policy.id), &g.policy.name, true, None));
+            let _ = games.append(&MenuItem::with_id(
+                format!("{}{}", id::GAME, g.policy.id),
+                &g.policy.name,
+                true,
+                None,
+            ));
         }
     }
 
@@ -76,19 +91,35 @@ pub fn build(s: &Strings, snap: &Snapshot, settings: &TraySettings) -> Menu {
     for (code, src) in LANGS {
         let name = serde_json::from_str::<serde_json::Value>(src)
             .ok()
-            .and_then(|v| v.get("lang.name").and_then(|n| n.as_str()).map(str::to_string))
+            .and_then(|v| {
+                v.get("lang.name")
+                    .and_then(|n| n.as_str())
+                    .map(str::to_string)
+            })
             .unwrap_or_else(|| code.to_string());
-        let _ = language.append(&CheckMenuItem::with_id(format!("{}{code}", id::LANG), name, true, s.code() == *code, None));
+        let _ = language.append(&CheckMenuItem::with_id(
+            format!("{}{code}", id::LANG),
+            name,
+            true,
+            s.code() == *code,
+            None,
+        ));
     }
-    let autostart = CheckMenuItem::with_id(id::AUTOSTART, s.t("menu.autostart"), true, settings.autostart, None);
+    let autostart = CheckMenuItem::with_id(
+        id::AUTOSTART,
+        s.t("menu.autostart"),
+        true,
+        settings.autostart,
+        None,
+    );
     let quit = MenuItem::with_id(id::QUIT, s.t("menu.quit"), true, None);
 
     let sep1 = PredefinedMenuItem::separator();
     let sep2 = PredefinedMenuItem::separator();
     let sep3 = PredefinedMenuItem::separator();
     let items: [&dyn IsMenuItem; 13] = [
-        &status, &sep1, &dashboard, &games, &sep2, &pause, &updates, &privacy, &logs, &language, &autostart, &sep3,
-        &quit,
+        &status, &sep1, &dashboard, &games, &sep2, &pause, &updates, &privacy, &logs, &language,
+        &autostart, &sep3, &quit,
     ];
     Menu::with_items(&items).unwrap_or_default()
 }

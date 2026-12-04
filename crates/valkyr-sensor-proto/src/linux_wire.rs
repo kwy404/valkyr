@@ -67,7 +67,10 @@ mod tests {
     fn parses_valid_entries() {
         let e = parse(&raw(7, 1)).unwrap();
         assert_eq!(e.kind, EventKind::PtraceAttach);
-        assert_eq!((e.detail, e.target_pid, e.actor_pid, e.time), (1, 100, 200, 5));
+        assert_eq!(
+            (e.detail, e.target_pid, e.actor_pid, e.time),
+            (1, 100, 200, 5)
+        );
         assert_eq!(e.name(), &[103, 100, 98]);
     }
 

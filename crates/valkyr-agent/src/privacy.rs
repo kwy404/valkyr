@@ -11,7 +11,12 @@ use valkyr_tiers::Tier;
 /// Builds the table. `tier2` is true while a game with `valkyr-client`
 /// runs; `kernel` while the sensor is armed.
 pub fn table(tier2: bool, kernel: bool) -> Vec<PrivacyItem> {
-    let row = |key: &str, tier: Tier, sent: bool, active: bool| PrivacyItem { key: key.into(), tier, sent, active };
+    let row = |key: &str, tier: Tier, sent: bool, active: bool| PrivacyItem {
+        key: key.into(),
+        tier,
+        sent,
+        active,
+    };
     vec![
         row("server.gameplay", Tier::Server, true, true),
         row("heartbeat.keys", Tier::ClientUser, true, tier2),
@@ -48,15 +53,30 @@ mod tests {
     #[test]
     fn idle_machine_collects_only_server_side() {
         let t = table(false, false);
-        let active: Vec<&str> = t.iter().filter(|r| r.active).map(|r| r.key.as_str()).collect();
+        let active: Vec<&str> = t
+            .iter()
+            .filter(|r| r.active)
+            .map(|r| r.key.as_str())
+            .collect();
         assert_eq!(active, ["server.gameplay"]);
-        assert!(t.iter().filter(|r| r.key.starts_with("never.")).all(|r| !r.sent && !r.active));
+        assert!(t
+            .iter()
+            .filter(|r| r.key.starts_with("never."))
+            .all(|r| !r.sent && !r.active));
     }
 
     #[test]
     fn every_scan_signal_family_has_a_row() {
         let keys: Vec<String> = table(true, false).into_iter().map(|r| r.key).collect();
-        for k in ["integrity", "injection", "tools", "access", "input", "environment", "liveness"] {
+        for k in [
+            "integrity",
+            "injection",
+            "tools",
+            "access",
+            "input",
+            "environment",
+            "liveness",
+        ] {
             assert!(keys.contains(&format!("scan.{k}")), "{k}");
         }
     }

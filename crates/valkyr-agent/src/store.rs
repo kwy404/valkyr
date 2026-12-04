@@ -25,7 +25,10 @@ pub fn save<T: Serialize>(path: &Path, v: &T) -> std::io::Result<()> {
         std::fs::create_dir_all(d)?;
     }
     let tmp = path.with_extension("tmp");
-    std::fs::write(&tmp, serde_json::to_vec_pretty(v).map_err(std::io::Error::other)?)?;
+    std::fs::write(
+        &tmp,
+        serde_json::to_vec_pretty(v).map_err(std::io::Error::other)?,
+    )?;
     std::fs::rename(tmp, path)
 }
 

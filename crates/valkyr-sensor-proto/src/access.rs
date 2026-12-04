@@ -99,7 +99,7 @@ impl Armed {
     /// Returns `true` when `pid` is in the trusted list. Zero is never
     /// trusted (the idle process cannot open handles).
     pub fn is_trusted(&self, pid: u32) -> bool {
-        pid != 0 && self.trusted.iter().any(|&t| t == pid)
+        pid != 0 && self.trusted.contains(&pid)
     }
 }
 
@@ -115,7 +115,10 @@ pub struct Decision {
 
 impl Decision {
     fn pass(desired: u32) -> Decision {
-        Decision { granted: desired, stripped: 0 }
+        Decision {
+            granted: desired,
+            stripped: 0,
+        }
     }
 }
 
@@ -143,7 +146,10 @@ pub fn decide(armed: Option<&Armed>, req: &Request) -> Decision {
         ObjectKind::Thread => THREAD_STRIP,
     };
     let stripped = req.desired & strip;
-    Decision { granted: req.desired & !strip, stripped }
+    Decision {
+        granted: req.desired & !strip,
+        stripped,
+    }
 }
 
 #[cfg(test)]
@@ -153,7 +159,10 @@ mod tests {
     fn armed() -> Armed {
         let mut trusted = [0; MAX_TRUSTED];
         trusted[0] = 900;
-        Armed { protected_pid: 1000, trusted }
+        Armed {
+            protected_pid: 1000,
+            trusted,
+        }
     }
 
     fn req(requester: u32, desired: u32) -> Request {
@@ -169,7 +178,10 @@ mod tests {
 
     #[test]
     fn strips_vm_rights_from_untrusted() {
-        let d = decide(Some(&armed()), &req(2000, PROCESS_VM_READ | PROCESS_VM_WRITE | PROCESS_TERMINATE));
+        let d = decide(
+            Some(&armed()),
+            &req(2000, PROCESS_VM_READ | PROCESS_VM_WRITE | PROCESS_TERMINATE),
+        );
         assert_eq!(d.granted, PROCESS_TERMINATE);
         assert_eq!(d.stripped, PROCESS_VM_READ | PROCESS_VM_WRITE);
     }
@@ -206,7 +218,10 @@ mod tests {
         let mut other = req(2000, PROCESS_VM_READ);
         other.target_pid = 1001;
         assert_eq!(decide(Some(&armed()), &other).stripped, 0);
-        let zero = Armed { protected_pid: 0, trusted: [0; MAX_TRUSTED] };
+        let zero = Armed {
+            protected_pid: 0,
+            trusted: [0; MAX_TRUSTED],
+        };
         let mut z = req(2000, PROCESS_VM_READ);
         z.target_pid = 0;
         assert_eq!(decide(Some(&zero), &z).stripped, 0);

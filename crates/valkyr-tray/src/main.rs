@@ -112,8 +112,15 @@ impl App {
 
     fn refresh_tray(&mut self) {
         let Some(tray) = &self.tray else { return };
-        tray.set_menu(Some(Box::new(menu::build(&self.strings, &self.snapshot, &self.settings))));
-        let tip = format!("Valkyr: {}", menu::status_line(&self.strings, &self.snapshot));
+        tray.set_menu(Some(Box::new(menu::build(
+            &self.strings,
+            &self.snapshot,
+            &self.settings,
+        ))));
+        let tip = format!(
+            "Valkyr: {}",
+            menu::status_line(&self.strings, &self.snapshot)
+        );
         let _ = tray.set_tooltip(Some(tip));
     }
 
@@ -124,7 +131,11 @@ impl App {
         }
     }
 
-    fn open_dashboard(&mut self, target: &EventLoopWindowTarget<UserEvent>, page: Option<&'static str>) {
+    fn open_dashboard(
+        &mut self,
+        target: &EventLoopWindowTarget<UserEvent>,
+        page: Option<&'static str>,
+    ) {
         if let Some(d) = &self.dashboard {
             d.focus();
             if let Some(p) = page {
@@ -143,7 +154,9 @@ impl App {
     }
 
     fn set_language(&mut self, code: &str) {
-        let Some(code) = i18n::normalize(code) else { return };
+        let Some(code) = i18n::normalize(code) else {
+            return;
+        };
         self.settings.language = Some(code.to_string());
         let _ = self.settings.save();
         self.strings = Strings::load(code);
@@ -164,19 +177,33 @@ impl App {
         let _ = self.link.send(Cmd::Call(req));
     }
 
-    fn on_menu(&mut self, target: &EventLoopWindowTarget<UserEvent>, e: MenuEvent, flow: &mut ControlFlow) {
+    fn on_menu(
+        &mut self,
+        target: &EventLoopWindowTarget<UserEvent>,
+        e: MenuEvent,
+        flow: &mut ControlFlow,
+    ) {
         let id = e.id.0.as_str();
         match id {
             menu::id::DASHBOARD => self.open_dashboard(target, Some("overview")),
             menu::id::PRIVACY => self.open_dashboard(target, Some("privacy")),
             menu::id::LOGS => self.open_dashboard(target, Some("logs")),
             menu::id::PAUSE => {
-                let now = self.snapshot.status.as_ref().map_or(true, |s| s.pause_when_idle);
+                let now = self
+                    .snapshot
+                    .status
+                    .as_ref()
+                    .map_or(true, |s| s.pause_when_idle);
                 self.call(Request::SetPauseWhenIdle { enabled: !now });
             }
             menu::id::UPDATES => {
                 self.call(Request::CheckUpdates);
-                if self.snapshot.status.as_ref().is_some_and(|s| s.update.is_some()) {
+                if self
+                    .snapshot
+                    .status
+                    .as_ref()
+                    .is_some_and(|s| s.update.is_some())
+                {
                     self.open_dashboard(target, Some("settings"));
                 }
             }
@@ -186,15 +213,21 @@ impl App {
                 self.tray = None;
                 *flow = ControlFlow::Exit;
             }
-            other if other.starts_with(menu::id::LANG) => self.set_language(&other[menu::id::LANG.len()..]),
-            other if other.starts_with(menu::id::GAME) => self.open_dashboard(target, Some("games")),
+            other if other.starts_with(menu::id::LANG) => {
+                self.set_language(&other[menu::id::LANG.len()..])
+            }
+            other if other.starts_with(menu::id::GAME) => {
+                self.open_dashboard(target, Some("games"))
+            }
             _ => {}
         }
     }
 
     fn on_ui(&mut self, raw: &str, flow: &mut ControlFlow) {
         let _ = flow;
-        let Ok(msg) = serde_json::from_str::<UiMsg>(raw) else { return };
+        let Ok(msg) = serde_json::from_str::<UiMsg>(raw) else {
+            return;
+        };
         match msg {
             UiMsg::Ready => {
                 self.push(true);
@@ -217,7 +250,10 @@ impl App {
                 let _ = self.link.send(Cmd::Refresh);
             }
             UiMsg::SetPause { value } => self.call(Request::SetPauseWhenIdle { enabled: value }),
-            UiMsg::Consent { accept } => self.call(Request::KernelConsent { accept, language: self.strings.code().into() }),
+            UiMsg::Consent { accept } => self.call(Request::KernelConsent {
+                accept,
+                language: self.strings.code().into(),
+            }),
             UiMsg::CheckUpdates => self.call(Request::CheckUpdates),
             UiMsg::SetLang { value } => self.set_language(&value),
             UiMsg::SetTheme { value } => {
@@ -257,7 +293,8 @@ fn main() {
     };
 
     let mut settings = TraySettings::load();
-    settings.autostart = autostart::is_enabled() || (settings.autostart && autostart::set(true).is_ok());
+    settings.autostart =
+        autostart::is_enabled() || (settings.autostart && autostart::set(true).is_ok());
 
     let p = proxy.clone();
     MenuEvent::set_event_handler(Some(move |e| {
@@ -272,7 +309,9 @@ fn main() {
         let _ = p.send_event(UserEvent::Snapshot(Box::new(s)));
     });
 
-    let scale = event_loop.primary_monitor().map_or(1.0, |m| m.scale_factor());
+    let scale = event_loop
+        .primary_monitor()
+        .map_or(1.0, |m| m.scale_factor());
     let mut app = App {
         strings: Strings::load(settings.language()),
         settings,
@@ -299,7 +338,11 @@ fn main() {
                     .with_icon(icon)
                     .with_icon_as_template(icons::TEMPLATE)
                     .with_tooltip("Valkyr")
-                    .with_menu(Box::new(menu::build(&app.strings, &app.snapshot, &app.settings)))
+                    .with_menu(Box::new(menu::build(
+                        &app.strings,
+                        &app.snapshot,
+                        &app.settings,
+                    )))
                     .with_menu_on_left_click(false)
                     .build()
                     .map_err(|e| eprintln!("valkyr-tray: tray icon: {e}"))
@@ -315,7 +358,10 @@ fn main() {
             }
             Event::UserEvent(UserEvent::Snapshot(s)) => {
                 app.snapshot = *s;
-                if app.animator.set_state(icons::state_of(&app.snapshot), Instant::now()) {
+                if app
+                    .animator
+                    .set_state(icons::state_of(&app.snapshot), Instant::now())
+                {
                     app.draw_icon();
                 }
                 app.refresh_tray();
@@ -330,8 +376,14 @@ fn main() {
             Event::UserEvent(UserEvent::Tray(_)) => {}
             Event::UserEvent(UserEvent::Show) => app.open_dashboard(target, Some("overview")),
             Event::UserEvent(UserEvent::Ui(raw)) => app.on_ui(&raw, flow),
-            Event::WindowEvent { event: WindowEvent::CloseRequested, .. } => app.dashboard = None,
-            Event::WindowEvent { event: WindowEvent::ScaleFactorChanged { scale_factor, .. }, .. } => {
+            Event::WindowEvent {
+                event: WindowEvent::CloseRequested,
+                ..
+            } => app.dashboard = None,
+            Event::WindowEvent {
+                event: WindowEvent::ScaleFactorChanged { scale_factor, .. },
+                ..
+            } => {
                 let size = icons::pick_size(scale_factor);
                 if size != app.size {
                     app.size = size;

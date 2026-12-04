@@ -49,7 +49,10 @@ impl TrayState {
 
     /// Number of animation frames.
     pub fn frames(self) -> u8 {
-        FRAMES.iter().filter(|f| f.state == self.key() && f.size == FRAMES[0].size).count() as u8
+        FRAMES
+            .iter()
+            .filter(|f| f.state == self.key() && f.size == FRAMES[0].size)
+            .count() as u8
     }
 
     /// Frame period and the rest between two animation cycles.
@@ -65,7 +68,9 @@ impl TrayState {
 /// Chooses the state from a snapshot. Issues win over a running game,
 /// which wins over an update.
 pub fn state_of(s: &Snapshot) -> TrayState {
-    let Some(st) = s.status.as_ref().filter(|_| s.connected) else { return TrayState::Offline };
+    let Some(st) = s.status.as_ref().filter(|_| s.connected) else {
+        return TrayState::Offline;
+    };
     if st.state == AgentState::Issue {
         TrayState::Issue
     } else if st.game.is_some() {
@@ -96,7 +101,10 @@ pub fn pick_size(scale: f64) -> u32 {
     };
     let want = (base * scale.clamp(1.0, 4.0)).round() as u32;
     let all = sizes();
-    all.iter().copied().find(|&s| s >= want).unwrap_or_else(|| *all.last().expect("at least one icon size"))
+    all.iter()
+        .copied()
+        .find(|&s| s >= want)
+        .unwrap_or_else(|| *all.last().expect("at least one icon size"))
 }
 
 /// Looks a frame up.
@@ -104,7 +112,11 @@ pub fn frame(state: TrayState, index: u8, size: u32) -> &'static Frame {
     FRAMES
         .iter()
         .find(|f| f.state == state.key() && f.frame == index && f.size == size)
-        .or_else(|| FRAMES.iter().find(|f| f.state == state.key() && f.size == size))
+        .or_else(|| {
+            FRAMES
+                .iter()
+                .find(|f| f.state == state.key() && f.size == size)
+        })
         .expect("every state has a frame at every size")
 }
 
@@ -125,7 +137,11 @@ pub struct Animator {
 impl Animator {
     /// Starts in `state`, showing its rest frame.
     pub fn new(state: TrayState, now: Instant) -> Self {
-        let mut a = Animator { state, frame: 0, next: None };
+        let mut a = Animator {
+            state,
+            frame: 0,
+            next: None,
+        };
         a.start_cycle(now);
         a
     }
@@ -163,7 +179,9 @@ impl Animator {
     /// Advances if the deadline passed; returns `true` when the frame
     /// changed.
     pub fn tick(&mut self, now: Instant) -> bool {
-        let (Some(next), Some((step, rest))) = (self.next, self.state.timing()) else { return false };
+        let (Some(next), Some((step, rest))) = (self.next, self.state.timing()) else {
+            return false;
+        };
         if now < next {
             return false;
         }
@@ -208,7 +226,10 @@ mod tests {
                     sensor_name: "s".into(),
                     platform: "windows".into(),
                 },
-                update: update.then(|| valkyr_ipc::proto::UpdateInfo { version: "9".into(), notes_url: String::new() }),
+                update: update.then(|| valkyr_ipc::proto::UpdateInfo {
+                    version: "9".into(),
+                    notes_url: String::new(),
+                }),
                 issues: vec![],
             }),
             ..Snapshot::default()
@@ -217,7 +238,13 @@ mod tests {
 
     #[test]
     fn every_state_has_every_size() {
-        for st in [TrayState::Protected, TrayState::Game, TrayState::Update, TrayState::Issue, TrayState::Offline] {
+        for st in [
+            TrayState::Protected,
+            TrayState::Game,
+            TrayState::Update,
+            TrayState::Issue,
+            TrayState::Offline,
+        ] {
             for s in sizes() {
                 let f = frame(st, 0, s);
                 assert_eq!(f.rgba.len(), (s * s * 4) as usize);
@@ -232,16 +259,31 @@ mod tests {
     #[test]
     fn animated_frames_differ() {
         let s = *sizes().last().unwrap();
-        assert_ne!(frame(TrayState::Game, 0, s).rgba, frame(TrayState::Game, 6, s).rgba);
+        assert_ne!(
+            frame(TrayState::Game, 0, s).rgba,
+            frame(TrayState::Game, 6, s).rgba
+        );
     }
 
     #[test]
     fn state_priority() {
         assert_eq!(state_of(&Snapshot::default()), TrayState::Offline);
-        assert_eq!(state_of(&status(AgentState::Idle, false, false)), TrayState::Protected);
-        assert_eq!(state_of(&status(AgentState::Idle, false, true)), TrayState::Update);
-        assert_eq!(state_of(&status(AgentState::Protecting, true, true)), TrayState::Game);
-        assert_eq!(state_of(&status(AgentState::Issue, true, true)), TrayState::Issue);
+        assert_eq!(
+            state_of(&status(AgentState::Idle, false, false)),
+            TrayState::Protected
+        );
+        assert_eq!(
+            state_of(&status(AgentState::Idle, false, true)),
+            TrayState::Update
+        );
+        assert_eq!(
+            state_of(&status(AgentState::Protecting, true, true)),
+            TrayState::Game
+        );
+        assert_eq!(
+            state_of(&status(AgentState::Issue, true, true)),
+            TrayState::Issue
+        );
     }
 
     #[test]

@@ -69,7 +69,11 @@ pub fn name_hash(salt: &[u8; 32], name: &[u16]) -> [u8; 32] {
     let mut h = Sha256::new();
     h.update(salt);
     for &c in name {
-        let c = if (u16::from(b'A')..=u16::from(b'Z')).contains(&c) { c + 32 } else { c };
+        let c = if (u16::from(b'A')..=u16::from(b'Z')).contains(&c) {
+            c + 32
+        } else {
+            c
+        };
         h.update(c.to_le_bytes());
     }
     h.finalize().into()
@@ -152,7 +156,10 @@ pub struct BatchWriter {
 impl BatchWriter {
     /// Starts a session; the first batch gets sequence number 1.
     pub fn new(session: Session) -> Self {
-        BatchWriter { session, next_seq: 1 }
+        BatchWriter {
+            session,
+            next_seq: 1,
+        }
     }
 
     /// The session this writer signs for.
@@ -190,7 +197,6 @@ impl BatchWriter {
             count += 1;
         }
         let body_len = w.pos();
-        drop(w);
         out[6..8].copy_from_slice(&count.to_le_bytes());
         let sig = key.sign(&out[..body_len]);
         out[body_len..body_len + SIG_LEN].copy_from_slice(&sig.to_bytes());
@@ -211,7 +217,9 @@ impl<'a> VerifiedBatch<'a> {
     /// Iterates the records. Layout was validated in [`verify`], so
     /// decoding cannot fail here.
     pub fn records(&self) -> impl Iterator<Item = Record> + 'a {
-        self.records.chunks_exact(RECORD_LEN).filter_map(|c| Record::decode(&mut Reader::new(c)).ok())
+        self.records
+            .chunks_exact(RECORD_LEN)
+            .filter_map(|c| Record::decode(&mut Reader::new(c)).ok())
     }
 }
 
@@ -226,8 +234,14 @@ pub fn verify<'a>(
         return Err(ProtoError::Truncated);
     }
     let body_len = buf.len() - SIG_LEN;
-    let sig = Signature::from_bytes(buf[body_len..].try_into().map_err(|_| ProtoError::Truncated)?);
-    pinned.verify_strict(&buf[..body_len], &sig).map_err(|_| ProtoError::BadSignature)?;
+    let sig = Signature::from_bytes(
+        buf[body_len..]
+            .try_into()
+            .map_err(|_| ProtoError::Truncated)?,
+    );
+    pinned
+        .verify_strict(&buf[..body_len], &sig)
+        .map_err(|_| ProtoError::BadSignature)?;
     let mut r = Reader::new(&buf[..body_len]);
     if r.array::<4>()? != BATCH_MAGIC || r.u16()? != PROTO_VERSION {
         return Err(ProtoError::BadHeader);
@@ -249,7 +263,15 @@ pub fn verify<'a>(
     }
     r.finish()?;
     debug_assert_eq!(start, HEADER_LEN);
-    Ok(VerifiedBatch { header: BatchHeader { count, nonce: got_nonce, seq, dropped }, records })
+    Ok(VerifiedBatch {
+        header: BatchHeader {
+            count,
+            nonce: got_nonce,
+            seq,
+            dropped,
+        },
+        records,
+    })
 }
 
 #[cfg(test)]
@@ -262,13 +284,22 @@ mod tests {
     }
 
     fn session() -> Session {
-        Session { nonce: [1; 16], salt: [2; 32] }
+        Session {
+            nonce: [1; 16],
+            salt: [2; 32],
+        }
     }
 
     fn filled(n: usize) -> Ring<128> {
         let mut r = Ring::new();
         for i in 0..n {
-            let name: [u16; 5] = [b'C' as u16, b'h' as u16, b'e' as u16, b'a' as u16, b't' as u16];
+            let name: [u16; 5] = [
+                b'C' as u16,
+                b'h' as u16,
+                b'e' as u16,
+                b'a' as u16,
+                b't' as u16,
+            ];
             let mut e = Event::new(EventKind::HandleStripped, i as u64, 100, 200).with_name(&name);
             e.desired = 0x30;
             e.stripped = 0x30;
@@ -297,7 +328,13 @@ mod tests {
         let lower: [u16; 5] = [99, 104, 101, 97, 116];
         assert_eq!(recs[0].name_hash, name_hash(&[2; 32], &lower));
         let n2 = w.write(&key(), 0, || None, &mut buf).unwrap();
-        assert_eq!(verify(&buf[..n2], &key().verifying_key(), &[1; 16]).unwrap().header.seq, 2);
+        assert_eq!(
+            verify(&buf[..n2], &key().verifying_key(), &[1; 16])
+                .unwrap()
+                .header
+                .seq,
+            2
+        );
     }
 
     #[test]
@@ -311,7 +348,10 @@ mod tests {
         let mut small = [0u8; HEADER_LEN + SIG_LEN + RECORD_LEN];
         let n = w.write(&key(), 0, || ring.pop(), &mut small).unwrap();
         assert_eq!(n, small.len());
-        assert_eq!(w.write(&key(), 0, || None, &mut [0u8; 10]), Err(ProtoError::BufferTooSmall));
+        assert_eq!(
+            w.write(&key(), 0, || None, &mut [0u8; 10]),
+            Err(ProtoError::BufferTooSmall)
+        );
     }
 
     #[test]
@@ -327,8 +367,14 @@ mod tests {
             assert!(verify(&t[..n], &pk, &[1; 16]).is_err(), "byte {i}");
         }
         let other = SigningKey::from_bytes(&[7; 32]).verifying_key();
-        assert_eq!(verify(&buf[..n], &other, &[1; 16]).unwrap_err(), ProtoError::BadSignature);
-        assert_eq!(verify(&buf[..n], &pk, &[9; 16]).unwrap_err(), ProtoError::BadField);
+        assert_eq!(
+            verify(&buf[..n], &other, &[1; 16]).unwrap_err(),
+            ProtoError::BadSignature
+        );
+        assert_eq!(
+            verify(&buf[..n], &pk, &[9; 16]).unwrap_err(),
+            ProtoError::BadField
+        );
         assert!(verify(&buf[..n - 1], &pk, &[1; 16]).is_err());
         assert!(verify(&buf[..10], &pk, &[1; 16]).is_err());
     }

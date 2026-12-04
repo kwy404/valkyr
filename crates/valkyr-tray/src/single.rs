@@ -31,11 +31,19 @@ fn nonce() -> String {
 }
 
 fn ask_existing(path: &Path) -> bool {
-    let Ok(s) = std::fs::read_to_string(path) else { return false };
-    let Some((port, nonce)) = s.trim().split_once(' ') else { return false };
-    let Ok(port) = port.parse::<u16>() else { return false };
+    let Ok(s) = std::fs::read_to_string(path) else {
+        return false;
+    };
+    let Some((port, nonce)) = s.trim().split_once(' ') else {
+        return false;
+    };
+    let Ok(port) = port.parse::<u16>() else {
+        return false;
+    };
     let addr = SocketAddr::from(([127, 0, 0, 1], port));
-    let Ok(mut c) = TcpStream::connect_timeout(&addr, Duration::from_millis(400)) else { return false };
+    let Ok(mut c) = TcpStream::connect_timeout(&addr, Duration::from_millis(400)) else {
+        return false;
+    };
     let _ = c.set_read_timeout(Some(Duration::from_millis(800)));
     if writeln!(c, "{nonce} show").is_err() {
         return false;
@@ -57,7 +65,11 @@ pub fn acquire<F: Fn() + Send + 'static>(dir: &Path, on_show: F) -> std::io::Res
         let listener = TcpListener::bind("127.0.0.1:0")?;
         let port = listener.local_addr()?.port();
         let secret = nonce();
-        match std::fs::OpenOptions::new().write(true).create_new(true).open(&path) {
+        match std::fs::OpenOptions::new()
+            .write(true)
+            .create_new(true)
+            .open(&path)
+        {
             Ok(mut f) => {
                 write!(f, "{port} {secret}")?;
                 std::thread::spawn(move || {
@@ -65,7 +77,8 @@ pub fn acquire<F: Fn() + Send + 'static>(dir: &Path, on_show: F) -> std::io::Res
                         let _ = s.set_read_timeout(Some(Duration::from_secs(1)));
                         let mut line = String::new();
                         let mut r = BufReader::new(&s);
-                        if r.read_line(&mut line).is_ok() && line.trim() == format!("{secret} show") {
+                        if r.read_line(&mut line).is_ok() && line.trim() == format!("{secret} show")
+                        {
                             let _ = (&s).write_all(b"ok\n");
                             on_show();
                         }
@@ -82,7 +95,9 @@ pub fn acquire<F: Fn() + Send + 'static>(dir: &Path, on_show: F) -> std::io::Res
             Err(e) => return Err(e),
         }
     }
-    Err(std::io::Error::other("could not claim the single instance lock"))
+    Err(std::io::Error::other(
+        "could not claim the single instance lock",
+    ))
 }
 
 #[cfg(test)]

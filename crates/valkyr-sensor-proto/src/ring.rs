@@ -27,7 +27,12 @@ impl<const N: usize> Default for Ring<N> {
 impl<const N: usize> Ring<N> {
     /// An empty ring.
     pub const fn new() -> Self {
-        Ring { slots: [None; N], head: 0, len: 0, dropped: 0 }
+        Ring {
+            slots: [None; N],
+            head: 0,
+            len: 0,
+            dropped: 0,
+        }
     }
 
     /// Number of queued events.

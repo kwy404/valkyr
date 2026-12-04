@@ -42,14 +42,16 @@ impl Token {
     /// A fresh random token.
     pub fn generate() -> Result<Token, IpcError> {
         let mut b = [0u8; 32];
-        getrandom::getrandom(&mut b).map_err(|e| IpcError::Io(std::io::Error::other(e.to_string())))?;
+        getrandom::getrandom(&mut b)
+            .map_err(|e| IpcError::Io(std::io::Error::other(e.to_string())))?;
         Ok(Token(b))
     }
 
     /// Reads a token file (64 hex characters).
     pub fn load(path: &Path) -> Result<Token, IpcError> {
         let s = std::fs::read_to_string(path)?;
-        let b = from_hex(s.trim()).ok_or_else(|| IpcError::Malformed("token file is not 64 hex characters".into()))?;
+        let b = from_hex(s.trim())
+            .ok_or_else(|| IpcError::Malformed("token file is not 64 hex characters".into()))?;
         Ok(Token(b))
     }
 
@@ -182,7 +184,14 @@ impl<S: Read + Write> Channel<S> {
     /// Client side handshake.
     pub fn connect(mut stream: S, token: &Token, role: Role) -> Result<Channel<S>, IpcError> {
         let cn = nonce()?;
-        send_json(&mut stream, &Hello { version: IPC_VERSION, role, nonce: hex(&cn) })?;
+        send_json(
+            &mut stream,
+            &Hello {
+                version: IPC_VERSION,
+                role,
+                nonce: hex(&cn),
+            },
+        )?;
         let ch: Challenge = recv_json(&mut stream)?;
         if ch.version != IPC_VERSION {
             return Err(IpcError::Version(ch.version));
@@ -190,13 +199,23 @@ impl<S: Read + Write> Channel<S> {
         let sn = decode_nonce(&ch.nonce)?;
         let proof = from_hex(&ch.proof).ok_or(IpcError::Auth("bad server proof"))?;
         if !check_with(&token.0, &[b"valkyr-ipc-server", &cn, &sn], &proof) {
-            return Err(IpcError::Auth("the agent could not prove it knows the token"));
+            return Err(IpcError::Auth(
+                "the agent could not prove it knows the token",
+            ));
         }
         let mine = token.mac(&[b"valkyr-ipc-client", &sn, &cn]);
         send_json(&mut stream, &Proof { proof: hex(&mine) })?;
         let w: Welcome = recv_json(&mut stream)?;
         let key = token.mac(&[b"valkyr-ipc-session", &cn, &sn]);
-        Ok(Channel { stream, key, send_seq: 0, recv_seq: 0, send_dir: DIR_TO_AGENT, role, peer: w.agent })
+        Ok(Channel {
+            stream,
+            key,
+            send_seq: 0,
+            recv_seq: 0,
+            send_dir: DIR_TO_AGENT,
+            role,
+            peer: w.agent,
+        })
     }
 
     /// Agent side handshake. `agent` is the name and version sent back.
@@ -208,13 +227,27 @@ impl<S: Read + Write> Channel<S> {
         let cn = decode_nonce(&hello.nonce)?;
         let sn = nonce()?;
         let proof = token.mac(&[b"valkyr-ipc-server", &cn, &sn]);
-        send_json(&mut stream, &Challenge { version: IPC_VERSION, nonce: hex(&sn), proof: hex(&proof) })?;
+        send_json(
+            &mut stream,
+            &Challenge {
+                version: IPC_VERSION,
+                nonce: hex(&sn),
+                proof: hex(&proof),
+            },
+        )?;
         let p: Proof = recv_json(&mut stream)?;
         let theirs = from_hex(&p.proof).ok_or(IpcError::Auth("bad client proof"))?;
         if !check_with(&token.0, &[b"valkyr-ipc-client", &sn, &cn], &theirs) {
-            return Err(IpcError::Auth("the client could not prove it knows the token"));
+            return Err(IpcError::Auth(
+                "the client could not prove it knows the token",
+            ));
         }
-        send_json(&mut stream, &Welcome { agent: agent.into() })?;
+        send_json(
+            &mut stream,
+            &Welcome {
+                agent: agent.into(),
+            },
+        )?;
         let key = token.mac(&[b"valkyr-ipc-session", &cn, &sn]);
         Ok(Channel {
             stream,
@@ -259,7 +292,11 @@ impl<S: Read + Write> Channel<S> {
         }
         let (tag, rest) = frame.split_at(32);
         let (seq, body) = rest.split_at(8);
-        let dir = if self.send_dir == DIR_TO_AGENT { DIR_TO_CLIENT } else { DIR_TO_AGENT };
+        let dir = if self.send_dir == DIR_TO_AGENT {
+            DIR_TO_CLIENT
+        } else {
+            DIR_TO_AGENT
+        };
         if !check_with(&self.key, &[&[dir], seq, body], tag) {
             return Err(IpcError::Auth("frame MAC"));
         }
@@ -289,14 +326,24 @@ mod tests {
     use std::net::{TcpListener, TcpStream};
     use std::thread;
 
-    fn pair(agent_token: Token, client_token: Token) -> (Result<Channel<TcpStream>, IpcError>, Result<Channel<TcpStream>, IpcError>) {
+    fn pair(
+        agent_token: Token,
+        client_token: Token,
+    ) -> (
+        Result<Channel<TcpStream>, IpcError>,
+        Result<Channel<TcpStream>, IpcError>,
+    ) {
         let l = TcpListener::bind("127.0.0.1:0").unwrap();
         let addr = l.local_addr().unwrap();
         let t = thread::spawn(move || {
             let (s, _) = l.accept().unwrap();
             Channel::accept(s, &agent_token, "valkyr-agent test")
         });
-        let c = Channel::connect(TcpStream::connect(addr).unwrap(), &client_token, Role::Companion);
+        let c = Channel::connect(
+            TcpStream::connect(addr).unwrap(),
+            &client_token,
+            Role::Companion,
+        );
         (t.join().unwrap(), c)
     }
 
@@ -365,7 +412,10 @@ mod tests {
             out
         };
         let chan = |input: Vec<u8>| Channel {
-            stream: Script { input: std::io::Cursor::new(input), output: Vec::new() },
+            stream: Script {
+                input: std::io::Cursor::new(input),
+                output: Vec::new(),
+            },
             key,
             send_seq: 0,
             recv_seq: 0,
@@ -379,8 +429,14 @@ mod tests {
         replay.extend_from_slice(&good);
         let mut c = chan(replay);
         c.recv::<u8>().unwrap();
-        assert!(matches!(c.recv::<u8>(), Err(IpcError::Auth("frame sequence"))));
-        assert!(chan(mk(DIR_TO_AGENT, 1, b"1")).recv::<u8>().is_err(), "own frame reflected back");
+        assert!(matches!(
+            c.recv::<u8>(),
+            Err(IpcError::Auth("frame sequence"))
+        ));
+        assert!(
+            chan(mk(DIR_TO_AGENT, 1, b"1")).recv::<u8>().is_err(),
+            "own frame reflected back"
+        );
         let mut bad = good;
         let last = bad.len() - 1;
         bad[last] ^= 1;

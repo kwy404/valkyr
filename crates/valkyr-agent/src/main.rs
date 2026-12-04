@@ -51,7 +51,10 @@ fn main() {
         (Agent::new(Some(dir.clone()), s, pinned), None)
     };
     let agent = Arc::new(Mutex::new(agent));
-    agent.lock().expect("fresh lock").set_update_manifest(cfg.update_manifest.clone());
+    agent
+        .lock()
+        .expect("fresh lock")
+        .set_update_manifest(cfg.update_manifest.clone());
     let running = match server::start(agent.clone(), &dir) {
         Ok(r) => r,
         Err(e) => {
@@ -59,7 +62,11 @@ fn main() {
             std::process::exit(1)
         }
     };
-    eprintln!("valkyr-agent listening ({:?}), data in {}", running.endpoint, running.dir.display());
+    eprintln!(
+        "valkyr-agent listening ({:?}), data in {}",
+        running.endpoint,
+        running.dir.display()
+    );
     if let Some(inj) = injector {
         demo::simulate_game(dir.clone(), inj);
     }

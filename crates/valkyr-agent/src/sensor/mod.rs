@@ -40,7 +40,12 @@ pub trait Sensor: Send {
     /// Removes it completely.
     fn uninstall(&mut self) -> Result<(), String>;
     /// Starts it and protects `pid`.
-    fn arm(&mut self, pid: u32, trusted: [u32; MAX_TRUSTED], session: Session) -> Result<(), String>;
+    fn arm(
+        &mut self,
+        pid: u32,
+        trusted: [u32; MAX_TRUSTED],
+        session: Session,
+    ) -> Result<(), String>;
     /// Stops protecting and stops the sensor.
     fn disarm(&mut self) -> Result<(), String>;
     /// Collects pending output.
@@ -86,9 +91,17 @@ pub fn for_platform(cfg: &crate::config::AgentConfig) -> (Box<dyn Sensor>, Optio
         match (identity, &cfg.sensor_dir) {
             (Some(id), Some(dir)) => {
                 let key = id.report_public_key;
-                (Box::new(windows::WindowsSensor::new(id, dir.clone())), Some(key))
+                (
+                    Box::new(windows::WindowsSensor::new(id, dir.clone())),
+                    Some(key),
+                )
             }
-            _ => (Box::new(Unavailable("no game on this machine ships the kernel sensor".into())), None),
+            _ => (
+                Box::new(Unavailable(
+                    "no game on this machine ships the kernel sensor".into(),
+                )),
+                None,
+            ),
         }
     }
     #[cfg(all(target_os = "linux", feature = "ebpf"))]
@@ -99,16 +112,27 @@ pub fn for_platform(cfg: &crate::config::AgentConfig) -> (Box<dyn Sensor>, Optio
     #[cfg(all(target_os = "linux", not(feature = "ebpf")))]
     {
         let _ = identity;
-        (Box::new(Unavailable("this build has no eBPF sensor".into())), None)
+        (
+            Box::new(Unavailable("this build has no eBPF sensor".into())),
+            None,
+        )
     }
     #[cfg(target_os = "macos")]
     {
         let _ = identity;
-        (Box::new(Unavailable("the Endpoint Security extension is not approved on this Mac".into())), None)
+        (
+            Box::new(Unavailable(
+                "the Endpoint Security extension is not approved on this Mac".into(),
+            )),
+            None,
+        )
     }
     #[cfg(not(any(windows, target_os = "linux", target_os = "macos")))]
     {
         let _ = identity;
-        (Box::new(Unavailable("no kernel sensor for this platform".into())), None)
+        (
+            Box::new(Unavailable("no kernel sensor for this platform".into())),
+            None,
+        )
     }
 }

@@ -33,14 +33,25 @@ pub fn normalize(locale: &str) -> Option<&'static str> {
 
 /// Language of the operating system, or English.
 pub fn system_language() -> &'static str {
-    sys_locale::get_locale().as_deref().and_then(normalize).unwrap_or("en")
+    sys_locale::get_locale()
+        .as_deref()
+        .and_then(normalize)
+        .unwrap_or("en")
 }
 
 impl Strings {
     /// Loads a language (unknown codes give English).
     pub fn load(code: &str) -> Strings {
-        let (code, src) = LANGS.iter().find(|(c, _)| *c == code).copied().unwrap_or(LANGS[0]);
-        Strings { code, map: parse(src), fallback: parse(LANGS[0].1) }
+        let (code, src) = LANGS
+            .iter()
+            .find(|(c, _)| *c == code)
+            .copied()
+            .unwrap_or(LANGS[0]);
+        Strings {
+            code,
+            map: parse(src),
+            fallback: parse(LANGS[0].1),
+        }
     }
 
     /// Language code.
@@ -51,7 +62,11 @@ impl Strings {
     /// Looks a key up; missing keys show the key itself so they are
     /// noticed in review.
     pub fn t(&self, key: &str) -> String {
-        self.map.get(key).or_else(|| self.fallback.get(key)).cloned().unwrap_or_else(|| key.to_string())
+        self.map
+            .get(key)
+            .or_else(|| self.fallback.get(key))
+            .cloned()
+            .unwrap_or_else(|| key.to_string())
     }
 
     /// Looks a key up and fills `{name}` placeholders.

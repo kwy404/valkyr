@@ -135,8 +135,14 @@ impl<'a> Writer<'a> {
     }
 
     pub(crate) fn put(&mut self, b: &[u8]) -> Result<(), ProtoError> {
-        let end = self.pos.checked_add(b.len()).ok_or(ProtoError::BufferTooSmall)?;
-        let dst = self.buf.get_mut(self.pos..end).ok_or(ProtoError::BufferTooSmall)?;
+        let end = self
+            .pos
+            .checked_add(b.len())
+            .ok_or(ProtoError::BufferTooSmall)?;
+        let dst = self
+            .buf
+            .get_mut(self.pos..end)
+            .ok_or(ProtoError::BufferTooSmall)?;
         dst.copy_from_slice(b);
         self.pos = end;
         Ok(())
