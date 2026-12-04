@@ -435,7 +435,7 @@ svg.i.xl { width: 28px; height: 28px; }
 .vk-seg button:hover { color: var(--vk-ink); }
 .vk-seg button[aria-checked='true'], .vk-seg button[aria-selected='true'] { background: var(--vk-panel); color: var(--vk-ink); box-shadow: inset 0 -2px 0 var(--vk-gold); }
 .vk-seg button:focus-visible { outline: 2px solid var(--vk-gold); outline-offset: -2px; }
-.vk-tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--vk-line); margin-bottom: 18px; overflow-x: auto; }
+.vk-tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--vk-line); margin-bottom: 18px; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; }
 .vk-tabs button {
   appearance: none; position: relative; border: 0; background: none; cursor: pointer; padding: 12px 14px; color: var(--vk-ink2);
   font: 600 13px/1 var(--vk-text); display: inline-flex; gap: 8px; align-items: center; white-space: nowrap;
