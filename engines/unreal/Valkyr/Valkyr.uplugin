@@ -1,0 +1,12 @@
+{
+  "FileVersion": 3,
+  "Version": 1,
+  "VersionName": "0.1.0",
+  "FriendlyName": "Valkyr Server",
+  "Description": "Server side event streaming and verdict handling. Dedicated server builds only.",
+  "Category": "Networking",
+  "CreatedBy": "kwy404",
+  "EnabledByDefault": true,
+  "CanContainContent": false,
+  "Modules": [ { "Name": "Valkyr", "Type": "Runtime", "LoadingPhase": "Default", "TargetDenyList": [ "Client" ] } ]
+}

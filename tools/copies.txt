@@ -25,3 +25,4 @@ shared/lua/valkyr_core.lua -> roleplay/garrysmod-darkrp/lua/valkyr/valkyr_core.l
 shared/lua/rp_firewall.lua -> roleplay/garrysmod-darkrp/lua/valkyr/rp_firewall.lua
 shared/lua/rp_state.lua -> roleplay/garrysmod-darkrp/lua/valkyr/rp_state.lua
 sdk/node/valkyr.js -> roleplay/dayz-rp/relay/valkyr.js
+shared/csharp/Valkyr.cs -> engines/unity/Runtime/Valkyr.cs

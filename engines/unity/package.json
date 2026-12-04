@@ -1,0 +1,9 @@
+{
+  "name": "dev.valkyr.server",
+  "displayName": "Valkyr Server",
+  "version": "0.1.0",
+  "unity": "2021.3",
+  "description": "Server side event streaming and verdict handling for dedicated servers. Not for game clients.",
+  "author": { "name": "kwy404" },
+  "license": "MIT OR Apache-2.0"
+}

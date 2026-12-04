@@ -1,0 +1,1 @@
+{ "name": "Valkyr.Runtime", "rootNamespace": "Valkyr", "autoReferenced": true, "defineConstraints": [ "UNITY_SERVER || UNITY_EDITOR" ] }
