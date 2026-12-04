@@ -26,7 +26,7 @@ export function header(S, t, lang, path, rel, baseOverride) {
   const isHome = path === '';
   const anchor = (id) => (isHome ? `#${id}` : `${homeHref}#${id}`);
   const links = [
-    ['radar', t('nav.radar')],
+    ['trial', t('nav.trial')],
     ['how', t('nav.how')],
     ['ml', t('nav.ml')],
     ['integrations', t('nav.integrations')],
@@ -163,14 +163,21 @@ export function keepHyphenWords(html) {
       if (skip < 0) skip = 0;
       continue;
     }
-    if (skip || !/[-:]/.test(p)) continue;
-    // Scope tokens such as game:<id> stay whole too.
-    parts[i] = p.replace(/[A-Za-z0-9][\w.']*(?:-[\w.']+)+|\b[a-z]+:&lt;\w+&gt;/g, (w, at, s) => {
-      const before = s[at - 1];
-      const after = s[at + w.length];
-      if (w.length > 24 || before === '/' || after === '/' || before === '&' || /^[\d.-]+$/.test(w)) return w;
-      return `<span class="nw">${w}</span>`;
-    });
+    if (skip || !/[-:/]/.test(p)) continue;
+    // Paths such as crates/valkyr-core/src/seq.rs never break at a slash.
+    const paths = p.split(/((?:^|(?<=[\s(]))[A-Za-z][\w.-]*(?:\/[\w.-]+)+(?=[\s),.;:]|$))/);
+    parts[i] = paths
+      .map((seg, k) => {
+        if (k % 2) return seg.length > 40 || /^https?:/.test(seg) ? seg : `<span class="nw">${seg}</span>`;
+        // Scope tokens such as game:<id> stay whole too. Letters include accents (enviá-la).
+        return seg.replace(/[\p{L}\d][\p{L}\d_.']*(?:-[\p{L}\d_.']+)+|\b[a-z]+:&lt;\w+&gt;/gu, (w, at, s) => {
+          const before = s[at - 1];
+          const after = s[at + w.length];
+          if (w.length > 24 || before === '/' || after === '/' || before === '&' || /^[\d.-]+$/.test(w)) return w;
+          return `<span class="nw">${w}</span>`;
+        });
+      })
+      .join('');
   }
   return parts.join('');
 }

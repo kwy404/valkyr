@@ -63,7 +63,7 @@ export function realtime(ctx, sec) {
 <div class="rt-facts">
 <article class="panel"><h3>${icon('clock', 18)}${esc(t('rt.scheduleTitle'))}</h3><ul class="rt-sched"><li><b>${esc(t('rt.passBaseline'))}</b><span>${esc(t('rt.passBaselineBody'))}</span></li><li><b>${esc(t('rt.passFast'))}</b><span>${esc(t('rt.passFastBody'))}</span></li><li><b>${esc(t('rt.passDeep'))}</b><span>${esc(t('rt.passDeepBody'))}</span></li></ul></article>
 <article class="panel"><h3>${icon('shield-check', 18)}${esc(t('rt.fairTitle'))}</h3><p>${esc(t('rt.fairBody'))}</p></article>
-<article class="panel rt-table"><h3>${icon('list-checks', 18)}${esc(t('rt.tableTitle'))}</h3>${table}<p class="gen-note">${icon('sparkles', 14)}${esc(t('docs.generated', undefined, { source: 'crates/valkyr-server/src/guard.rs' }))}</p></article>
+<article class="panel rt-table"><h3>${icon('list-checks', 18)}${esc(t('rt.tableTitle'))}</h3>${table}<p class="gen-note">${icon('sparkles', 14)}<span>${esc(t('docs.generated', undefined, { source: 'crates/valkyr-server/src/guard.rs' }))}</span></p></article>
 </div>
 </div>`;
   return sec(ctx, 'realtime', 'rt', body, 'sec-rt');
@@ -166,7 +166,7 @@ export function seqExplainer(ctx) {
 <li><b>${esc(t('aim.seq4t'))}</b><p>${esc(t('aim.seq4'))}</p></li>
 ${grp ? `<li><b>${esc(t('aim.seq5t'))}</b><p>${esc(t('aim.seq5', undefined, { cap: grp[2], discount: grp[3] }))}</p><p class="rt-codes">${members.map((c) => `<code>${esc(c)}</code>`).join('')}</p></li>` : ''}
 </ol>
-<p class="gen-note">${icon('sparkles', 14)}${esc(t('docs.generated', undefined, { source: 'crates/valkyr-core/src/seq.rs, trust.rs' }))}</p>
+<p class="gen-note">${icon('sparkles', 14)}<span>${esc(t('docs.generated', undefined, { source: 'crates/valkyr-core/src/seq.rs, trust.rs' }))}</span></p>
 </div>`;
 }
 
