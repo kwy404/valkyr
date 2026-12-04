@@ -19,7 +19,7 @@ use std::path::PathBuf;
 use std::time::Duration;
 
 /// Usage text.
-pub const USAGE: &str = "valkyr: open anti-cheat for every game. No kernel driver, no spying.
+pub const USAGE: &str = "valkyr: open anti-cheat for every game. Server first; client and kernel tiers are optional.
 
 usage:
   valkyr init [--path valkyr.toml] [--force]

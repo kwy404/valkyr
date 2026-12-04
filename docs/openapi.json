@@ -4,7 +4,7 @@
   "info": {
     "title": "valkyr-server API",
     "version": "0.1.0",
-    "summary": "Open anti-cheat for every game. No kernel driver, no spying.",
+    "summary": "Open anti-cheat for every game. Server first; client and kernel tiers are optional.",
     "description": "HTTP JSON API of the standalone valkyr service. All bodies are UTF-8 JSON. Errors use {\"error\":{\"code\",\"message\"}}. Authenticate with `Authorization: Bearer <key>`; each key has roles (ingest, read, review, moderator, admin; admin implies all). Every authenticated request takes one token from the key's bucket (server.rate_per_sec, rate_burst, per key overrides); an empty bucket answers 429 with Retry-After. POST requests accept an Idempotency-Key header. The trust ledger, verdict history, action queue and review board use the server wall clock in Unix milliseconds; match engines use the server_time_ms the game sends.",
     "license": {
       "name": "MIT OR Apache-2.0",
