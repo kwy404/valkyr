@@ -13,7 +13,7 @@
   <a href="https://crates.io/crates/valkyr-core"><img src="https://img.shields.io/crates/v/valkyr-core.svg" alt="crates.io valkyr-core"></a>
   <a href="https://docs.rs/valkyr-core"><img src="https://img.shields.io/docsrs/valkyr-core" alt="docs.rs"></a>
   <a href="#license"><img src="https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-blue.svg" alt="License: MIT OR Apache-2.0"></a>
-  <img src="https://img.shields.io/badge/MSRV-1.82-orange.svg" alt="MSRV 1.82">
+  <img src="https://img.shields.io/badge/MSRV-1.87-orange.svg" alt="MSRV 1.87">
 </p>
 
 **valkyr is an open source anti-cheat for multiplayer games, written in Rust.** It does server side cheat detection: your game server streams what already happens in a match (movement, shots, abilities, economy, items) and valkyr answers with explainable verdicts built from physics checks, aim forensics, a small machine learning aim model and a Bayesian trust score. It runs in user mode only, with no kernel driver, no boot component and no admin rights, and it works with any engine through a Rust library, a C ABI or an HTTP API.
@@ -107,7 +107,7 @@ The server tier works alone. A missing client or kernel tier never bans anybody.
    tar xzf valkyr-x86_64-unknown-linux-gnu.tar.gz && cd valkyr-*-x86_64-unknown-linux-gnu
    ```
 
-   Or build from source with Rust 1.82 or newer: `cargo build --release -p valkyr-server --bins` (binaries `valkyr` and `valkyr-server` in `target/release`).
+   Or build from source with Rust 1.87 or newer: `cargo build --release -p valkyr-server --bins` (binaries `valkyr` and `valkyr-server` in `target/release`).
 
 2. **Create a config and start the server.**
 
@@ -565,7 +565,7 @@ Cost per player grows with the player count because information and aim analysis
 
 | | |
 |---|---|
-| Rust | MSRV 1.82 (edition 2021); CI runs stable on Linux, Windows and macOS and 1.82 on Linux |
+| Rust | MSRV 1.87 (edition 2021); CI runs stable on Linux, Windows and macOS and 1.87 on Linux |
 | Server and CLI | Windows x64 and arm64, macOS Apple silicon and Intel, Linux x64 and arm64 (glibc), container for amd64 and arm64 |
 | Client signals (`valkyr-sys`) | debugger check on Windows, Linux and macOS; hypervisor bit via CPUID on x86 and x86_64; hardware breakpoints on Windows x86_64; overlay windows on Windows; module list and code section on Windows and Linux; checks a platform lacks report `unsupported` |
 | Engines | any engine through the C ABI or HTTP; bindings for C, C++ (Unreal), C# (Unity, .NET Framework 4.8.1 tested) and GDScript (Godot 4, untested) |

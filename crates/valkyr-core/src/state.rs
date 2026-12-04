@@ -5,7 +5,7 @@
 //! holds the real values, so an edited client shows up server side as a
 //! claim that disagrees with the server's own state, or as a value no legal
 //! play can reach. The game forwards such claims as
-//! [`StateReport`](crate::event::StateReport) events
+//! [`StateReport`] events
 //! (`{"type":"state",...}`) and two rules check them:
 //!
 //! * `state.mismatch`: the value the client claims differs from the server

@@ -29,7 +29,7 @@ jobs:
         include:
           # Minimum supported Rust version: build and test only.
           - os: ubuntu-latest
-            toolchain: "1.82"
+            toolchain: "1.87"
             msrv: true
     steps:
       - uses: actions/checkout@v4
