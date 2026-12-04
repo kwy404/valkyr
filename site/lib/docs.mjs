@@ -81,6 +81,10 @@ export function buildDocs(S, put) {
         ({ html: bodyHtml, toc } = render(p.c.body, hooks));
         fallback = p.c.fallback;
       }
+      // Pages are written as docs/<slug>.md in English, so "../assets/" means the site
+      // root there; translated pages sit one folder deeper.
+      const siteRoot = homeRoot + '../'.repeat(L.dir.split('/').length - 1);
+      bodyHtml = bodyHtml.replace(/(src|href|srcset)="\.\.\/assets\//g, `$1="${siteRoot}assets/`);
       if (hooks.extraToc.length) toc = toc.concat(hooks.extraToc);
       const prev = pages[k - 1];
       const next = pages[k + 1];
