@@ -45,6 +45,10 @@ pub struct AccountLinker {
     pub tokens: BTreeMap<String, BTreeSet<u64>>,
     /// `(kind, hash)` pairs by account.
     pub by_account: BTreeMap<u64, BTreeSet<(String, String)>>,
+    /// Last time (caller clock, ms) each account presented a token, for
+    /// retention limits. Accounts without an entry are never pruned.
+    #[serde(default)]
+    pub last_seen: BTreeMap<u64, u64>,
 }
 
 impl AccountLinker {
@@ -55,6 +59,7 @@ impl AccountLinker {
             salt,
             tokens: BTreeMap::new(),
             by_account: BTreeMap::new(),
+            last_seen: BTreeMap::new(),
         }
     }
 
@@ -88,8 +93,40 @@ impl AccountLinker {
             .insert((kind.to_string(), hash));
     }
 
+    /// Like [`AccountLinker::add_token`], and records `now_ms` as the last
+    /// time the account was seen (see [`AccountLinker::prune`]).
+    pub fn add_token_at(&mut self, account: u64, kind: &str, token: &str, now_ms: u64) {
+        if token.is_empty() {
+            return;
+        }
+        self.add_token(account, kind, token);
+        let t = self.last_seen.entry(account).or_insert(now_ms);
+        *t = (*t).max(now_ms);
+    }
+
+    /// Retention limit: forgets every account last seen more than
+    /// `retention_ms` before `now_ms`. Returns the forgotten accounts.
+    pub fn prune(&mut self, now_ms: u64, retention_ms: u64) -> Vec<u64> {
+        let old: Vec<u64> = self
+            .last_seen
+            .iter()
+            .filter(|(_, t)| now_ms.saturating_sub(**t) > retention_ms)
+            .map(|(a, _)| *a)
+            .collect();
+        for a in &old {
+            self.remove_account(*a);
+        }
+        old
+    }
+
+    /// Number of accounts with at least one token.
+    pub fn accounts(&self) -> usize {
+        self.by_account.len()
+    }
+
     /// Forgets everything about an account (for deletion requests).
     pub fn remove_account(&mut self, account: u64) {
+        self.last_seen.remove(&account);
         if let Some(pairs) = self.by_account.remove(&account) {
             for (_, hash) in pairs {
                 if let Some(set) = self.tokens.get_mut(&hash) {
@@ -397,6 +434,22 @@ impl AltDetector {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn linker_retention() {
+        let mut l = AccountLinker::new([7u8; 32]);
+        l.add_token_at(1, "device", "d1", 1_000);
+        l.add_token_at(2, "device", "d1", 5_000);
+        l.add_token(3, "device", "d1");
+        assert_eq!(l.linked(3).len(), 2);
+        assert_eq!(l.prune(10_000, 6_000), vec![1]);
+        assert_eq!(l.accounts(), 2);
+        assert_eq!(l.linked(3).len(), 1);
+        assert!(l.prune(10_000, 6_000).is_empty());
+        let json = serde_json::to_string(&l).unwrap();
+        let back: AccountLinker = serde_json::from_str(&json).unwrap();
+        assert_eq!(back, l);
+    }
 
     #[test]
     fn linker_hashes_and_links() {
