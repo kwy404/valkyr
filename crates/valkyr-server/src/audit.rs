@@ -9,7 +9,7 @@ use std::collections::VecDeque;
 use std::fs::{File, OpenOptions};
 use std::io::{BufRead, BufReader, Write};
 use std::path::Path;
-use std::sync::Mutex;
+use std::sync::{Arc, Mutex};
 
 /// The audit log.
 #[derive(Debug)]
@@ -17,6 +17,7 @@ pub struct AuditLog {
     file: Option<Mutex<File>>,
     tail: Mutex<VecDeque<AuditEntry>>,
     cap: usize,
+    sink: Option<Arc<dyn crate::storage::Storage>>,
 }
 
 impl AuditLog {
@@ -26,6 +27,7 @@ impl AuditLog {
             file: None,
             tail: Mutex::new(VecDeque::new()),
             cap: cap.max(1),
+            sink: None,
         }
     }
 
@@ -56,7 +58,22 @@ impl AuditLog {
             file: Some(Mutex::new(file)),
             tail: Mutex::new(tail),
             cap: cap.max(1),
+            sink: None,
         })
+    }
+
+    /// Also writes every entry to a storage backend (the audit table).
+    pub fn set_sink(&mut self, sink: Arc<dyn crate::storage::Storage>) {
+        self.sink = Some(sink);
+    }
+
+    /// Replaces the in memory tail (oldest first), for example with the
+    /// newest entries of the audit table.
+    pub fn replace_tail(&self, entries: Vec<AuditEntry>) {
+        let mut t = self.tail.lock().unwrap_or_else(|p| p.into_inner());
+        t.clear();
+        let skip = entries.len().saturating_sub(self.cap);
+        t.extend(entries.into_iter().skip(skip));
     }
 
     /// Appends an entry.
@@ -68,6 +85,11 @@ impl AuditLog {
             target: target.into(),
             detail: detail.into(),
         };
+        if let Some(s) = &self.sink {
+            if let Err(err) = s.append_audit(&e) {
+                eprintln!("valkyr: audit log write failed: {err}");
+            }
+        }
         if let Some(f) = &self.file {
             let mut line = serde_json::to_string(&e).unwrap_or_default();
             line.push('\n');

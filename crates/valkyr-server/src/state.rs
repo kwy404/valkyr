@@ -9,10 +9,11 @@
 
 use crate::audit::AuditLog;
 use crate::auth::{KeyStore, Principal};
-use crate::config::ServerConfig;
+use crate::config::{ServerConfig, StorageBackend};
 use crate::limits::{Idempotency, RateLimiter};
 use crate::metrics::Metrics;
 use crate::moderation::Store;
+use crate::storage::{KeyRecord, LinkState, Snapshot, Storage};
 use crate::stream::Hub;
 use crate::types::*;
 use crate::webhook::{
@@ -21,7 +22,6 @@ use crate::webhook::{
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::collections::{BTreeMap, HashMap, VecDeque};
-use std::path::Path;
 use std::sync::atomic::AtomicBool;
 use std::sync::{Arc, Mutex, MutexGuard};
 use valkyr_client::{SessionVerifier, VerifierConfig};
@@ -119,14 +119,6 @@ struct MetaFile {
     next_action_id: u64,
 }
 
-/// Persisted account links: hashes only, the salt stays in the config.
-#[derive(Default, Serialize, Deserialize)]
-struct LinksFile {
-    tokens: BTreeMap<String, std::collections::BTreeSet<u64>>,
-    by_account: BTreeMap<u64, std::collections::BTreeSet<(String, String)>>,
-    last_seen: BTreeMap<u64, u64>,
-}
-
 #[derive(Default, Serialize, Deserialize)]
 struct GuardFile {
     seqs: BTreeMap<String, u64>,
@@ -179,6 +171,8 @@ pub struct App {
     pub idempotency: Idempotency,
     /// Set when the server shuts down (ends live streams).
     pub stopping: Arc<AtomicBool>,
+    /// Where state is saved (`[storage]`).
+    pub storage: Arc<dyn Storage>,
     guard_keys: Vec<(String, ed25519_dalek::VerifyingKey)>,
     rates: HashMap<String, (f64, f64)>,
     verifier_config: VerifierConfig,
@@ -201,33 +195,55 @@ pub fn valid_match_id(id: &str) -> bool {
             .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'-' | b'_' | b'.' | b':'))
 }
 
-fn write_atomic(path: &Path, data: &[u8]) -> std::io::Result<()> {
-    let tmp = path.with_extension("json.tmp");
-    std::fs::write(&tmp, data)?;
-    std::fs::rename(&tmp, path)
-}
-
 impl App {
-    /// Builds the service state. Loads persisted state from `state_dir`
-    /// when present.
+    /// Builds the service state: opens and migrates the `[storage]` backend
+    /// and loads the saved state.
     ///
     /// # Errors
-    /// Unreadable or corrupt state files, or an audit log that cannot be
-    /// opened.
+    /// A database that cannot be opened or migrated, corrupt saved state,
+    /// or an audit log that cannot be opened.
     pub fn new(config: ServerConfig, clock: Option<Clock>) -> Result<App, String> {
         let clock = clock.unwrap_or_else(|| Arc::new(crate::now_ms));
         let metrics = Arc::new(Metrics::default());
-        let audit = match config.audit_path() {
+        let storage = crate::storage::open_and_migrate(&config).map_err(|e| e.to_string())?;
+        let now0 = clock();
+        let se = |e: crate::storage::StorageError| e.to_string();
+        // The files backend keeps the JSON lines audit log of earlier
+        // versions; the databases keep an audit table (plus the file when
+        // server.audit_log is set explicitly).
+        let audit_file = if config.storage.backend == StorageBackend::Files {
+            config.audit_path()
+        } else {
+            config.server.audit_log.clone()
+        };
+        let mut audit = match audit_file {
             Some(p) => AuditLog::open(&p, config.server.audit_tail)
                 .map_err(|e| format!("cannot open audit log {}: {e}", p.display()))?,
             None => AuditLog::memory(config.server.audit_tail),
         };
+        if let Some(tail) = storage.recent_audit(config.server.audit_tail).map_err(se)? {
+            audit.replace_tail(tail.into_iter().rev().collect());
+        }
+        audit.set_sink(storage.clone());
         let engine_cfg = config.engine.clone();
+        let mut trust_cfg = crate::guard::with_default_llr(valkyr_core::state::with_default_llr(
+            engine_cfg.trust.clone(),
+        ));
+        trust_cfg.rule_llr = storage.sync_rules(&trust_cfg.rule_llr, now0).map_err(se)?;
+        let key_records = storage
+            .sync_keys(
+                &config
+                    .keys
+                    .iter()
+                    .map(KeyRecord::from_config)
+                    .collect::<Vec<_>>(),
+                now0,
+            )
+            .map_err(se)?;
+        let hooks = storage.sync_webhooks(&config.webhooks, now0).map_err(se)?;
         let mut core = Core {
             matches: HashMap::new(),
-            ledger: TrustLedger::new(crate::guard::with_default_llr(
-                valkyr_core::state::with_default_llr(engine_cfg.trust.clone()),
-            )),
+            ledger: TrustLedger::new(trust_cfg),
             population: PopulationStats::new(engine_cfg.population.min_samples),
             history: HashMap::new(),
             actions: VecDeque::new(),
@@ -249,60 +265,51 @@ impl App {
             last_prune_ms: 0,
         };
         let idempotency = Idempotency::default();
-        if let Some(dir) = &config.server.state_dir {
-            std::fs::create_dir_all(dir)
-                .map_err(|e| format!("cannot create state_dir {}: {e}", dir.display()))?;
-            let read = |name: &str| -> Result<Option<String>, String> {
-                let p = dir.join(name);
-                match std::fs::read_to_string(&p) {
-                    Ok(s) => Ok(Some(s)),
-                    Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(None),
-                    Err(e) => Err(format!("cannot read {}: {e}", p.display())),
-                }
-            };
-            let bad = |name: &str, e: serde_json::Error| format!("corrupt {name}: {e}");
-            if let Some(s) = read("ledger.json")? {
-                let l: TrustLedger = serde_json::from_str(&s).map_err(|e| bad("ledger.json", e))?;
-                core.ledger.players = l.players;
-            }
-            if let Some(s) = read("population.json")? {
-                let mut p: PopulationStats =
-                    serde_json::from_str(&s).map_err(|e| bad("population.json", e))?;
-                p.min_samples = engine_cfg.population.min_samples;
-                core.population = p;
-            }
-            if let Some(s) = read("review.json")? {
-                let r: ReviewFile = serde_json::from_str(&s).map_err(|e| bad("review.json", e))?;
-                core.review = r.board;
-                core.review.config = config.review.board_config();
-                core.evidence = r.evidence;
-            }
-            if let Some(s) = read("meta.json")? {
-                let m: MetaFile = serde_json::from_str(&s).map_err(|e| bad("meta.json", e))?;
-                core.next_action_id = m.next_action_id.max(1);
-            }
-            if let Some(s) = read("moderation.json")? {
-                core.bans = serde_json::from_str(&s).map_err(|e| bad("moderation.json", e))?;
-            }
-            if let Some(s) = read("links.json")? {
-                let f: LinksFile = serde_json::from_str(&s).map_err(|e| bad("links.json", e))?;
-                if let Some(l) = core.linker.as_mut() {
-                    l.tokens = f.tokens;
-                    l.by_account = f.by_account;
-                    l.last_seen = f.last_seen;
-                }
-            }
-            if let Some(s) = read("guard.json")? {
-                let f: GuardFile = serde_json::from_str(&s).map_err(|e| bad("guard.json", e))?;
-                core.guard_seq = f.seqs;
-            }
-            if let Some(s) = read("idempotency.json")? {
-                idempotency
-                    .load_json(&s)
-                    .map_err(|e| bad("idempotency.json", e))?;
-            }
+        let snap = storage.load().map_err(se)?;
+        let bad = |name: &str, e: serde_json::Error| format!("corrupt {name}: {e}");
+        core.ledger.players = snap.trust;
+        let keep = config.server.verdict_history;
+        core.history = snap
+            .history
+            .into_iter()
+            .map(|(p, v)| {
+                let skip = v.len().saturating_sub(keep);
+                (p, v.into_iter().skip(skip).collect())
+            })
+            .collect();
+        core.bans = snap.moderation;
+        if let (Some(l), Some(s)) = (core.linker.as_mut(), snap.links) {
+            l.tokens = s.tokens;
+            l.by_account = s.by_account;
+            l.last_seen = s.last_seen;
         }
-        let webhooks = Dispatcher::start(config.webhooks.clone(), metrics.clone());
+        let doc = |name: &str| snap.documents.get(name).map(String::as_str);
+        if let Some(s) = doc("population") {
+            let mut p: PopulationStats =
+                serde_json::from_str(s).map_err(|e| bad("population", e))?;
+            p.min_samples = engine_cfg.population.min_samples;
+            core.population = p;
+        }
+        if let Some(s) = doc("review") {
+            let r: ReviewFile = serde_json::from_str(s).map_err(|e| bad("review", e))?;
+            core.review = r.board;
+            core.review.config = config.review.board_config();
+            core.evidence = r.evidence;
+        }
+        if let Some(s) = doc("meta") {
+            let m: MetaFile = serde_json::from_str(s).map_err(|e| bad("meta", e))?;
+            core.next_action_id = m.next_action_id.max(1);
+        }
+        if let Some(s) = doc("guard") {
+            let f: GuardFile = serde_json::from_str(s).map_err(|e| bad("guard", e))?;
+            core.guard_seq = f.seqs;
+        }
+        if let Some(s) = doc("idempotency") {
+            idempotency
+                .load_json(s)
+                .map_err(|e| bad("idempotency", e))?;
+        }
+        let webhooks = Dispatcher::start(hooks, metrics.clone());
         let guard_keys = config
             .guard
             .keys
@@ -313,8 +320,7 @@ impl App {
                     .map(|v| (k.id.clone(), v))
             })
             .collect();
-        let rates = config
-            .keys
+        let rates = key_records
             .iter()
             .map(|k| {
                 (
@@ -327,7 +333,8 @@ impl App {
             })
             .collect();
         Ok(App {
-            keys: KeyStore::new(&config.keys),
+            keys: KeyStore::from_records(&key_records),
+            storage,
             verifier_config: config.client.verifier_config(),
             stream: Hub::new(config.stream.max_clients, config.stream.buffer),
             limiter: RateLimiter::default(),
@@ -758,6 +765,9 @@ impl App {
     /// `POST /v1/players/{player}/clear`: appeal granted.
     pub fn clear(&self, player: PlayerId, actor: &str) {
         let had = Self::clear_locked(&mut self.lock(), player);
+        if let Err(e) = self.storage.delete_player(player) {
+            eprintln!("valkyr: {e}");
+        }
         self.audit(
             actor,
             "player.clear",
@@ -1080,70 +1090,66 @@ impl App {
         before - core.matches.len()
     }
 
-    /// Writes the trust ledger, population baselines, review board and
-    /// action cursor to `state_dir` (no-op without one).
+    /// Saves the trust ledger and verdict history, moderation records,
+    /// account links, population baselines, review board and the other
+    /// counters to the `[storage]` backend. Only changed rows are written.
     ///
     /// # Errors
-    /// I/O failures.
+    /// Storage failures.
     pub fn save_state(&self) -> Result<(), String> {
-        let Some(dir) = &self.config.server.state_dir else {
-            return Ok(());
-        };
-        let (ledger, population, review, meta, moderation, links, guard) = {
+        let snap = {
             let core = self.lock();
-            let enc = |r: serde_json::Result<Vec<u8>>| r.map_err(|e| e.to_string());
-            let links = match &core.linker {
-                Some(l) => Some(enc(serde_json::to_vec(&LinksFileRef {
-                    tokens: &l.tokens,
-                    by_account: &l.by_account,
-                    last_seen: &l.last_seen,
-                }))?),
-                None => None,
-            };
-            (
-                enc(serde_json::to_vec(&core.ledger))?,
-                enc(serde_json::to_vec(&core.population))?,
-                enc(serde_json::to_vec(&ReviewFileRef {
+            let enc = |r: serde_json::Result<String>| r.map_err(|e| e.to_string());
+            let mut documents = BTreeMap::new();
+            documents.insert(
+                "population".into(),
+                enc(serde_json::to_string(&core.population))?,
+            );
+            documents.insert(
+                "review".into(),
+                enc(serde_json::to_string(&ReviewFileRef {
                     board: &core.review,
                     evidence: &core.evidence,
                 }))?,
-                enc(serde_json::to_vec(&MetaFile {
+            );
+            documents.insert(
+                "meta".into(),
+                enc(serde_json::to_string(&MetaFile {
                     next_action_id: core.next_action_id,
                 }))?,
-                enc(serde_json::to_vec(&core.bans))?,
-                links,
-                enc(serde_json::to_vec(&GuardFileRef {
+            );
+            documents.insert(
+                "guard".into(),
+                enc(serde_json::to_string(&GuardFileRef {
                     seqs: &core.guard_seq,
                 }))?,
-            )
+            );
+            Snapshot {
+                trust: core.ledger.players.clone(),
+                history: core
+                    .history
+                    .iter()
+                    .map(|(p, h)| (*p, h.iter().cloned().collect()))
+                    .collect(),
+                moderation: core.bans.clone(),
+                links: core.linker.as_ref().map(|l| LinkState {
+                    tokens: l.tokens.clone(),
+                    by_account: l.by_account.clone(),
+                    last_seen: l.last_seen.clone(),
+                }),
+                documents,
+            }
         };
+        let mut snap = snap;
         let idem = self.idempotency.to_json().map_err(|e| e.to_string())?;
-        std::fs::create_dir_all(dir).map_err(|e| e.to_string())?;
-        let mut files = vec![
-            ("ledger.json", ledger),
-            ("population.json", population),
-            ("review.json", review),
-            ("meta.json", meta),
-            ("moderation.json", moderation),
-            ("guard.json", guard),
-            ("idempotency.json", idem),
-        ];
-        if let Some(l) = links {
-            files.push(("links.json", l));
-        }
-        for (name, data) in files {
-            write_atomic(&dir.join(name), &data)
-                .map_err(|e| format!("cannot write {}: {e}", dir.join(name).display()))?;
-        }
-        Ok(())
+        snap.documents.insert(
+            "idempotency".into(),
+            String::from_utf8_lossy(&idem).into_owned(),
+        );
+        self.storage
+            .save(&snap, self.now())
+            .map_err(|e| e.to_string())
     }
-}
-
-#[derive(Serialize)]
-struct LinksFileRef<'a> {
-    tokens: &'a BTreeMap<String, std::collections::BTreeSet<u64>>,
-    by_account: &'a BTreeMap<u64, std::collections::BTreeSet<(String, String)>>,
-    last_seen: &'a BTreeMap<u64, u64>,
 }
 
 #[derive(Serialize)]

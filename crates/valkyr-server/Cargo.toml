@@ -14,9 +14,11 @@ readme = "README.md"
 default-run = "valkyr-server"
 
 [features]
-default = ["sim"]
+default = ["sim", "postgres"]
 # Enables `valkyr simulate`, backed by the deterministic simulator crate.
 sim = ["dep:valkyr-sim"]
+# Enables the postgres storage backend (SQLite and files are always there).
+postgres = ["dep:postgres"]
 
 [dependencies]
 valkyr-core = { workspace = true }
@@ -30,6 +32,8 @@ ed25519-dalek = { workspace = true }
 tiny_http = { workspace = true }
 toml = { workspace = true }
 getrandom = { workspace = true }
+rusqlite = { version = "0.33", features = ["bundled"] }
+postgres = { version = "0.19", optional = true }
 
 [[bin]]
 name = "valkyr-server"

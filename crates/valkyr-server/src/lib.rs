@@ -20,8 +20,9 @@
 //! * a community review jury on top of [`valkyr_core::review::ReviewBoard`],
 //!   with a small web page at `/review`;
 //! * signed webhooks (HMAC-SHA256, see [`signature`]) delivered with retries;
-//! * Prometheus metrics, an append only audit log and optional state
-//!   persistence.
+//! * Prometheus metrics, an append only audit log and a [`storage`] layer
+//!   (SQLite by default, PostgreSQL, or JSON files) with embedded
+//!   migrations.
 //!
 //! The HTTP contract is documented in `docs/openapi.json` at the repository
 //! root. Start a server from code:
@@ -57,6 +58,7 @@ pub mod moderation;
 pub mod server;
 pub mod signature;
 pub mod state;
+pub mod storage;
 pub mod stream;
 pub mod types;
 pub mod ui;

@@ -5,7 +5,7 @@
 //! `docs/config.example.toml` or run `valkyr init` for a commented example.
 
 use crate::auth::Role;
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use std::fmt;
 use std::path::{Path, PathBuf};
 use valkyr_client::{Hex32, VerifierConfig};
@@ -47,6 +47,9 @@ pub struct ServerConfig {
     /// Server-Sent Events stream for dashboards.
     #[serde(default)]
     pub stream: StreamSection,
+    /// `[storage]`.
+    #[serde(default)]
+    pub storage: StorageSection,
 }
 
 /// `[server]` section.
@@ -169,7 +172,7 @@ impl KeyConfig {
 }
 
 /// Body format of a webhook.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Deserialize)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum WebhookFormat {
     /// The valkyr envelope `{"id","type","created_ms","data"}`.
@@ -181,7 +184,7 @@ pub enum WebhookFormat {
 }
 
 /// One `[[webhooks]]` entry.
-#[derive(Clone, Debug, Deserialize)]
+#[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct WebhookConfig {
     /// Name used in logs and metrics.
@@ -515,6 +518,69 @@ impl Default for StreamSection {
     }
 }
 
+/// Storage backend.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum StorageBackend {
+    /// One SQLite file in `state_dir` (in memory without a `state_dir`).
+    #[default]
+    Sqlite,
+    /// A PostgreSQL database, for production and for several servers.
+    Postgres,
+    /// JSON files in `state_dir`, as written by earlier versions.
+    Files,
+}
+
+impl StorageBackend {
+    /// Name as written in the configuration.
+    pub fn as_str(self) -> &'static str {
+        match self {
+            StorageBackend::Sqlite => "sqlite",
+            StorageBackend::Postgres => "postgres",
+            StorageBackend::Files => "files",
+        }
+    }
+}
+
+/// Environment variable holding the database URL.
+pub const DATABASE_URL_ENV: &str = "VALKYR_DATABASE_URL";
+
+/// `[storage]` section.
+#[derive(Clone, Debug, Default, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct StorageSection {
+    /// sqlite (default), postgres or files.
+    pub backend: StorageBackend,
+    /// Database URL. `VALKYR_DATABASE_URL` takes precedence when it names
+    /// the same kind of database; keep passwords in the environment.
+    /// sqlite: a path or `sqlite://path` (default `<state_dir>/valkyr.db`);
+    /// postgres: `postgres://user:password@host:5432/db`.
+    pub url: Option<String>,
+    /// PostgreSQL schema to use (created when missing). Default: the
+    /// connection's search path, normally `public`.
+    pub schema: Option<String>,
+}
+
+impl StorageSection {
+    /// The URL to use: the environment variable when it matches the
+    /// backend, else `url`.
+    pub fn resolved_url(&self) -> Option<String> {
+        let env = std::env::var(DATABASE_URL_ENV)
+            .ok()
+            .filter(|u| !u.trim().is_empty() && self.url_matches(u));
+        env.or_else(|| self.url.clone())
+    }
+
+    fn url_matches(&self, u: &str) -> bool {
+        let pg = u.starts_with("postgres://") || u.starts_with("postgresql://");
+        match self.backend {
+            StorageBackend::Postgres => pg,
+            StorageBackend::Sqlite => !pg,
+            StorageBackend::Files => false,
+        }
+    }
+}
+
 /// Invalid configuration.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ConfigError(pub String);
@@ -703,6 +769,19 @@ impl ServerConfig {
                     .into(),
             );
         }
+        if let Some(s) = &self.storage.schema {
+            let ok = !s.is_empty()
+                && s.len() <= 63
+                && s.bytes()
+                    .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'_')
+                && !s.as_bytes()[0].is_ascii_digit();
+            if !ok {
+                return err("storage.schema must be 1 to 63 of a-z, 0-9 and _".into());
+            }
+        }
+        if self.storage.backend == StorageBackend::Files && self.storage.url.is_some() {
+            return err("storage.url is not used by the files backend".into());
+        }
         Ok(())
     }
 }
@@ -793,7 +872,8 @@ min_poll_action = "kick"
 # The same action for the same player is queued again only after this long.
 action_cooldown_ms = 60000
 # Where the trust ledger, population baselines and review board are saved
-# (periodically and on shutdown). Remove the line to keep everything in memory.
+# (periodically and on shutdown) by the sqlite and files storage backends.
+# Without it the sqlite backend keeps everything in memory.
 state_dir = "valkyr-state"
 save_interval_secs = 60
 # Append only audit log (JSON lines). Defaults to <state_dir>/audit.jsonl.
@@ -944,6 +1024,19 @@ max_signals = 64
 max_clients = 16
 buffer = 256
 heartbeat_secs = 15
+
+# Where state lives: bans, appeals, trust and verdict history, the audit
+# log, API keys, webhooks, rule weights and linked accounts.
+#   sqlite   one file, <state_dir>/valkyr.db (zero config)
+#   postgres a shared database for production and networks of servers;
+#            the URL comes from VALKYR_DATABASE_URL (or url below), for
+#            example postgres://valkyr:password@db:5432/valkyr
+#   files    the JSON files of earlier versions in state_dir
+# Migrations are embedded and run on start or with `valkyr migrate`.
+[storage]
+backend = "sqlite"
+# url = "valkyr-state/valkyr.db"
+# schema = "valkyr"              # postgres only
 "#;
 
 #[cfg(test)]

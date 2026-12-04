@@ -26,7 +26,8 @@ min_poll_action = "kick"
 # The same action for the same player is queued again only after this long.
 action_cooldown_ms = 60000
 # Where the trust ledger, population baselines and review board are saved
-# (periodically and on shutdown). Remove the line to keep everything in memory.
+# (periodically and on shutdown) by the sqlite and files storage backends.
+# Without it the sqlite backend keeps everything in memory.
 state_dir = "valkyr-state"
 save_interval_secs = 60
 # Append only audit log (JSON lines). Defaults to <state_dir>/audit.jsonl.
@@ -177,3 +178,16 @@ max_signals = 64
 max_clients = 16
 buffer = 256
 heartbeat_secs = 15
+
+# Where state lives: bans, appeals, trust and verdict history, the audit
+# log, API keys, webhooks, rule weights and linked accounts.
+#   sqlite   one file, <state_dir>/valkyr.db (zero config)
+#   postgres a shared database for production and networks of servers;
+#            the URL comes from VALKYR_DATABASE_URL (or url below), for
+#            example postgres://valkyr:password@db:5432/valkyr
+#   files    the JSON files of earlier versions in state_dir
+# Migrations are embedded and run on start or with `valkyr migrate`.
+[storage]
+backend = "sqlite"
+# url = "valkyr-state/valkyr.db"
+# schema = "valkyr"              # postgres only

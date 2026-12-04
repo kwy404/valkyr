@@ -25,7 +25,10 @@ usage:
   valkyr init [--path valkyr.toml] [--force]
       write a commented example config with fresh random keys
   valkyr run [--config valkyr.toml]
-      run the server
+      run the server (applies pending database migrations first)
+  valkyr migrate [--config valkyr.toml] [--status]
+      apply pending database migrations of the [storage] backend, or with
+      --status only print the schema version
   valkyr simulate [--seed N] [--matches N]
       run the deterministic simulator and print its report
   valkyr verify-webhook --secret S --signature \"t=..,v1=..\" --body-file F [--now-ms N] [--tolerance-ms N]
@@ -49,7 +52,7 @@ pub struct Args {
 }
 
 /// Flags that take no value.
-const SWITCHES: &[&str] = &["force", "help"];
+const SWITCHES: &[&str] = &["force", "help", "status"];
 
 impl Args {
     /// Splits arguments into flags and positionals. `--name=value` and
@@ -174,6 +177,32 @@ fn run_inner(args: &[String], out: &mut dyn Write) -> Result<i32, String> {
             a.only(&["config"])?;
             let path = PathBuf::from(a.get("config").unwrap_or("valkyr.toml"));
             serve(&path, out)
+        }
+        "migrate" => {
+            a.only(&["config", "status"])?;
+            let path = PathBuf::from(a.get("config").unwrap_or("valkyr.toml"));
+            let cfg = ServerConfig::load(&path).map_err(|e| e.to_string())?;
+            let s = crate::storage::open(&cfg).map_err(|e| e.to_string())?;
+            let before = s.schema_version().map_err(|e| e.to_string())?;
+            let backend = cfg.storage.backend.as_str();
+            let latest = crate::storage::latest_version();
+            if a.has("status") {
+                w(
+                    out,
+                    &format!("{backend}: schema version {before}, latest {latest}\n"),
+                );
+                return Ok(if before == latest || backend == "files" {
+                    0
+                } else {
+                    1
+                });
+            }
+            let after = s.migrate().map_err(|e| e.to_string())?;
+            w(
+                out,
+                &format!("{backend}: schema version {before} -> {after} (latest {latest})\n"),
+            );
+            Ok(0)
         }
         "simulate" => {
             a.only(&["seed", "matches"])?;

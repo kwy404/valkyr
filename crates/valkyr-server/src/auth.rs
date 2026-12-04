@@ -119,6 +119,33 @@ impl KeyStore {
         }
     }
 
+    /// Builds the store from stored key records (SHA-256 digests). Unknown
+    /// role names are ignored.
+    pub fn from_records(keys: &[crate::storage::KeyRecord]) -> KeyStore {
+        KeyStore {
+            entries: keys
+                .iter()
+                .map(|k| {
+                    (
+                        k.key_sha256,
+                        Principal {
+                            name: k.name.clone(),
+                            roles: k
+                                .roles
+                                .iter()
+                                .filter_map(|r| {
+                                    serde_json::from_value(serde_json::Value::String(r.clone()))
+                                        .ok()
+                                })
+                                .collect(),
+                            juror: k.juror,
+                        },
+                    )
+                })
+                .collect(),
+        }
+    }
+
     /// Resolves the value of an `Authorization` header.
     ///
     /// # Errors
