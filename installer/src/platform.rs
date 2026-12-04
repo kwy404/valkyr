@@ -337,20 +337,30 @@ pub fn pick_folder(start: &Path, title: &str) -> Option<PathBuf> {
     )
     .ok();
     #[cfg(target_os = "macos")]
-    let out = Command::new("osascript")
-        .args([
-            "-e",
-            "on run argv",
-            "-e",
-            "POSIX path of (choose folder with prompt (item 1 of argv))",
-            "-e",
-            "end run",
-            title,
-        ])
-        .output()
-        .ok()
-        .filter(|o| o.status.success())
-        .map(|o| String::from_utf8_lossy(&o.stdout).trim().to_string());
+    let out = {
+        // The picker needs a folder that exists; the install folder usually
+        // does not yet, so open the nearest existing parent instead.
+        let from = start
+            .ancestors()
+            .find(|p| p.is_dir())
+            .map(|p| p.display().to_string())
+            .unwrap_or_else(|| "/".to_string());
+        Command::new("osascript")
+            .args([
+                "-e",
+                "on run argv",
+                "-e",
+                "POSIX path of (choose folder with prompt (item 1 of argv) default location (POSIX file (item 2 of argv)))",
+                "-e",
+                "end run",
+                title,
+                from.as_str(),
+            ])
+            .output()
+            .ok()
+            .filter(|o| o.status.success())
+            .map(|o| String::from_utf8_lossy(&o.stdout).trim().to_string())
+    };
     #[cfg(not(any(windows, target_os = "macos")))]
     let out = {
         let start_s = format!("{}/", start.display());
