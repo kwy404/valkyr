@@ -1,0 +1,61 @@
+# Builds the Windows kernel sensor with the WDK installed on the runner,
+# packages it (INF, catalog) and test signs it. The result is an unsigned
+# (test signed only) artifact: production signing is done by each studio
+# with its own certificate, see driver-sign.yml and docs/sign-and-ship.md.
+name: driver
+
+on:
+  push:
+    paths:
+      - "crates/valkyr-guard-kmdf/**"
+      - "crates/valkyr-sensor-proto/**"
+      - "crates/valkyr-driver-identity/**"
+      - ".github/workflows/driver.yml"
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  kmdf:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: pwsh
+        working-directory: valkyr-guard
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: valkyr-guard
+      - uses: actions/checkout@v4
+        with:
+          repository: kwy404/valkyr
+          path: valkyr
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Install the WDK when the image does not have it
+        run: |
+          $kits = "C:\Program Files (x86)\Windows Kits\10"
+          if (-not (Test-Path "$kits\Include\*\km\ntddk.h")) {
+            winget install --source winget --exact --id Microsoft.WindowsWDK.10.0.26100 --accept-package-agreements --accept-source-agreements --disable-interactivity
+          }
+          $ver = (Get-ChildItem "$kits\Include" | Where-Object { Test-Path "$($_.FullName)\km\ntddk.h" } | Sort-Object Name | Select-Object -Last 1).Name
+          if (-not $ver) { throw "WDK headers not found" }
+          "$kits\bin\$ver\x64" | Out-File -Append -Encoding utf8 $env:GITHUB_PATH
+          "$kits\bin\$ver\x86" | Out-File -Append -Encoding utf8 $env:GITHUB_PATH
+          Write-Host "WDK $ver"
+      - name: LLVM for bindgen
+        run: |
+          if (-not (Get-Command clang -ErrorAction SilentlyContinue)) { choco install llvm --no-progress -y }
+          "LIBCLANG_PATH=C:\Program Files\LLVM\bin" | Out-File -Append -Encoding utf8 $env:GITHUB_ENV
+      - name: Build (example identity, public development key)
+        working-directory: valkyr-guard/crates/valkyr-guard-kmdf
+        run: cargo build --release
+      - name: Package and test sign
+        working-directory: valkyr-guard/crates/valkyr-guard-kmdf
+        run: ./package.ps1 -Out ..\..\target\driver -TestSign
+      - uses: actions/upload-artifact@v4
+        with:
+          name: valkyr-guard-driver-test-signed
+          path: valkyr-guard/target/driver
+          if-no-files-found: error

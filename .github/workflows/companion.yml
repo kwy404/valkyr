@@ -1,0 +1,121 @@
+# Builds the companion app and the agent for Windows, macOS and Linux.
+# Code signing and notarization run only when the signing secrets exist
+# (in a studio's fork or caller repository); this project publishes the
+# unsigned artifacts only. See docs/sign-and-ship.md.
+name: companion
+
+on:
+  workflow_dispatch:
+  workflow_call:
+    secrets:
+      AZURE_KEY_VAULT_URI:
+        required: false
+      AZURE_CERT_NAME:
+        required: false
+      AZURE_TENANT_ID:
+        required: false
+      AZURE_CLIENT_ID:
+        required: false
+      AZURE_CLIENT_SECRET:
+        required: false
+      APPLE_CERT_P12_BASE64:
+        required: false
+      APPLE_CERT_PASSWORD:
+        required: false
+      APPLE_SIGNING_IDENTITY:
+        required: false
+      APPLE_ID:
+        required: false
+      APPLE_TEAM_ID:
+        required: false
+      APPLE_APP_PASSWORD:
+        required: false
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    env:
+      HAS_WIN_SIGN: ${{ secrets.AZURE_KEY_VAULT_URI != '' && secrets.AZURE_CERT_NAME != '' }}
+      HAS_APPLE_SIGN: ${{ secrets.APPLE_CERT_P12_BASE64 != '' && secrets.APPLE_SIGNING_IDENTITY != '' }}
+      HAS_NOTARY: ${{ secrets.APPLE_ID != '' && secrets.APPLE_APP_PASSWORD != '' }}
+    defaults:
+      run:
+        shell: bash
+        working-directory: valkyr-guard
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: valkyr-guard
+      - uses: actions/checkout@v4
+        with:
+          repository: kwy404/valkyr
+          path: valkyr
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Linux packages
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libgtk-3-dev libwebkit2gtk-4.1-dev libayatana-appindicator3-dev libxdo-dev
+      - name: Build
+        run: cargo build --release -p valkyr-tray -p valkyr-agent
+      - name: Collect
+        run: |
+          mkdir -p dist
+          for b in valkyr-tray valkyr-agent; do
+            if [ -f "target/release/$b.exe" ]; then cp "target/release/$b.exe" dist/; else cp "target/release/$b" dist/; fi
+          done
+      - name: Windows code signing (Azure Key Vault)
+        if: runner.os == 'Windows' && env.HAS_WIN_SIGN == 'true'
+        shell: pwsh
+        env:
+          AZURE_KEY_VAULT_URI: ${{ secrets.AZURE_KEY_VAULT_URI }}
+          AZURE_CERT_NAME: ${{ secrets.AZURE_CERT_NAME }}
+          AZURE_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
+          AZURE_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
+          AZURE_CLIENT_SECRET: ${{ secrets.AZURE_CLIENT_SECRET }}
+        run: |
+          dotnet tool install --global AzureSignTool
+          foreach ($f in Get-ChildItem dist\*.exe) {
+            AzureSignTool sign -kvu $env:AZURE_KEY_VAULT_URI -kvc $env:AZURE_CERT_NAME -kvt $env:AZURE_TENANT_ID -kvi $env:AZURE_CLIENT_ID -kvs $env:AZURE_CLIENT_SECRET -fd sha256 -tr http://timestamp.digicert.com -td sha256 $f.FullName
+            if ($LASTEXITCODE -ne 0) { throw "signing failed: $f" }
+          }
+      - name: macOS code signing (hardened runtime)
+        if: runner.os == 'macOS' && env.HAS_APPLE_SIGN == 'true'
+        env:
+          APPLE_CERT_P12_BASE64: ${{ secrets.APPLE_CERT_P12_BASE64 }}
+          APPLE_CERT_PASSWORD: ${{ secrets.APPLE_CERT_PASSWORD }}
+          APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
+        run: |
+          KEYCHAIN="$RUNNER_TEMP/sign.keychain-db"
+          KCPASS="$(uuidgen)"
+          echo "$APPLE_CERT_P12_BASE64" | base64 --decode > "$RUNNER_TEMP/cert.p12"
+          security create-keychain -p "$KCPASS" "$KEYCHAIN"
+          security set-keychain-settings -lut 3600 "$KEYCHAIN"
+          security unlock-keychain -p "$KCPASS" "$KEYCHAIN"
+          security import "$RUNNER_TEMP/cert.p12" -k "$KEYCHAIN" -P "$APPLE_CERT_PASSWORD" -T /usr/bin/codesign
+          security list-keychains -d user -s "$KEYCHAIN" $(security list-keychains -d user | tr -d '"')
+          security set-key-partition-list -S apple-tool:,apple: -s -k "$KCPASS" "$KEYCHAIN"
+          for f in dist/*; do
+            codesign --force --options runtime --timestamp --sign "$APPLE_SIGNING_IDENTITY" "$f"
+          done
+          rm -f "$RUNNER_TEMP/cert.p12"
+      - name: macOS notarization
+        if: runner.os == 'macOS' && env.HAS_APPLE_SIGN == 'true' && env.HAS_NOTARY == 'true'
+        env:
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          APPLE_APP_PASSWORD: ${{ secrets.APPLE_APP_PASSWORD }}
+        run: |
+          ditto -c -k --keepParent dist valkyr-companion.zip
+          xcrun notarytool submit valkyr-companion.zip --apple-id "$APPLE_ID" --team-id "$APPLE_TEAM_ID" --password "$APPLE_APP_PASSWORD" --wait
+      - uses: actions/upload-artifact@v4
+        with:
+          name: companion-${{ runner.os }}
+          path: valkyr-guard/dist

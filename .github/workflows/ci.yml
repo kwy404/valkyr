@@ -1,0 +1,51 @@
+# Check, lint and test the workspace on Windows, Linux and macOS.
+# The crates depend on the main valkyr repository by path, so it is checked
+# out next to this one.
+name: ci
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        working-directory: valkyr-guard
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: valkyr-guard
+      - uses: actions/checkout@v4
+        with:
+          repository: kwy404/valkyr
+          path: valkyr
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy, rustfmt
+      - name: Linux packages for the tray (GTK, WebKitGTK, app indicator)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libgtk-3-dev libwebkit2gtk-4.1-dev libayatana-appindicator3-dev libxdo-dev
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: valkyr-guard
+      - name: Format
+        if: runner.os == 'Linux'
+        run: cargo fmt --all -- --check
+      - name: Clippy
+        run: cargo clippy --workspace --all-targets -- -D warnings
+      - name: Test
+        run: cargo test --workspace
