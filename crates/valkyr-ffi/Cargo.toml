@@ -1,6 +1,7 @@
 [package]
 name = "valkyr-ffi"
 description = "C ABI for valkyr (cdylib and staticlib) with a C header for Unity, Unreal, Godot and custom engines"
+readme = "../../README.md"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

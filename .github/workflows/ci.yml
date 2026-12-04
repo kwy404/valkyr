@@ -77,7 +77,9 @@ jobs:
 
       - name: Docs site check
         if: ${{ runner.os == 'Linux' && !matrix.msrv && hashFiles('scripts/build-site.mjs') != '' }}
-        run: node scripts/build-site.mjs --check
+        run: |
+          npm ci --prefix site
+          node scripts/build-site.mjs --check
 
   # Storage tests against a real PostgreSQL (the default test run covers
   # SQLite and the file backend).

@@ -1,6 +1,7 @@
 [package]
 name = "valkyr-sim"
 description = "Deterministic simulation of honest and cheating players used to evaluate valkyr"
+readme = "RESULTS.md"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

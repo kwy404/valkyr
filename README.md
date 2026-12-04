@@ -50,7 +50,7 @@ Website and docs: https://kwy404.github.io/valkyr/
 
 ## Why valkyr
 
-Most anti-cheat products are closed, expensive, tied to one platform, or ask players to install a kernel driver they cannot inspect. Many communities that run their own servers get none of them. valkyr is for:
+Many anti-cheat systems are closed, licensed per title, tied to one platform, or ask players to install a kernel driver they cannot inspect, and many communities that run their own servers cannot use them at all. valkyr is for:
 
 - **Indie studios** that ship a multiplayer game without a budget for a commercial anti-cheat.
 - **Private and community servers** (survival, sandbox, shooters) whose operators control the server but not the client.
@@ -241,24 +241,23 @@ A larger catalog lives in the separate [valkyr-integrations](https://github.com/
 ## Architecture
 
 ```text
- game client                       game server (authority)                       valkyr
-+---------------------+   input   +---------------------------+   events    +----------------------------------+
-| game                |---------->| simulation, hit checks    |------------>| valkyr-core Engine               |
-|  + valkyr-client    |           |  + bridge, SDK or library |  (HTTP or   |  movement  view  combat  aim     |
-|    (optional)       |           |                           |  in process)|  info  network  economy  state   |
-+---------------------+           +---------------------------+             |  aim.model  aim.seq  stats       |
-     |  signed heartbeats              ^          |                         |             | flags              |
-     |  (hints, relayed by             |          |  culled state           |             v                    |
-     |   the game server)              |          |  (what the client may   |  trust ledger (Bayesian, decay)  |
-     +-------------------------------->+          |   see or hear)          |             | verdicts           |
-                                       |          v                         |             v                    |
-     valkyr-guard (separate, opt in)   |     game client                    |  policy: log, review,            |
-     signed guard signals (hints) -----+-----------------------------------> |  shadow_queue, kick, restrict    |
-                                       |                                    +-------------+--------------------+
-                                       |  actions (poll GET /v1/actions                   |
-                                       +---- or webhooks)                                 v
-                                                                 webhooks, action queue, bans and appeals,
-                                                                 review jury, audit log, SSE stream, metrics
+ game server (authority)              valkyr (library in process, or valkyr-server over HTTP)
++---------------------------+  events  +-----------------------------------------------------------+
+| simulation, hit checks    |--------->| detectors: movement, view, combat, aim, info, network,    |
+| + bridge, SDK or library  |          | economy, state, aim.model, aim.seq, stats, accounts       |
++---------------------------+          |      | flags (rule, measured values, limits)              |
+     ^          |                      |      v                                                    |
+     |          | culled state:        | trust ledger: Bayesian log odds, decay, groups, caps      |
+     |          | only what each       |      | verdicts (probability, action, explanation)        |
+     |          | client may see/hear  |      v                                                    |
+     |          v                      | policy: log, review, shadow_queue, kick, restrict         |
+     |    game clients                 +------+----------------------------------------------------+
+     |    + valkyr-client (optional):         |
+     |      signed heartbeats, relayed by     +--> action queue (GET /v1/actions), signed webhooks,
+     |      the game server as client hints   |    bans and appeals, review jury, audit log,
+     |    + valkyr-guard (separate, opt in):  |    SSE stream, Prometheus metrics
+     |      signed guard signals as hints     |
+     +----------------------------------------+  actions back to the game server
 ```
 
 ## Detectors

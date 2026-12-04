@@ -73,7 +73,7 @@ export function buildDocs(S, put) {
       let toc;
       let fallback = false;
       if (p.game) ({ html: bodyHtml, toc } = gamePage(S, t, L, p.game, hooks));
-      else if (p.slug === 'changelog' && S.data.changelog) {
+      else if (p.slug === 'changelog' && S.data.changelog && (L.code === 'en' || p.c.fallback)) {
         const body = S.data.changelog.replace(/^#\s+.*\n/, '');
         ({ html: bodyHtml, toc } = render(body, hooks));
         fallback = L.code !== 'en';
