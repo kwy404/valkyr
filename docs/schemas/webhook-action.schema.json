@@ -1,0 +1,115 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://kwy404.github.io/valkyr/schemas/webhook-action.schema.json",
+  "title": "valkyr action webhook",
+  "description": "Body of a json format webhook with Valkyr-Event: action (kick, restrict or ban decisions).",
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^evt_[0-9a-f]{32}$"
+    },
+    "type": {
+      "const": "action"
+    },
+    "created_ms": {
+      "type": "integer",
+      "format": "uint64",
+      "minimum": 0
+    },
+    "data": {
+      "$ref": "#/$defs/ActionItem"
+    }
+  },
+  "required": [
+    "id",
+    "type",
+    "created_ms",
+    "data"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "Action": {
+      "enum": [
+        "none",
+        "log",
+        "review",
+        "shadow_queue",
+        "kick",
+        "restrict",
+        "ban"
+      ],
+      "description": "Ordered from weakest to strongest."
+    },
+    "ActionItem": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0
+        },
+        "player": {
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0
+        },
+        "action": {
+          "$ref": "#/$defs/Action"
+        },
+        "reason": {
+          "type": "string"
+        },
+        "match_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "at_ms": {
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "id",
+        "player",
+        "action",
+        "reason",
+        "match_id",
+        "at_ms"
+      ],
+      "description": "An enforcement decision (polling queue entry and `action` webhook data).",
+      "examples": [
+        {
+          "id": 12,
+          "player": 7,
+          "action": "kick",
+          "reason": "kick: probability 0.971 from 2 rule(s) (view.pitch, movement.speed)",
+          "match_id": "m1",
+          "at_ms": 1764849600000
+        }
+      ]
+    }
+  },
+  "examples": [
+    {
+      "id": "evt_0123456789abcdef0123456789abcdef",
+      "type": "action",
+      "created_ms": 1764849600000,
+      "data": {
+        "id": 12,
+        "player": 7,
+        "action": "kick",
+        "reason": "kick: probability 0.971 from 2 rule(s) (view.pitch, movement.speed)",
+        "match_id": "m1",
+        "at_ms": 1764849600000
+      }
+    }
+  ]
+}

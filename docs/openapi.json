@@ -1,0 +1,4978 @@
+{
+  "openapi": "3.1.0",
+  "jsonSchemaDialect": "https://json-schema.org/draft/2020-12/schema",
+  "info": {
+    "title": "valkyr-server API",
+    "version": "0.1.0",
+    "summary": "Open anti-cheat for every game. No kernel driver, no spying.",
+    "description": "HTTP JSON API of the standalone valkyr service. All bodies are UTF-8 JSON. Errors use {\"error\":{\"code\",\"message\"}}. Authenticate with `Authorization: Bearer <key>`; each key has roles (ingest, read, review, admin; admin implies all). The trust ledger, verdict history, action queue and review board use the server wall clock in Unix milliseconds; match engines use the server_time_ms the game sends.",
+    "license": {
+      "name": "MIT OR Apache-2.0",
+      "identifier": "MIT OR Apache-2.0"
+    }
+  },
+  "servers": [
+    {
+      "url": "http://127.0.0.1:7420",
+      "description": "Default bind address"
+    }
+  ],
+  "tags": [
+    {
+      "name": "telemetry"
+    },
+    {
+      "name": "players"
+    },
+    {
+      "name": "sessions"
+    },
+    {
+      "name": "review"
+    },
+    {
+      "name": "ops"
+    }
+  ],
+  "paths": {
+    "/v1/matches/{match_id}/events": {
+      "post": {
+        "operationId": "ingestEvents",
+        "summary": "Submit telemetry",
+        "tags": [
+          "telemetry"
+        ],
+        "description": "Runs the match engine on each event in order and feeds the flags to the global trust ledger. At most 5000 events (server.max_events_per_batch) per batch.",
+        "x-valkyr-role": "ingest",
+        "parameters": [
+          {
+            "name": "match_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9._:-]{1,128}$"
+            },
+            "description": "Match id chosen by the game. Created on first use."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EventBatch"
+              },
+              "example": {
+                "events": [
+                  {
+                    "type": "frame",
+                    "player": 7,
+                    "seq": 1,
+                    "client_time_ms": 0,
+                    "server_time_ms": 30,
+                    "position": {
+                      "x": 0.0,
+                      "y": 0.0,
+                      "z": 0.0
+                    },
+                    "yaw": 0.0,
+                    "pitch": 0.0,
+                    "on_ground": true,
+                    "jump": false
+                  },
+                  {
+                    "type": "shot",
+                    "player": 7,
+                    "server_time_ms": 1200,
+                    "client_time_ms": 1170,
+                    "weapon": 1,
+                    "yaw": 90.0,
+                    "pitch": -2.5,
+                    "target": 8,
+                    "bone": "head",
+                    "latency_ms": 35
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EventsResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid JSON, parameters or values.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or unknown key.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The key lacks the required role.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Body or batch too large.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Capacity limit reached.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/v1/matches/{match_id}/world": {
+      "put": {
+        "operationId": "setWorld",
+        "summary": "Declare level geometry",
+        "tags": [
+          "telemetry"
+        ],
+        "x-valkyr-role": "ingest",
+        "parameters": [
+          {
+            "name": "match_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9._:-]{1,128}$"
+            },
+            "description": "Match id chosen by the game. Created on first use."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/World"
+              },
+              "example": {
+                "colliders": [
+                  {
+                    "min": {
+                      "x": 0,
+                      "y": 0,
+                      "z": 0
+                    },
+                    "max": {
+                      "x": 4,
+                      "y": 3,
+                      "z": 1
+                    }
+                  }
+                ],
+                "occluders": [],
+                "floor_y": 0.0
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Done, no body."
+          },
+          "400": {
+            "description": "Invalid JSON, parameters or values.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or unknown key.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The key lacks the required role.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Capacity limit reached.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/v1/matches/{match_id}/end": {
+      "post": {
+        "operationId": "endMatch",
+        "summary": "End a match",
+        "tags": [
+          "telemetry"
+        ],
+        "description": "Ingests a match_end event, returns the per player reports and drops the match engine. Trust persists in the global ledger.",
+        "x-valkyr-role": "ingest",
+        "parameters": [
+          {
+            "name": "match_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9._:-]{1,128}$"
+            },
+            "description": "Match id chosen by the game. Created on first use."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EndResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or unknown key.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The key lacks the required role.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/v1/actions": {
+      "get": {
+        "operationId": "pollActions",
+        "summary": "Poll the enforcement queue",
+        "tags": [
+          "telemetry"
+        ],
+        "description": "Actions at or above server.min_poll_action (default kick), oldest first, with id greater than since. The same action for the same player is queued again only after server.action_cooldown_ms.",
+        "x-valkyr-role": "ingest",
+        "parameters": [
+          {
+            "name": "since",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "uint64",
+              "minimum": 0
+            },
+            "description": "Cursor from the previous poll (0 at start)."
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1000,
+              "default": 100
+            },
+            "description": "Maximum entries."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ActionsResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid JSON, parameters or values.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or unknown key.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The key lacks the required role.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/v1/players/{player}/trust": {
+      "get": {
+        "operationId": "getTrust",
+        "summary": "Trust report",
+        "tags": [
+          "players"
+        ],
+        "x-valkyr-role": "read",
+        "parameters": [
+          {
+            "name": "player",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "uint64",
+              "minimum": 0
+            },
+            "description": "Player id."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TrustReport"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid JSON, parameters or values.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or unknown key.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The key lacks the required role.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/v1/players/{player}/verdicts": {
+      "get": {
+        "operationId": "getVerdicts",
+        "summary": "Verdict history, newest first",
+        "tags": [
+          "players"
+        ],
+        "x-valkyr-role": "read",
+        "parameters": [
+          {
+            "name": "player",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "uint64",
+              "minimum": 0
+            },
+            "description": "Player id."
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1000,
+              "default": 50
+            },
+            "description": "Maximum entries."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VerdictsResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid JSON, parameters or values.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or unknown key.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The key lacks the required role.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/v1/players/{player}/evidence": {
+      "get": {
+        "operationId": "getEvidence",
+        "summary": "Evidence bundle",
+        "tags": [
+          "players"
+        ],
+        "x-valkyr-role": "read",
+        "parameters": [
+          {
+            "name": "player",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "uint64",
+              "minimum": 0
+            },
+            "description": "Player id."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EvidenceBundle"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid JSON, parameters or values.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or unknown key.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The key lacks the required role.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/v1/players/{player}/clear": {
+      "post": {
+        "operationId": "clearPlayer",
+        "summary": "Grant an appeal",
+        "tags": [
+          "players"
+        ],
+        "description": "Clears the player's trust record and verdict history. Audit logged.",
+        "x-valkyr-role": "admin",
+        "parameters": [
+          {
+            "name": "player",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "uint64",
+              "minimum": 0
+            },
+            "description": "Player id."
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Done, no body."
+          },
+          "400": {
+            "description": "Invalid JSON, parameters or values.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or unknown key.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The key lacks the required role.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/v1/sessions": {
+      "post": {
+        "operationId": "openSession",
+        "summary": "Open a client session",
+        "tags": [
+          "sessions"
+        ],
+        "description": "Verifies the hello against the [client] policy and returns the first challenge.",
+        "x-valkyr-role": "ingest",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SessionRequest"
+              },
+              "example": {
+                "player": 7,
+                "hello": {
+                  "client_key": "3d4017c3e843895a92b70aa74d1b7ebc9c982ccf2ec4968cc0cd55f12af4660c",
+                  "build_hash": "4242424242424242424242424242424242424242424242424242424242424242",
+                  "manifest_root": "2424242424242424242424242424242424242424242424242424242424242424",
+                  "protocol": 1
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid JSON, parameters or values.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or unknown key.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The key lacks the required role.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Capacity limit reached.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/v1/sessions/{session_id}/heartbeat": {
+      "post": {
+        "operationId": "heartbeat",
+        "summary": "Verify a heartbeat",
+        "tags": [
+          "sessions"
+        ],
+        "description": "Problems and raised signals become a client event for the player (rules client.problem and client.signal) fed to the trust ledger.",
+        "x-valkyr-role": "ingest",
+        "parameters": [
+          {
+            "name": "session_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Session id."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HeartbeatRequest"
+              },
+              "example": {
+                "heartbeat": {
+                  "session_id": "5f0c6e1f2a9b4d7e8c3a1b2c3d4e5f60",
+                  "counter": 1,
+                  "nonce": "1111111111111111111111111111111111111111111111111111111111111111",
+                  "client_time_ms": 1764849600100,
+                  "monotonic_ms": 5000,
+                  "build_hash": "4242424242424242424242424242424242424242424242424242424242424242",
+                  "manifest_root": "2424242424242424242424242424242424242424242424242424242424242424",
+                  "code_hash": null,
+                  "signals": {
+                    "debugger": "clear",
+                    "hardware_breakpoints": "clear",
+                    "timing_anomaly": "clear",
+                    "hypervisor": "clear",
+                    "preload_env": "unsupported",
+                    "unexpected_modules": {
+                      "status": "not_checked",
+                      "count": 0,
+                      "name_hashes": []
+                    },
+                    "overlay_windows": {
+                      "status": "not_checked",
+                      "windows": []
+                    },
+                    "clock": {
+                      "status": "clear",
+                      "wall_jumps": 0,
+                      "max_wall_jump_ms": 0,
+                      "speed_ppm": 1000120
+                    },
+                    "code_drift": "clear"
+                  },
+                  "next_key": null,
+                  "signature": "abababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababab"
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HeartbeatResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid JSON, parameters or values.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or unknown key.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The key lacks the required role.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/v1/review/jurors": {
+      "post": {
+        "operationId": "addJuror",
+        "summary": "Add or update a juror",
+        "tags": [
+          "review"
+        ],
+        "x-valkyr-role": "admin",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/JurorRequest"
+              },
+              "example": {
+                "id": 42,
+                "weight": 0.8
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Done, no body."
+          },
+          "400": {
+            "description": "Invalid JSON, parameters or values.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or unknown key.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The key lacks the required role.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/v1/review/cases": {
+      "post": {
+        "operationId": "openCase",
+        "summary": "Open a review case",
+        "tags": [
+          "review"
+        ],
+        "description": "Snapshots the suspect's evidence bundle and draws a jury.",
+        "x-valkyr-role": "admin",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CaseRequest"
+              },
+              "example": {
+                "player": 7,
+                "gold": null
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CaseCreated"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid JSON, parameters or values.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or unknown key.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The key lacks the required role.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict with the current state.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      },
+      "get": {
+        "operationId": "listCases",
+        "summary": "Cases assigned to a juror",
+        "tags": [
+          "review"
+        ],
+        "x-valkyr-role": "review",
+        "parameters": [
+          {
+            "name": "juror",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "uint64",
+              "minimum": 0
+            },
+            "description": "Juror id. Optional for keys bound to a juror (must match), required for unbound review keys, optional for admins (all cases)."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CaseList"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid JSON, parameters or values.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or unknown key.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The key lacks the required role.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/v1/review/cases/{case_id}": {
+      "get": {
+        "operationId": "getCase",
+        "summary": "Case and evidence",
+        "tags": [
+          "review"
+        ],
+        "description": "Votes stay hidden while the case is open. A juror must be assigned to the case.",
+        "x-valkyr-role": "review",
+        "parameters": [
+          {
+            "name": "case_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "uint64",
+              "minimum": 0
+            },
+            "description": "Case id."
+          },
+          {
+            "name": "juror",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "uint64",
+              "minimum": 0
+            },
+            "description": "Juror id. Optional for keys bound to a juror (must match), required for unbound review keys, optional for admins (all cases)."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CaseDetail"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid JSON, parameters or values.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or unknown key.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The key lacks the required role.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/v1/review/cases/{case_id}/votes": {
+      "post": {
+        "operationId": "vote",
+        "summary": "Cast a vote",
+        "tags": [
+          "review"
+        ],
+        "description": "One vote per juror and case.",
+        "x-valkyr-role": "review",
+        "parameters": [
+          {
+            "name": "case_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "uint64",
+              "minimum": 0
+            },
+            "description": "Case id."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VoteRequest"
+              },
+              "example": {
+                "juror": 42,
+                "choice": "cheating"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Done, no body."
+          },
+          "400": {
+            "description": "Invalid JSON, parameters or values.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or unknown key.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The key lacks the required role.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict with the current state.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/v1/review/cases/{case_id}/close": {
+      "post": {
+        "operationId": "closeCase",
+        "summary": "Close a case",
+        "tags": [
+          "review"
+        ],
+        "description": "Tallies weighted votes, grades jurors and sends the review.closed webhook.",
+        "x-valkyr-role": "admin",
+        "parameters": [
+          {
+            "name": "case_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "uint64",
+              "minimum": 0
+            },
+            "description": "Case id."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CaseOutcome"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or unknown key.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The key lacks the required role.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict with the current state.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/v1/review/collusion": {
+      "get": {
+        "operationId": "collusion",
+        "summary": "Juror pairs voting together against the majority",
+        "tags": [
+          "review"
+        ],
+        "x-valkyr-role": "admin",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CollusionResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or unknown key.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The key lacks the required role.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/v1/health": {
+      "get": {
+        "operationId": "health",
+        "summary": "Health check",
+        "tags": [
+          "ops"
+        ],
+        "description": "No key needed.",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Health"
+                }
+              }
+            }
+          }
+        },
+        "security": []
+      }
+    },
+    "/v1/audit": {
+      "get": {
+        "operationId": "audit",
+        "summary": "Audit log tail, newest first",
+        "tags": [
+          "ops"
+        ],
+        "description": "The full log is an append only JSON lines file on disk.",
+        "x-valkyr-role": "admin",
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 10000,
+              "default": 100
+            },
+            "description": "Maximum entries."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuditResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid JSON, parameters or values.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or unknown key.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The key lacks the required role.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/metrics": {
+      "get": {
+        "operationId": "metrics",
+        "summary": "Prometheus metrics",
+        "tags": [
+          "ops"
+        ],
+        "description": "Text exposition format: valkyr_events_total, valkyr_verdicts_total{action}, valkyr_flags_total{rule}, valkyr_webhook_deliveries_total{status}, valkyr_http_responses_total{code}, valkyr_matches_active, valkyr_sessions_active, valkyr_ingest_seconds (histogram). Needs `Authorization: Bearer <metrics_token>` only when server.metrics_token is set.",
+        "responses": {
+          "200": {
+            "description": "Metrics.",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or unknown key.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {},
+          {
+            "metricsToken": []
+          }
+        ]
+      }
+    },
+    "/review": {
+      "get": {
+        "operationId": "reviewPage",
+        "summary": "Review jury web page",
+        "tags": [
+          "review"
+        ],
+        "description": "Self contained HTML page. It loads only the pinned Monsoon stylesheet and Voodoo.js script from cdn.jsdelivr.net and calls this API with the juror's key.",
+        "responses": {
+          "200": {
+            "description": "HTML.",
+            "content": {
+              "text/html": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "security": []
+      }
+    }
+  },
+  "webhooks": {
+    "verdict": {
+      "post": {
+        "operationId": "webhook_verdict",
+        "summary": "verdict event",
+        "description": "Every verdict whose action is at least the webhook's min_action (default review).",
+        "parameters": [
+          {
+            "name": "Valkyr-Event",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "const": "verdict"
+            }
+          },
+          {
+            "name": "Valkyr-Delivery",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^dlv_[0-9a-f]{32}$"
+            },
+            "description": "Stable across retries."
+          },
+          {
+            "name": "Valkyr-Signature",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^t=[0-9]+(,v1=[0-9a-f]{64})+$"
+            },
+            "description": "t=<unix ms>,v1=<hex HMAC-SHA256(secret, \"<t>.<raw body>\")>. Reject when |now - t| > 5 minutes."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/WebhookEnvelope"
+                  },
+                  {
+                    "properties": {
+                      "type": {
+                        "const": "verdict"
+                      },
+                      "data": {
+                        "$ref": "#/components/schemas/VerdictData"
+                      }
+                    }
+                  }
+                ]
+              },
+              "example": {
+                "id": "evt_0123456789abcdef0123456789abcdef",
+                "type": "verdict",
+                "created_ms": 1764849600000,
+                "data": {
+                  "match_id": "m1",
+                  "verdict": {
+                    "player": 7,
+                    "server_time_ms": 1764849600000,
+                    "flags": [
+                      {
+                        "rule": "movement.speed",
+                        "category": "movement",
+                        "player": 7,
+                        "server_time_ms": 1030,
+                        "severity": 0.8,
+                        "summary": "moved at 20.0 m/s, limit 7.5 m/s",
+                        "evidence": [
+                          {
+                            "name": "horizontal_speed",
+                            "observed": 20.0,
+                            "limit": 7.5,
+                            "unit": "m/s"
+                          }
+                        ]
+                      }
+                    ],
+                    "probability": 0.9712,
+                    "trust": 2.88,
+                    "action": "kick",
+                    "reason": "kick: probability 0.971 from 2 rule(s) (view.pitch, movement.speed)"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "2XX": {
+            "description": "Delivered."
+          },
+          "5XX": {
+            "description": "Retried with exponential backoff."
+          },
+          "429": {
+            "description": "Retried."
+          }
+        }
+      }
+    },
+    "action": {
+      "post": {
+        "operationId": "webhook_action",
+        "summary": "action event",
+        "description": "Enforcement decisions (kick, restrict, ban) at least min_action.",
+        "parameters": [
+          {
+            "name": "Valkyr-Event",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "const": "action"
+            }
+          },
+          {
+            "name": "Valkyr-Delivery",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^dlv_[0-9a-f]{32}$"
+            },
+            "description": "Stable across retries."
+          },
+          {
+            "name": "Valkyr-Signature",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^t=[0-9]+(,v1=[0-9a-f]{64})+$"
+            },
+            "description": "t=<unix ms>,v1=<hex HMAC-SHA256(secret, \"<t>.<raw body>\")>. Reject when |now - t| > 5 minutes."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/WebhookEnvelope"
+                  },
+                  {
+                    "properties": {
+                      "type": {
+                        "const": "action"
+                      },
+                      "data": {
+                        "$ref": "#/components/schemas/ActionItem"
+                      }
+                    }
+                  }
+                ]
+              },
+              "example": {
+                "id": "evt_0123456789abcdef0123456789abcdef",
+                "type": "action",
+                "created_ms": 1764849600000,
+                "data": {
+                  "id": 12,
+                  "player": 7,
+                  "action": "kick",
+                  "reason": "kick: probability 0.971 from 2 rule(s) (view.pitch, movement.speed)",
+                  "match_id": "m1",
+                  "at_ms": 1764849600000
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "2XX": {
+            "description": "Delivered."
+          },
+          "5XX": {
+            "description": "Retried with exponential backoff."
+          },
+          "429": {
+            "description": "Retried."
+          }
+        }
+      }
+    },
+    "review.closed": {
+      "post": {
+        "operationId": "webhook_review_closed",
+        "summary": "review.closed event",
+        "description": "A review case was closed.",
+        "parameters": [
+          {
+            "name": "Valkyr-Event",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "const": "review.closed"
+            }
+          },
+          {
+            "name": "Valkyr-Delivery",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^dlv_[0-9a-f]{32}$"
+            },
+            "description": "Stable across retries."
+          },
+          {
+            "name": "Valkyr-Signature",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^t=[0-9]+(,v1=[0-9a-f]{64})+$"
+            },
+            "description": "t=<unix ms>,v1=<hex HMAC-SHA256(secret, \"<t>.<raw body>\")>. Reject when |now - t| > 5 minutes."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/WebhookEnvelope"
+                  },
+                  {
+                    "properties": {
+                      "type": {
+                        "const": "review.closed"
+                      },
+                      "data": {
+                        "$ref": "#/components/schemas/ReviewClosedData"
+                      }
+                    }
+                  }
+                ]
+              },
+              "example": {
+                "id": "evt_0123456789abcdef0123456789abcdef",
+                "type": "review.closed",
+                "created_ms": 1764936000000,
+                "data": {
+                  "case_id": 3,
+                  "suspect": 7,
+                  "outcome": {
+                    "decision": "Guilty",
+                    "cheating_weight": 2.1,
+                    "clean_weight": 0.3,
+                    "unsure": 1,
+                    "votes": 5,
+                    "closed_ms": 1764936000000
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "2XX": {
+            "description": "Delivered."
+          },
+          "5XX": {
+            "description": "Retried with exponential backoff."
+          },
+          "429": {
+            "description": "Retried."
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Vec3": {
+        "type": "object",
+        "properties": {
+          "x": {
+            "type": "number",
+            "format": "double"
+          },
+          "y": {
+            "type": "number",
+            "format": "double"
+          },
+          "z": {
+            "type": "number",
+            "format": "double"
+          }
+        },
+        "required": [
+          "x",
+          "y",
+          "z"
+        ],
+        "description": "Meters, Y up.",
+        "examples": [
+          {
+            "x": 1.5,
+            "y": 0.0,
+            "z": -3.25
+          }
+        ]
+      },
+      "Aabb": {
+        "type": "object",
+        "properties": {
+          "min": {
+            "$ref": "#/components/schemas/Vec3"
+          },
+          "max": {
+            "$ref": "#/components/schemas/Vec3"
+          }
+        },
+        "required": [
+          "min",
+          "max"
+        ],
+        "description": "Axis aligned box."
+      },
+      "World": {
+        "type": "object",
+        "properties": {
+          "colliders": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Aabb"
+            }
+          },
+          "occluders": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Aabb"
+            }
+          },
+          "floor_y": {
+            "anyOf": [
+              {
+                "type": "number",
+                "format": "double"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [],
+        "description": "Static level geometry. Colliders block movement and sight, occluders only sight.",
+        "examples": [
+          {
+            "colliders": [
+              {
+                "min": {
+                  "x": 0,
+                  "y": 0,
+                  "z": 0
+                },
+                "max": {
+                  "x": 4,
+                  "y": 3,
+                  "z": 1
+                }
+              }
+            ],
+            "occluders": [],
+            "floor_y": 0.0
+          }
+        ]
+      },
+      "Frame": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "const": "frame"
+          },
+          "player": {
+            "type": "integer",
+            "format": "uint64",
+            "minimum": 0
+          },
+          "seq": {
+            "type": "integer",
+            "format": "uint64",
+            "minimum": 0
+          },
+          "client_time_ms": {
+            "type": "integer",
+            "format": "uint64",
+            "minimum": 0
+          },
+          "server_time_ms": {
+            "type": "integer",
+            "format": "uint64",
+            "minimum": 0
+          },
+          "position": {
+            "$ref": "#/components/schemas/Vec3"
+          },
+          "yaw": {
+            "type": "number",
+            "format": "double"
+          },
+          "pitch": {
+            "type": "number",
+            "format": "double"
+          },
+          "on_ground": {
+            "type": "boolean"
+          },
+          "jump": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "type",
+          "player",
+          "seq",
+          "client_time_ms",
+          "server_time_ms",
+          "position",
+          "yaw",
+          "pitch"
+        ],
+        "description": "Per tick player state. Yaw in degrees around Y (0 looks along +Z, 90 along +X), pitch positive up.",
+        "examples": [
+          {
+            "type": "frame",
+            "player": 7,
+            "seq": 1,
+            "client_time_ms": 0,
+            "server_time_ms": 30,
+            "position": {
+              "x": 0.0,
+              "y": 0.0,
+              "z": 0.0
+            },
+            "yaw": 0.0,
+            "pitch": 0.0,
+            "on_ground": true,
+            "jump": false
+          }
+        ]
+      },
+      "Shot": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "const": "shot"
+          },
+          "player": {
+            "type": "integer",
+            "format": "uint64",
+            "minimum": 0
+          },
+          "server_time_ms": {
+            "type": "integer",
+            "format": "uint64",
+            "minimum": 0
+          },
+          "client_time_ms": {
+            "type": "integer",
+            "format": "uint64",
+            "minimum": 0
+          },
+          "weapon": {
+            "type": "integer",
+            "format": "uint32",
+            "minimum": 0
+          },
+          "yaw": {
+            "type": "number",
+            "format": "double"
+          },
+          "pitch": {
+            "type": "number",
+            "format": "double"
+          },
+          "target": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "format": "uint64",
+                "minimum": 0
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "bone": {
+            "anyOf": [
+              {
+                "enum": [
+                  "head",
+                  "body",
+                  "limb"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "latency_ms": {
+            "type": "integer",
+            "format": "uint32",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "type",
+          "player",
+          "server_time_ms",
+          "client_time_ms",
+          "yaw",
+          "pitch"
+        ],
+        "description": "A shot or melee swing.",
+        "examples": [
+          {
+            "type": "shot",
+            "player": 7,
+            "server_time_ms": 1200,
+            "client_time_ms": 1170,
+            "weapon": 1,
+            "yaw": 90.0,
+            "pitch": -2.5,
+            "target": 8,
+            "bone": "head",
+            "latency_ms": 35
+          }
+        ]
+      },
+      "AbilityUse": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "const": "ability"
+          },
+          "player": {
+            "type": "integer",
+            "format": "uint64",
+            "minimum": 0
+          },
+          "server_time_ms": {
+            "type": "integer",
+            "format": "uint64",
+            "minimum": 0
+          },
+          "ability": {
+            "type": "integer",
+            "format": "uint32",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "type",
+          "player",
+          "server_time_ms",
+          "ability"
+        ],
+        "description": "Use of a cooldown limited ability.",
+        "examples": [
+          {
+            "type": "ability",
+            "player": 7,
+            "server_time_ms": 500,
+            "ability": 2
+          }
+        ]
+      },
+      "EconomyChange": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "const": "economy"
+          },
+          "player": {
+            "type": "integer",
+            "format": "uint64",
+            "minimum": 0
+          },
+          "server_time_ms": {
+            "type": "integer",
+            "format": "uint64",
+            "minimum": 0
+          },
+          "resource": {
+            "type": "string"
+          },
+          "delta": {
+            "type": "number",
+            "format": "double"
+          },
+          "balance": {
+            "type": "number",
+            "format": "double"
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "player",
+          "server_time_ms",
+          "resource",
+          "delta",
+          "balance"
+        ],
+        "description": "A change of a numeric resource.",
+        "examples": [
+          {
+            "type": "economy",
+            "player": 7,
+            "server_time_ms": 900,
+            "resource": "gold",
+            "delta": 50,
+            "balance": 350,
+            "reason": "kill reward"
+          }
+        ]
+      },
+      "ItemEvent": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "const": "item"
+          },
+          "server_time_ms": {
+            "type": "integer",
+            "format": "uint64",
+            "minimum": 0
+          },
+          "item": {
+            "type": "integer",
+            "format": "uint64",
+            "minimum": 0
+          },
+          "action": {
+            "enum": [
+              "create",
+              "transfer",
+              "destroy"
+            ]
+          },
+          "from": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "format": "uint64",
+                "minimum": 0
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "to": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "format": "uint64",
+                "minimum": 0
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "type",
+          "server_time_ms",
+          "item",
+          "action"
+        ],
+        "description": "Life cycle of a unique item.",
+        "examples": [
+          {
+            "type": "item",
+            "server_time_ms": 900,
+            "item": 991,
+            "action": "transfer",
+            "from": 7,
+            "to": 8
+          }
+        ]
+      },
+      "SoundEvent": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "const": "sound"
+          },
+          "player": {
+            "type": "integer",
+            "format": "uint64",
+            "minimum": 0
+          },
+          "server_time_ms": {
+            "type": "integer",
+            "format": "uint64",
+            "minimum": 0
+          },
+          "position": {
+            "$ref": "#/components/schemas/Vec3"
+          },
+          "radius": {
+            "type": "number",
+            "format": "double"
+          }
+        },
+        "required": [
+          "type",
+          "player",
+          "server_time_ms",
+          "position",
+          "radius"
+        ],
+        "description": "A sound other players can hear.",
+        "examples": [
+          {
+            "type": "sound",
+            "player": 8,
+            "server_time_ms": 950,
+            "position": {
+              "x": 1.5,
+              "y": 0.0,
+              "z": -3.25
+            },
+            "radius": 25.0
+          }
+        ]
+      },
+      "Spawn": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "const": "spawn"
+          },
+          "player": {
+            "type": "integer",
+            "format": "uint64",
+            "minimum": 0
+          },
+          "server_time_ms": {
+            "type": "integer",
+            "format": "uint64",
+            "minimum": 0
+          },
+          "position": {
+            "$ref": "#/components/schemas/Vec3"
+          },
+          "team": {
+            "type": "integer",
+            "format": "uint32",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "type",
+          "player",
+          "server_time_ms",
+          "position"
+        ],
+        "description": "Spawn or server authorized teleport.",
+        "examples": [
+          {
+            "type": "spawn",
+            "player": 7,
+            "server_time_ms": 0,
+            "position": {
+              "x": 1.5,
+              "y": 0.0,
+              "z": -3.25
+            },
+            "team": 1
+          }
+        ]
+      },
+      "Profile": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "const": "profile"
+          },
+          "player": {
+            "type": "integer",
+            "format": "uint64",
+            "minimum": 0
+          },
+          "server_time_ms": {
+            "type": "integer",
+            "format": "uint64",
+            "minimum": 0
+          },
+          "rating": {
+            "anyOf": [
+              {
+                "type": "number",
+                "format": "double"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "mouse_step_deg": {
+            "anyOf": [
+              {
+                "type": "number",
+                "format": "double"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "matches_played": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "format": "uint32",
+                "minimum": 0
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "type",
+          "player",
+          "server_time_ms"
+        ],
+        "description": "Optional player metadata.",
+        "examples": [
+          {
+            "type": "profile",
+            "player": 7,
+            "server_time_ms": 0,
+            "rating": 1450.0,
+            "mouse_step_deg": 0.022,
+            "matches_played": 31
+          }
+        ]
+      },
+      "Decoy": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "const": "decoy"
+          },
+          "server_time_ms": {
+            "type": "integer",
+            "format": "uint64",
+            "minimum": 0
+          },
+          "id": {
+            "type": "integer",
+            "format": "uint64",
+            "minimum": 0
+          },
+          "position": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Vec3"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "shown_to": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "format": "uint64",
+              "minimum": 0
+            }
+          }
+        },
+        "required": [
+          "type",
+          "server_time_ms",
+          "id"
+        ],
+        "description": "Honeypot entity that honest clients never render.",
+        "examples": [
+          {
+            "type": "decoy",
+            "server_time_ms": 100,
+            "id": 1,
+            "position": {
+              "x": 1.5,
+              "y": 0.0,
+              "z": -3.25
+            },
+            "shown_to": [
+              7
+            ]
+          }
+        ]
+      },
+      "MatchEnd": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "const": "match_end"
+          },
+          "server_time_ms": {
+            "type": "integer",
+            "format": "uint64",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "type",
+          "server_time_ms"
+        ],
+        "description": "End of a match.",
+        "examples": [
+          {
+            "type": "match_end",
+            "server_time_ms": 600000
+          }
+        ]
+      },
+      "ClientReport": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "const": "client"
+          },
+          "player": {
+            "type": "integer",
+            "format": "uint64",
+            "minimum": 0
+          },
+          "server_time_ms": {
+            "type": "integer",
+            "format": "uint64",
+            "minimum": 0
+          },
+          "problems": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "signals": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "type",
+          "player",
+          "server_time_ms"
+        ],
+        "description": "Outcome of a client heartbeat check (hint only).",
+        "examples": [
+          {
+            "type": "client",
+            "player": 7,
+            "server_time_ms": 1000,
+            "problems": [],
+            "signals": [
+              "debugger"
+            ]
+          }
+        ]
+      },
+      "Event": {
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/Frame"
+          },
+          {
+            "$ref": "#/components/schemas/Shot"
+          },
+          {
+            "$ref": "#/components/schemas/AbilityUse"
+          },
+          {
+            "$ref": "#/components/schemas/EconomyChange"
+          },
+          {
+            "$ref": "#/components/schemas/ItemEvent"
+          },
+          {
+            "$ref": "#/components/schemas/SoundEvent"
+          },
+          {
+            "$ref": "#/components/schemas/Spawn"
+          },
+          {
+            "$ref": "#/components/schemas/Profile"
+          },
+          {
+            "$ref": "#/components/schemas/Decoy"
+          },
+          {
+            "$ref": "#/components/schemas/MatchEnd"
+          },
+          {
+            "$ref": "#/components/schemas/ClientReport"
+          }
+        ],
+        "discriminator": {
+          "propertyName": "type",
+          "mapping": {
+            "frame": "#/components/schemas/Frame",
+            "shot": "#/components/schemas/Shot",
+            "ability": "#/components/schemas/AbilityUse",
+            "economy": "#/components/schemas/EconomyChange",
+            "item": "#/components/schemas/ItemEvent",
+            "sound": "#/components/schemas/SoundEvent",
+            "spawn": "#/components/schemas/Spawn",
+            "profile": "#/components/schemas/Profile",
+            "decoy": "#/components/schemas/Decoy",
+            "match_end": "#/components/schemas/MatchEnd",
+            "client": "#/components/schemas/ClientReport"
+          }
+        },
+        "description": "One telemetry event, tagged by `type`.",
+        "examples": [
+          {
+            "type": "frame",
+            "player": 7,
+            "seq": 1,
+            "client_time_ms": 0,
+            "server_time_ms": 30,
+            "position": {
+              "x": 0.0,
+              "y": 0.0,
+              "z": 0.0
+            },
+            "yaw": 0.0,
+            "pitch": 0.0,
+            "on_ground": true,
+            "jump": false
+          }
+        ]
+      },
+      "Category": {
+        "enum": [
+          "movement",
+          "view",
+          "combat",
+          "aim",
+          "information",
+          "network",
+          "economy",
+          "account",
+          "client",
+          "custom"
+        ]
+      },
+      "Action": {
+        "enum": [
+          "none",
+          "log",
+          "review",
+          "shadow_queue",
+          "kick",
+          "restrict",
+          "ban"
+        ],
+        "description": "Ordered from weakest to strongest."
+      },
+      "Evidence": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "observed": {
+            "type": "number",
+            "format": "double"
+          },
+          "limit": {
+            "anyOf": [
+              {
+                "type": "number",
+                "format": "double"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "unit": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "observed",
+          "limit",
+          "unit"
+        ],
+        "description": "One measured quantity.",
+        "examples": [
+          {
+            "name": "horizontal_speed",
+            "observed": 20.0,
+            "limit": 7.5,
+            "unit": "m/s"
+          }
+        ]
+      },
+      "Flag": {
+        "type": "object",
+        "properties": {
+          "rule": {
+            "type": "string"
+          },
+          "category": {
+            "$ref": "#/components/schemas/Category"
+          },
+          "player": {
+            "type": "integer",
+            "format": "uint64",
+            "minimum": 0
+          },
+          "server_time_ms": {
+            "type": "integer",
+            "format": "uint64",
+            "minimum": 0
+          },
+          "severity": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "summary": {
+            "type": "string"
+          },
+          "evidence": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Evidence"
+            }
+          }
+        },
+        "required": [
+          "rule",
+          "category",
+          "player",
+          "server_time_ms",
+          "severity",
+          "summary",
+          "evidence"
+        ],
+        "description": "A rule that fired, with the numbers behind it.",
+        "examples": [
+          {
+            "rule": "movement.speed",
+            "category": "movement",
+            "player": 7,
+            "server_time_ms": 1030,
+            "severity": 0.8,
+            "summary": "moved at 20.0 m/s, limit 7.5 m/s",
+            "evidence": [
+              {
+                "name": "horizontal_speed",
+                "observed": 20.0,
+                "limit": 7.5,
+                "unit": "m/s"
+              }
+            ]
+          }
+        ]
+      },
+      "Verdict": {
+        "type": "object",
+        "properties": {
+          "player": {
+            "type": "integer",
+            "format": "uint64",
+            "minimum": 0
+          },
+          "server_time_ms": {
+            "type": "integer",
+            "format": "uint64",
+            "minimum": 0
+          },
+          "flags": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Flag"
+            }
+          },
+          "probability": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "trust": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100
+          },
+          "action": {
+            "$ref": "#/components/schemas/Action"
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "player",
+          "server_time_ms",
+          "flags",
+          "probability",
+          "trust",
+          "action",
+          "reason"
+        ],
+        "description": "Result of judging new flags. server_time_ms is the valkyr-server wall clock (Unix ms).",
+        "examples": [
+          {
+            "player": 7,
+            "server_time_ms": 1764849600000,
+            "flags": [
+              {
+                "rule": "movement.speed",
+                "category": "movement",
+                "player": 7,
+                "server_time_ms": 1030,
+                "severity": 0.8,
+                "summary": "moved at 20.0 m/s, limit 7.5 m/s",
+                "evidence": [
+                  {
+                    "name": "horizontal_speed",
+                    "observed": 20.0,
+                    "limit": 7.5,
+                    "unit": "m/s"
+                  }
+                ]
+              }
+            ],
+            "probability": 0.9712,
+            "trust": 2.88,
+            "action": "kick",
+            "reason": "kick: probability 0.971 from 2 rule(s) (view.pitch, movement.speed)"
+          }
+        ]
+      },
+      "RuleEvidence": {
+        "type": "object",
+        "properties": {
+          "llr": {
+            "type": "number",
+            "format": "double"
+          },
+          "count": {
+            "type": "integer",
+            "format": "uint32",
+            "minimum": 0
+          },
+          "last_ms": {
+            "type": "integer",
+            "format": "uint64",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "llr",
+          "count",
+          "last_ms"
+        ],
+        "description": "Accumulated, decayed log likelihood ratio of one rule."
+      },
+      "TrustReport": {
+        "type": "object",
+        "properties": {
+          "player": {
+            "type": "integer",
+            "format": "uint64",
+            "minimum": 0
+          },
+          "probability": {
+            "type": "number",
+            "format": "double"
+          },
+          "trust": {
+            "type": "number",
+            "format": "double"
+          },
+          "action": {
+            "$ref": "#/components/schemas/Action"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "rules": {
+            "type": "array",
+            "items": {
+              "type": "array",
+              "prefixItems": [
+                {
+                  "type": "string"
+                },
+                {
+                  "$ref": "#/components/schemas/RuleEvidence"
+                }
+              ],
+              "minItems": 2,
+              "maxItems": 2
+            }
+          },
+          "total_flags": {
+            "type": "integer",
+            "format": "uint64",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "player",
+          "probability",
+          "trust",
+          "action",
+          "reason",
+          "rules",
+          "total_flags"
+        ],
+        "description": "Current standing of a player.",
+        "examples": [
+          {
+            "player": 7,
+            "probability": 0.9712,
+            "trust": 2.88,
+            "action": "kick",
+            "reason": "kick: probability 0.971 from 2 rule(s) (view.pitch, movement.speed)",
+            "rules": [
+              [
+                "view.pitch",
+                {
+                  "llr": 3.0,
+                  "count": 1,
+                  "last_ms": 1030
+                }
+              ],
+              [
+                "movement.speed",
+                {
+                  "llr": 2.4,
+                  "count": 3,
+                  "last_ms": 1030
+                }
+              ]
+            ],
+            "total_flags": 4
+          }
+        ]
+      },
+      "Policy": {
+        "type": "object",
+        "properties": {
+          "log": {
+            "anyOf": [
+              {
+                "type": "number",
+                "format": "double"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "review": {
+            "anyOf": [
+              {
+                "type": "number",
+                "format": "double"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "shadow_queue": {
+            "anyOf": [
+              {
+                "type": "number",
+                "format": "double"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "kick": {
+            "anyOf": [
+              {
+                "type": "number",
+                "format": "double"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "restrict": {
+            "anyOf": [
+              {
+                "type": "number",
+                "format": "double"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "ban": {
+            "anyOf": [
+              {
+                "type": "number",
+                "format": "double"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "restrict_minutes": {
+            "type": "integer",
+            "format": "uint64",
+            "minimum": 0
+          },
+          "min_rules_for_enforcement": {
+            "type": "integer",
+            "format": "uint32",
+            "minimum": 0
+          }
+        },
+        "required": [],
+        "description": "Thresholds of the trust policy.",
+        "examples": [
+          {
+            "log": 0.1,
+            "review": 0.6,
+            "shadow_queue": 0.85,
+            "kick": 0.97,
+            "restrict": 0.995,
+            "restrict_minutes": 1440,
+            "ban": null,
+            "min_rules_for_enforcement": 2
+          }
+        ]
+      },
+      "EvidenceBundle": {
+        "type": "object",
+        "properties": {
+          "format": {
+            "const": "valkyr-evidence-v1"
+          },
+          "player": {
+            "type": "integer",
+            "format": "uint64",
+            "minimum": 0
+          },
+          "generated_ms": {
+            "type": "integer",
+            "format": "uint64",
+            "minimum": 0
+          },
+          "report": {
+            "$ref": "#/components/schemas/TrustReport"
+          },
+          "prior": {
+            "type": "number",
+            "format": "double"
+          },
+          "policy": {
+            "$ref": "#/components/schemas/Policy"
+          },
+          "flags": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Flag"
+            }
+          },
+          "replay_ref": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "format",
+          "player",
+          "generated_ms",
+          "report",
+          "prior",
+          "policy",
+          "flags",
+          "replay_ref"
+        ],
+        "description": "Appeal friendly evidence: report, policy and the recent flags.",
+        "examples": [
+          {
+            "format": "valkyr-evidence-v1",
+            "player": 7,
+            "generated_ms": 1764849600000,
+            "report": {
+              "player": 7,
+              "probability": 0.9712,
+              "trust": 2.88,
+              "action": "kick",
+              "reason": "kick: probability 0.971 from 2 rule(s) (view.pitch, movement.speed)",
+              "rules": [
+                [
+                  "view.pitch",
+                  {
+                    "llr": 3.0,
+                    "count": 1,
+                    "last_ms": 1030
+                  }
+                ],
+                [
+                  "movement.speed",
+                  {
+                    "llr": 2.4,
+                    "count": 3,
+                    "last_ms": 1030
+                  }
+                ]
+              ],
+              "total_flags": 4
+            },
+            "prior": 0.02,
+            "policy": {
+              "log": 0.1,
+              "review": 0.6,
+              "shadow_queue": 0.85,
+              "kick": 0.97,
+              "restrict": 0.995,
+              "restrict_minutes": 1440,
+              "ban": null,
+              "min_rules_for_enforcement": 2
+            },
+            "flags": [
+              {
+                "rule": "movement.speed",
+                "category": "movement",
+                "player": 7,
+                "server_time_ms": 1030,
+                "severity": 0.8,
+                "summary": "moved at 20.0 m/s, limit 7.5 m/s",
+                "evidence": [
+                  {
+                    "name": "horizontal_speed",
+                    "observed": 20.0,
+                    "limit": 7.5,
+                    "unit": "m/s"
+                  }
+                ]
+              }
+            ],
+            "replay_ref": null
+          }
+        ]
+      },
+      "MatchReport": {
+        "type": "object",
+        "properties": {
+          "player": {
+            "type": "integer",
+            "format": "uint64",
+            "minimum": 0
+          },
+          "bracket": {
+            "type": "integer",
+            "format": "uint32",
+            "minimum": 0
+          },
+          "features": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "number",
+              "format": "double"
+            }
+          },
+          "zscores": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "number",
+              "format": "double"
+            }
+          },
+          "aim_probability": {
+            "type": "number",
+            "format": "double"
+          },
+          "trust": {
+            "$ref": "#/components/schemas/TrustReport"
+          }
+        },
+        "required": [
+          "player",
+          "bracket",
+          "features",
+          "zscores",
+          "aim_probability",
+          "trust"
+        ],
+        "description": "Per player end of match analysis.",
+        "examples": [
+          {
+            "player": 7,
+            "bracket": 4,
+            "features": {
+              "headshot_ratio": 0.31
+            },
+            "zscores": {
+              "headshot_ratio": 1.2
+            },
+            "aim_probability": 0.12,
+            "trust": {
+              "player": 7,
+              "probability": 0.9712,
+              "trust": 2.88,
+              "action": "kick",
+              "reason": "kick: probability 0.971 from 2 rule(s) (view.pitch, movement.speed)",
+              "rules": [
+                [
+                  "view.pitch",
+                  {
+                    "llr": 3.0,
+                    "count": 1,
+                    "last_ms": 1030
+                  }
+                ],
+                [
+                  "movement.speed",
+                  {
+                    "llr": 2.4,
+                    "count": 3,
+                    "last_ms": 1030
+                  }
+                ]
+              ],
+              "total_flags": 4
+            }
+          }
+        ]
+      },
+      "EventBatch": {
+        "type": "object",
+        "properties": {
+          "events": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Event"
+            },
+            "maxItems": 5000
+          }
+        },
+        "required": [
+          "events"
+        ],
+        "description": "Telemetry batch.",
+        "additionalProperties": false,
+        "examples": [
+          {
+            "events": [
+              {
+                "type": "frame",
+                "player": 7,
+                "seq": 1,
+                "client_time_ms": 0,
+                "server_time_ms": 30,
+                "position": {
+                  "x": 0.0,
+                  "y": 0.0,
+                  "z": 0.0
+                },
+                "yaw": 0.0,
+                "pitch": 0.0,
+                "on_ground": true,
+                "jump": false
+              },
+              {
+                "type": "shot",
+                "player": 7,
+                "server_time_ms": 1200,
+                "client_time_ms": 1170,
+                "weapon": 1,
+                "yaw": 90.0,
+                "pitch": -2.5,
+                "target": 8,
+                "bone": "head",
+                "latency_ms": 35
+              }
+            ]
+          }
+        ]
+      },
+      "EventsResponse": {
+        "type": "object",
+        "properties": {
+          "accepted": {
+            "type": "integer",
+            "format": "uint64",
+            "minimum": 0
+          },
+          "verdicts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Verdict"
+            }
+          }
+        },
+        "required": [
+          "accepted",
+          "verdicts"
+        ],
+        "examples": [
+          {
+            "accepted": 2,
+            "verdicts": [
+              {
+                "player": 7,
+                "server_time_ms": 1764849600000,
+                "flags": [
+                  {
+                    "rule": "movement.speed",
+                    "category": "movement",
+                    "player": 7,
+                    "server_time_ms": 1030,
+                    "severity": 0.8,
+                    "summary": "moved at 20.0 m/s, limit 7.5 m/s",
+                    "evidence": [
+                      {
+                        "name": "horizontal_speed",
+                        "observed": 20.0,
+                        "limit": 7.5,
+                        "unit": "m/s"
+                      }
+                    ]
+                  }
+                ],
+                "probability": 0.9712,
+                "trust": 2.88,
+                "action": "kick",
+                "reason": "kick: probability 0.971 from 2 rule(s) (view.pitch, movement.speed)"
+              }
+            ]
+          }
+        ]
+      },
+      "EndResponse": {
+        "type": "object",
+        "properties": {
+          "reports": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MatchReport"
+            }
+          },
+          "verdicts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Verdict"
+            }
+          }
+        },
+        "required": [
+          "reports",
+          "verdicts"
+        ],
+        "examples": [
+          {
+            "reports": [
+              {
+                "player": 7,
+                "bracket": 4,
+                "features": {
+                  "headshot_ratio": 0.31
+                },
+                "zscores": {
+                  "headshot_ratio": 1.2
+                },
+                "aim_probability": 0.12,
+                "trust": {
+                  "player": 7,
+                  "probability": 0.9712,
+                  "trust": 2.88,
+                  "action": "kick",
+                  "reason": "kick: probability 0.971 from 2 rule(s) (view.pitch, movement.speed)",
+                  "rules": [
+                    [
+                      "view.pitch",
+                      {
+                        "llr": 3.0,
+                        "count": 1,
+                        "last_ms": 1030
+                      }
+                    ],
+                    [
+                      "movement.speed",
+                      {
+                        "llr": 2.4,
+                        "count": 3,
+                        "last_ms": 1030
+                      }
+                    ]
+                  ],
+                  "total_flags": 4
+                }
+              }
+            ],
+            "verdicts": []
+          }
+        ]
+      },
+      "ActionItem": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "uint64",
+            "minimum": 0
+          },
+          "player": {
+            "type": "integer",
+            "format": "uint64",
+            "minimum": 0
+          },
+          "action": {
+            "$ref": "#/components/schemas/Action"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "match_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "at_ms": {
+            "type": "integer",
+            "format": "uint64",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "id",
+          "player",
+          "action",
+          "reason",
+          "match_id",
+          "at_ms"
+        ],
+        "description": "An enforcement decision (polling queue entry and `action` webhook data).",
+        "examples": [
+          {
+            "id": 12,
+            "player": 7,
+            "action": "kick",
+            "reason": "kick: probability 0.971 from 2 rule(s) (view.pitch, movement.speed)",
+            "match_id": "m1",
+            "at_ms": 1764849600000
+          }
+        ]
+      },
+      "ActionsResponse": {
+        "type": "object",
+        "properties": {
+          "actions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ActionItem"
+            }
+          },
+          "cursor": {
+            "type": "integer",
+            "format": "uint64",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "actions",
+          "cursor"
+        ],
+        "examples": [
+          {
+            "actions": [
+              {
+                "id": 12,
+                "player": 7,
+                "action": "kick",
+                "reason": "kick: probability 0.971 from 2 rule(s) (view.pitch, movement.speed)",
+                "match_id": "m1",
+                "at_ms": 1764849600000
+              }
+            ],
+            "cursor": 12
+          }
+        ]
+      },
+      "VerdictsResponse": {
+        "type": "object",
+        "properties": {
+          "verdicts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Verdict"
+            }
+          }
+        },
+        "required": [
+          "verdicts"
+        ],
+        "examples": [
+          {
+            "verdicts": [
+              {
+                "player": 7,
+                "server_time_ms": 1764849600000,
+                "flags": [
+                  {
+                    "rule": "movement.speed",
+                    "category": "movement",
+                    "player": 7,
+                    "server_time_ms": 1030,
+                    "severity": 0.8,
+                    "summary": "moved at 20.0 m/s, limit 7.5 m/s",
+                    "evidence": [
+                      {
+                        "name": "horizontal_speed",
+                        "observed": 20.0,
+                        "limit": 7.5,
+                        "unit": "m/s"
+                      }
+                    ]
+                  }
+                ],
+                "probability": 0.9712,
+                "trust": 2.88,
+                "action": "kick",
+                "reason": "kick: probability 0.971 from 2 rule(s) (view.pitch, movement.speed)"
+              }
+            ]
+          }
+        ]
+      },
+      "Hello": {
+        "type": "object",
+        "properties": {
+          "client_key": {
+            "type": "string",
+            "pattern": "^[0-9a-fA-F]{64}$",
+            "description": "32 bytes, hex"
+          },
+          "build_hash": {
+            "type": "string",
+            "pattern": "^[0-9a-fA-F]{64}$",
+            "description": "32 bytes, hex"
+          },
+          "manifest_root": {
+            "type": "string",
+            "pattern": "^[0-9a-fA-F]{64}$",
+            "description": "32 bytes, hex"
+          },
+          "protocol": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 65535
+          }
+        },
+        "required": [
+          "client_key",
+          "build_hash",
+          "manifest_root",
+          "protocol"
+        ],
+        "description": "First client message.",
+        "examples": [
+          {
+            "client_key": "3d4017c3e843895a92b70aa74d1b7ebc9c982ccf2ec4968cc0cd55f12af4660c",
+            "build_hash": "4242424242424242424242424242424242424242424242424242424242424242",
+            "manifest_root": "2424242424242424242424242424242424242424242424242424242424242424",
+            "protocol": 1
+          }
+        ]
+      },
+      "Challenge": {
+        "type": "object",
+        "properties": {
+          "session_id": {
+            "type": "string"
+          },
+          "nonce": {
+            "type": "string",
+            "pattern": "^[0-9a-fA-F]{64}$",
+            "description": "32 bytes, hex"
+          },
+          "server_time_ms": {
+            "type": "integer",
+            "format": "uint64",
+            "minimum": 0
+          },
+          "rotate_after": {
+            "type": "integer",
+            "format": "uint64",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "session_id",
+          "nonce",
+          "server_time_ms",
+          "rotate_after"
+        ],
+        "description": "Server nonce for the next heartbeat.",
+        "examples": [
+          {
+            "session_id": "5f0c6e1f2a9b4d7e8c3a1b2c3d4e5f60",
+            "nonce": "1111111111111111111111111111111111111111111111111111111111111111",
+            "server_time_ms": 1764849600000,
+            "rotate_after": 0
+          }
+        ]
+      },
+      "Check": {
+        "enum": [
+          "not_checked",
+          "unsupported",
+          "clear",
+          "detected"
+        ]
+      },
+      "ModuleSignal": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "$ref": "#/components/schemas/Check"
+          },
+          "count": {
+            "type": "integer",
+            "format": "uint32",
+            "minimum": 0
+          },
+          "name_hashes": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[0-9a-fA-F]{64}$",
+              "description": "32 bytes, hex"
+            }
+          }
+        },
+        "required": [
+          "status",
+          "count",
+          "name_hashes"
+        ]
+      },
+      "OverlayWindow": {
+        "type": "object",
+        "properties": {
+          "title_hash": {
+            "type": "string",
+            "pattern": "^[0-9a-fA-F]{64}$",
+            "description": "32 bytes, hex"
+          },
+          "topmost": {
+            "type": "boolean"
+          },
+          "layered": {
+            "type": "boolean"
+          },
+          "transparent": {
+            "type": "boolean"
+          },
+          "same_process": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "title_hash",
+          "topmost",
+          "layered",
+          "transparent",
+          "same_process"
+        ]
+      },
+      "OverlaySignal": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "$ref": "#/components/schemas/Check"
+          },
+          "windows": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OverlayWindow"
+            }
+          }
+        },
+        "required": [
+          "status",
+          "windows"
+        ]
+      },
+      "ClockSignal": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "$ref": "#/components/schemas/Check"
+          },
+          "wall_jumps": {
+            "type": "integer",
+            "format": "uint32",
+            "minimum": 0
+          },
+          "max_wall_jump_ms": {
+            "type": "integer",
+            "format": "uint64",
+            "minimum": 0
+          },
+          "speed_ppm": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "format": "uint64",
+                "minimum": 0
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "status",
+          "wall_jumps",
+          "max_wall_jump_ms",
+          "speed_ppm"
+        ]
+      },
+      "Signals": {
+        "type": "object",
+        "properties": {
+          "debugger": {
+            "$ref": "#/components/schemas/Check"
+          },
+          "hardware_breakpoints": {
+            "$ref": "#/components/schemas/Check"
+          },
+          "timing_anomaly": {
+            "$ref": "#/components/schemas/Check"
+          },
+          "hypervisor": {
+            "$ref": "#/components/schemas/Check"
+          },
+          "preload_env": {
+            "$ref": "#/components/schemas/Check"
+          },
+          "unexpected_modules": {
+            "$ref": "#/components/schemas/ModuleSignal"
+          },
+          "overlay_windows": {
+            "$ref": "#/components/schemas/OverlaySignal"
+          },
+          "clock": {
+            "$ref": "#/components/schemas/ClockSignal"
+          },
+          "code_drift": {
+            "$ref": "#/components/schemas/Check"
+          }
+        },
+        "required": [
+          "debugger",
+          "hardware_breakpoints",
+          "timing_anomaly",
+          "hypervisor",
+          "preload_env",
+          "unexpected_modules",
+          "overlay_windows",
+          "clock",
+          "code_drift"
+        ],
+        "description": "Tamper signals computed on the client (hints only).",
+        "examples": [
+          {
+            "debugger": "clear",
+            "hardware_breakpoints": "clear",
+            "timing_anomaly": "clear",
+            "hypervisor": "clear",
+            "preload_env": "unsupported",
+            "unexpected_modules": {
+              "status": "not_checked",
+              "count": 0,
+              "name_hashes": []
+            },
+            "overlay_windows": {
+              "status": "not_checked",
+              "windows": []
+            },
+            "clock": {
+              "status": "clear",
+              "wall_jumps": 0,
+              "max_wall_jump_ms": 0,
+              "speed_ppm": 1000120
+            },
+            "code_drift": "clear"
+          }
+        ]
+      },
+      "Heartbeat": {
+        "type": "object",
+        "properties": {
+          "session_id": {
+            "type": "string"
+          },
+          "counter": {
+            "type": "integer",
+            "format": "uint64",
+            "minimum": 0
+          },
+          "nonce": {
+            "type": "string",
+            "pattern": "^[0-9a-fA-F]{64}$",
+            "description": "32 bytes, hex"
+          },
+          "client_time_ms": {
+            "type": "integer",
+            "format": "uint64",
+            "minimum": 0
+          },
+          "monotonic_ms": {
+            "type": "integer",
+            "format": "uint64",
+            "minimum": 0
+          },
+          "build_hash": {
+            "type": "string",
+            "pattern": "^[0-9a-fA-F]{64}$",
+            "description": "32 bytes, hex"
+          },
+          "manifest_root": {
+            "type": "string",
+            "pattern": "^[0-9a-fA-F]{64}$",
+            "description": "32 bytes, hex"
+          },
+          "code_hash": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[0-9a-fA-F]{64}$",
+                "description": "32 bytes, hex"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "signals": {
+            "$ref": "#/components/schemas/Signals"
+          },
+          "next_key": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[0-9a-fA-F]{64}$",
+                "description": "32 bytes, hex"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "signature": {
+            "type": "string",
+            "pattern": "^[0-9a-fA-F]{128}$",
+            "description": "64 bytes, hex"
+          }
+        },
+        "required": [
+          "session_id",
+          "counter",
+          "nonce",
+          "client_time_ms",
+          "monotonic_ms",
+          "build_hash",
+          "manifest_root",
+          "signals",
+          "signature"
+        ],
+        "description": "Ed25519 signed client report.",
+        "examples": [
+          {
+            "session_id": "5f0c6e1f2a9b4d7e8c3a1b2c3d4e5f60",
+            "counter": 1,
+            "nonce": "1111111111111111111111111111111111111111111111111111111111111111",
+            "client_time_ms": 1764849600100,
+            "monotonic_ms": 5000,
+            "build_hash": "4242424242424242424242424242424242424242424242424242424242424242",
+            "manifest_root": "2424242424242424242424242424242424242424242424242424242424242424",
+            "code_hash": null,
+            "signals": {
+              "debugger": "clear",
+              "hardware_breakpoints": "clear",
+              "timing_anomaly": "clear",
+              "hypervisor": "clear",
+              "preload_env": "unsupported",
+              "unexpected_modules": {
+                "status": "not_checked",
+                "count": 0,
+                "name_hashes": []
+              },
+              "overlay_windows": {
+                "status": "not_checked",
+                "windows": []
+              },
+              "clock": {
+                "status": "clear",
+                "wall_jumps": 0,
+                "max_wall_jump_ms": 0,
+                "speed_ppm": 1000120
+              },
+              "code_drift": "clear"
+            },
+            "next_key": null,
+            "signature": "abababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababab"
+          }
+        ]
+      },
+      "Problem": {
+        "type": "object",
+        "required": [
+          "kind"
+        ],
+        "properties": {
+          "kind": {
+            "enum": [
+              "unsupported_protocol",
+              "bad_client_key",
+              "wrong_session",
+              "bad_signature",
+              "replayed_counter",
+              "unknown_nonce",
+              "expired_nonce",
+              "build_not_allowed",
+              "build_changed",
+              "manifest_mismatch",
+              "late",
+              "clock_jump",
+              "monotonic_regressed",
+              "speed_mismatch",
+              "rotation_overdue",
+              "bad_next_key"
+            ]
+          }
+        },
+        "additionalProperties": true,
+        "description": "Protocol problem; extra fields depend on kind (got, last, age_ms, gap_ms, max_ms, drift_ms, ratio_ppm, used, limit)."
+      },
+      "HeartbeatReport": {
+        "type": "object",
+        "properties": {
+          "ok": {
+            "type": "boolean"
+          },
+          "problems": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Problem"
+            }
+          },
+          "signals": {
+            "$ref": "#/components/schemas/Signals"
+          },
+          "raised_signals": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "ok",
+          "problems",
+          "signals",
+          "raised_signals"
+        ],
+        "description": "Verification result.",
+        "examples": [
+          {
+            "ok": false,
+            "problems": [
+              {
+                "kind": "replayed_counter",
+                "last": 4,
+                "got": 4
+              }
+            ],
+            "signals": {
+              "debugger": "clear",
+              "hardware_breakpoints": "clear",
+              "timing_anomaly": "clear",
+              "hypervisor": "clear",
+              "preload_env": "unsupported",
+              "unexpected_modules": {
+                "status": "not_checked",
+                "count": 0,
+                "name_hashes": []
+              },
+              "overlay_windows": {
+                "status": "not_checked",
+                "windows": []
+              },
+              "clock": {
+                "status": "clear",
+                "wall_jumps": 0,
+                "max_wall_jump_ms": 0,
+                "speed_ppm": 1000120
+              },
+              "code_drift": "clear"
+            },
+            "raised_signals": []
+          }
+        ]
+      },
+      "SessionRequest": {
+        "type": "object",
+        "properties": {
+          "player": {
+            "type": "integer",
+            "format": "uint64",
+            "minimum": 0
+          },
+          "hello": {
+            "$ref": "#/components/schemas/Hello"
+          }
+        },
+        "required": [
+          "player",
+          "hello"
+        ],
+        "additionalProperties": false,
+        "examples": [
+          {
+            "player": 7,
+            "hello": {
+              "client_key": "3d4017c3e843895a92b70aa74d1b7ebc9c982ccf2ec4968cc0cd55f12af4660c",
+              "build_hash": "4242424242424242424242424242424242424242424242424242424242424242",
+              "manifest_root": "2424242424242424242424242424242424242424242424242424242424242424",
+              "protocol": 1
+            }
+          }
+        ]
+      },
+      "SessionResponse": {
+        "type": "object",
+        "properties": {
+          "session_id": {
+            "type": "string"
+          },
+          "challenge": {
+            "$ref": "#/components/schemas/Challenge"
+          }
+        },
+        "required": [
+          "session_id",
+          "challenge"
+        ],
+        "examples": [
+          {
+            "session_id": "5f0c6e1f2a9b4d7e8c3a1b2c3d4e5f60",
+            "challenge": {
+              "session_id": "5f0c6e1f2a9b4d7e8c3a1b2c3d4e5f60",
+              "nonce": "1111111111111111111111111111111111111111111111111111111111111111",
+              "server_time_ms": 1764849600000,
+              "rotate_after": 0
+            }
+          }
+        ]
+      },
+      "HeartbeatRequest": {
+        "type": "object",
+        "properties": {
+          "heartbeat": {
+            "$ref": "#/components/schemas/Heartbeat"
+          }
+        },
+        "required": [
+          "heartbeat"
+        ],
+        "additionalProperties": false,
+        "examples": [
+          {
+            "heartbeat": {
+              "session_id": "5f0c6e1f2a9b4d7e8c3a1b2c3d4e5f60",
+              "counter": 1,
+              "nonce": "1111111111111111111111111111111111111111111111111111111111111111",
+              "client_time_ms": 1764849600100,
+              "monotonic_ms": 5000,
+              "build_hash": "4242424242424242424242424242424242424242424242424242424242424242",
+              "manifest_root": "2424242424242424242424242424242424242424242424242424242424242424",
+              "code_hash": null,
+              "signals": {
+                "debugger": "clear",
+                "hardware_breakpoints": "clear",
+                "timing_anomaly": "clear",
+                "hypervisor": "clear",
+                "preload_env": "unsupported",
+                "unexpected_modules": {
+                  "status": "not_checked",
+                  "count": 0,
+                  "name_hashes": []
+                },
+                "overlay_windows": {
+                  "status": "not_checked",
+                  "windows": []
+                },
+                "clock": {
+                  "status": "clear",
+                  "wall_jumps": 0,
+                  "max_wall_jump_ms": 0,
+                  "speed_ppm": 1000120
+                },
+                "code_drift": "clear"
+              },
+              "next_key": null,
+              "signature": "abababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababab"
+            }
+          }
+        ]
+      },
+      "HeartbeatResponse": {
+        "type": "object",
+        "properties": {
+          "report": {
+            "$ref": "#/components/schemas/HeartbeatReport"
+          },
+          "challenge": {
+            "$ref": "#/components/schemas/Challenge"
+          }
+        },
+        "required": [
+          "report",
+          "challenge"
+        ],
+        "examples": [
+          {
+            "report": {
+              "ok": false,
+              "problems": [
+                {
+                  "kind": "replayed_counter",
+                  "last": 4,
+                  "got": 4
+                }
+              ],
+              "signals": {
+                "debugger": "clear",
+                "hardware_breakpoints": "clear",
+                "timing_anomaly": "clear",
+                "hypervisor": "clear",
+                "preload_env": "unsupported",
+                "unexpected_modules": {
+                  "status": "not_checked",
+                  "count": 0,
+                  "name_hashes": []
+                },
+                "overlay_windows": {
+                  "status": "not_checked",
+                  "windows": []
+                },
+                "clock": {
+                  "status": "clear",
+                  "wall_jumps": 0,
+                  "max_wall_jump_ms": 0,
+                  "speed_ppm": 1000120
+                },
+                "code_drift": "clear"
+              },
+              "raised_signals": []
+            },
+            "challenge": {
+              "session_id": "5f0c6e1f2a9b4d7e8c3a1b2c3d4e5f60",
+              "nonce": "1111111111111111111111111111111111111111111111111111111111111111",
+              "server_time_ms": 1764849600000,
+              "rotate_after": 0
+            }
+          }
+        ]
+      },
+      "JurorRequest": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "uint64",
+            "minimum": 0
+          },
+          "weight": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          }
+        },
+        "required": [
+          "id",
+          "weight"
+        ],
+        "additionalProperties": false,
+        "examples": [
+          {
+            "id": 42,
+            "weight": 0.8
+          }
+        ]
+      },
+      "CaseRequest": {
+        "type": "object",
+        "properties": {
+          "player": {
+            "type": "integer",
+            "format": "uint64",
+            "minimum": 0
+          },
+          "gold": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "exclusions": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "format": "uint64",
+              "minimum": 0
+            }
+          }
+        },
+        "required": [
+          "player"
+        ],
+        "description": "gold is the known answer of a calibration case (never shown to jurors).",
+        "additionalProperties": false,
+        "examples": [
+          {
+            "player": 7,
+            "gold": null
+          }
+        ]
+      },
+      "CaseCreated": {
+        "type": "object",
+        "properties": {
+          "case_id": {
+            "type": "integer",
+            "format": "uint64",
+            "minimum": 0
+          },
+          "assigned": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "format": "uint64",
+              "minimum": 0
+            }
+          }
+        },
+        "required": [
+          "case_id",
+          "assigned"
+        ],
+        "examples": [
+          {
+            "case_id": 3,
+            "assigned": [
+              42,
+              17,
+              5
+            ]
+          }
+        ]
+      },
+      "CaseStatus": {
+        "enum": [
+          "open",
+          "closed"
+        ]
+      },
+      "CaseSummary": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "uint64",
+            "minimum": 0
+          },
+          "suspect": {
+            "type": "integer",
+            "format": "uint64",
+            "minimum": 0
+          },
+          "opened_ms": {
+            "type": "integer",
+            "format": "uint64",
+            "minimum": 0
+          },
+          "status": {
+            "$ref": "#/components/schemas/CaseStatus"
+          },
+          "voted": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "suspect",
+          "opened_ms",
+          "status"
+        ],
+        "examples": [
+          {
+            "id": 3,
+            "suspect": 7,
+            "opened_ms": 1764849600000,
+            "status": "open",
+            "voted": false
+          }
+        ]
+      },
+      "CaseList": {
+        "type": "object",
+        "properties": {
+          "cases": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CaseSummary"
+            }
+          }
+        },
+        "required": [
+          "cases"
+        ],
+        "examples": [
+          {
+            "cases": [
+              {
+                "id": 3,
+                "suspect": 7,
+                "opened_ms": 1764849600000,
+                "status": "open",
+                "voted": false
+              }
+            ]
+          }
+        ]
+      },
+      "Decision": {
+        "enum": [
+          "Guilty",
+          "NotGuilty",
+          "Inconclusive"
+        ]
+      },
+      "CaseOutcome": {
+        "type": "object",
+        "properties": {
+          "decision": {
+            "$ref": "#/components/schemas/Decision"
+          },
+          "cheating_weight": {
+            "type": "number",
+            "format": "double"
+          },
+          "clean_weight": {
+            "type": "number",
+            "format": "double"
+          },
+          "unsure": {
+            "type": "integer",
+            "format": "uint32",
+            "minimum": 0
+          },
+          "votes": {
+            "type": "integer",
+            "format": "uint32",
+            "minimum": 0
+          },
+          "closed_ms": {
+            "type": "integer",
+            "format": "uint64",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "decision",
+          "cheating_weight",
+          "clean_weight",
+          "unsure",
+          "votes",
+          "closed_ms"
+        ],
+        "description": "Weighted jury outcome.",
+        "examples": [
+          {
+            "decision": "Guilty",
+            "cheating_weight": 2.1,
+            "clean_weight": 0.3,
+            "unsure": 1,
+            "votes": 5,
+            "closed_ms": 1764936000000
+          }
+        ]
+      },
+      "CaseView": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "uint64",
+            "minimum": 0
+          },
+          "suspect": {
+            "type": "integer",
+            "format": "uint64",
+            "minimum": 0
+          },
+          "opened_ms": {
+            "type": "integer",
+            "format": "uint64",
+            "minimum": 0
+          },
+          "status": {
+            "$ref": "#/components/schemas/CaseStatus"
+          },
+          "outcome": {
+            "$ref": "#/components/schemas/CaseOutcome"
+          }
+        },
+        "required": [
+          "id",
+          "suspect",
+          "opened_ms",
+          "status"
+        ],
+        "description": "Case without votes (votes stay hidden while open).",
+        "examples": [
+          {
+            "id": 3,
+            "suspect": 7,
+            "opened_ms": 1764849600000,
+            "status": "open"
+          }
+        ]
+      },
+      "CaseDetail": {
+        "type": "object",
+        "properties": {
+          "case": {
+            "$ref": "#/components/schemas/CaseView"
+          },
+          "evidence": {
+            "$ref": "#/components/schemas/EvidenceBundle"
+          }
+        },
+        "required": [
+          "case",
+          "evidence"
+        ],
+        "examples": [
+          {
+            "case": {
+              "id": 3,
+              "suspect": 7,
+              "opened_ms": 1764849600000,
+              "status": "open"
+            },
+            "evidence": {
+              "format": "valkyr-evidence-v1",
+              "player": 7,
+              "generated_ms": 1764849600000,
+              "report": {
+                "player": 7,
+                "probability": 0.9712,
+                "trust": 2.88,
+                "action": "kick",
+                "reason": "kick: probability 0.971 from 2 rule(s) (view.pitch, movement.speed)",
+                "rules": [
+                  [
+                    "view.pitch",
+                    {
+                      "llr": 3.0,
+                      "count": 1,
+                      "last_ms": 1030
+                    }
+                  ],
+                  [
+                    "movement.speed",
+                    {
+                      "llr": 2.4,
+                      "count": 3,
+                      "last_ms": 1030
+                    }
+                  ]
+                ],
+                "total_flags": 4
+              },
+              "prior": 0.02,
+              "policy": {
+                "log": 0.1,
+                "review": 0.6,
+                "shadow_queue": 0.85,
+                "kick": 0.97,
+                "restrict": 0.995,
+                "restrict_minutes": 1440,
+                "ban": null,
+                "min_rules_for_enforcement": 2
+              },
+              "flags": [
+                {
+                  "rule": "movement.speed",
+                  "category": "movement",
+                  "player": 7,
+                  "server_time_ms": 1030,
+                  "severity": 0.8,
+                  "summary": "moved at 20.0 m/s, limit 7.5 m/s",
+                  "evidence": [
+                    {
+                      "name": "horizontal_speed",
+                      "observed": 20.0,
+                      "limit": 7.5,
+                      "unit": "m/s"
+                    }
+                  ]
+                }
+              ],
+              "replay_ref": null
+            }
+          }
+        ]
+      },
+      "VoteChoice": {
+        "enum": [
+          "cheating",
+          "clean",
+          "unsure"
+        ]
+      },
+      "VoteRequest": {
+        "type": "object",
+        "properties": {
+          "juror": {
+            "type": "integer",
+            "format": "uint64",
+            "minimum": 0
+          },
+          "choice": {
+            "$ref": "#/components/schemas/VoteChoice"
+          }
+        },
+        "required": [
+          "choice"
+        ],
+        "description": "juror may be omitted with a key bound to a juror.",
+        "additionalProperties": false,
+        "examples": [
+          {
+            "juror": 42,
+            "choice": "cheating"
+          }
+        ]
+      },
+      "CollusionPair": {
+        "type": "object",
+        "properties": {
+          "a": {
+            "type": "integer",
+            "format": "uint64",
+            "minimum": 0
+          },
+          "b": {
+            "type": "integer",
+            "format": "uint64",
+            "minimum": 0
+          },
+          "shared": {
+            "type": "integer",
+            "format": "uint32",
+            "minimum": 0
+          },
+          "agreement": {
+            "type": "number",
+            "format": "double"
+          },
+          "against_majority": {
+            "type": "integer",
+            "format": "uint32",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "a",
+          "b",
+          "shared",
+          "agreement",
+          "against_majority"
+        ]
+      },
+      "CollusionResponse": {
+        "type": "object",
+        "properties": {
+          "pairs": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CollusionPair"
+            }
+          }
+        },
+        "required": [
+          "pairs"
+        ],
+        "examples": [
+          {
+            "pairs": [
+              {
+                "a": 5,
+                "b": 9,
+                "shared": 6,
+                "agreement": 1.0,
+                "against_majority": 4
+              }
+            ]
+          }
+        ]
+      },
+      "Health": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "const": "ok"
+          },
+          "version": {
+            "type": "string"
+          },
+          "matches": {
+            "type": "integer",
+            "format": "uint64",
+            "minimum": 0
+          },
+          "players": {
+            "type": "integer",
+            "format": "uint64",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "status",
+          "version",
+          "matches",
+          "players"
+        ],
+        "examples": [
+          {
+            "status": "ok",
+            "version": "0.1.0",
+            "matches": 3,
+            "players": 120
+          }
+        ]
+      },
+      "AuditEntry": {
+        "type": "object",
+        "properties": {
+          "at_ms": {
+            "type": "integer",
+            "format": "uint64",
+            "minimum": 0
+          },
+          "actor": {
+            "type": "string"
+          },
+          "action": {
+            "type": "string"
+          },
+          "target": {
+            "type": "string"
+          },
+          "detail": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "at_ms",
+          "actor",
+          "action",
+          "target",
+          "detail"
+        ],
+        "examples": [
+          {
+            "at_ms": 1764849600000,
+            "actor": "operator",
+            "action": "player.clear",
+            "target": "player:7",
+            "detail": "appeal granted, 4 flag(s) cleared"
+          }
+        ]
+      },
+      "AuditResponse": {
+        "type": "object",
+        "properties": {
+          "entries": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AuditEntry"
+            }
+          }
+        },
+        "required": [
+          "entries"
+        ],
+        "examples": [
+          {
+            "entries": [
+              {
+                "at_ms": 1764849600000,
+                "actor": "operator",
+                "action": "player.clear",
+                "target": "player:7",
+                "detail": "appeal granted, 4 flag(s) cleared"
+              }
+            ]
+          }
+        ]
+      },
+      "Error": {
+        "type": "object",
+        "properties": {
+          "error": {
+            "type": "object",
+            "properties": {
+              "code": {
+                "type": "string"
+              },
+              "message": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "code",
+              "message"
+            ]
+          }
+        },
+        "required": [
+          "error"
+        ],
+        "description": "Every 4xx and 5xx body.",
+        "examples": [
+          {
+            "error": {
+              "code": "unauthorized",
+              "message": "unknown API key"
+            }
+          }
+        ]
+      },
+      "VerdictData": {
+        "type": "object",
+        "properties": {
+          "match_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "verdict": {
+            "$ref": "#/components/schemas/Verdict"
+          }
+        },
+        "required": [
+          "match_id",
+          "verdict"
+        ],
+        "additionalProperties": false,
+        "examples": [
+          {
+            "match_id": "m1",
+            "verdict": {
+              "player": 7,
+              "server_time_ms": 1764849600000,
+              "flags": [
+                {
+                  "rule": "movement.speed",
+                  "category": "movement",
+                  "player": 7,
+                  "server_time_ms": 1030,
+                  "severity": 0.8,
+                  "summary": "moved at 20.0 m/s, limit 7.5 m/s",
+                  "evidence": [
+                    {
+                      "name": "horizontal_speed",
+                      "observed": 20.0,
+                      "limit": 7.5,
+                      "unit": "m/s"
+                    }
+                  ]
+                }
+              ],
+              "probability": 0.9712,
+              "trust": 2.88,
+              "action": "kick",
+              "reason": "kick: probability 0.971 from 2 rule(s) (view.pitch, movement.speed)"
+            }
+          }
+        ]
+      },
+      "ReviewClosedData": {
+        "type": "object",
+        "properties": {
+          "case_id": {
+            "type": "integer",
+            "format": "uint64",
+            "minimum": 0
+          },
+          "suspect": {
+            "type": "integer",
+            "format": "uint64",
+            "minimum": 0
+          },
+          "outcome": {
+            "$ref": "#/components/schemas/CaseOutcome"
+          }
+        },
+        "required": [
+          "case_id",
+          "suspect",
+          "outcome"
+        ],
+        "additionalProperties": false,
+        "examples": [
+          {
+            "case_id": 3,
+            "suspect": 7,
+            "outcome": {
+              "decision": "Guilty",
+              "cheating_weight": 2.1,
+              "clean_weight": 0.3,
+              "unsure": 1,
+              "votes": 5,
+              "closed_ms": 1764936000000
+            }
+          }
+        ]
+      },
+      "WebhookEnvelope": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^evt_[0-9a-f]{32}$"
+          },
+          "type": {
+            "enum": [
+              "verdict",
+              "action",
+              "review.closed"
+            ]
+          },
+          "created_ms": {
+            "type": "integer",
+            "format": "uint64",
+            "minimum": 0
+          },
+          "data": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/VerdictData"
+              },
+              {
+                "$ref": "#/components/schemas/ActionItem"
+              },
+              {
+                "$ref": "#/components/schemas/ReviewClosedData"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "type",
+          "created_ms",
+          "data"
+        ],
+        "description": "Body of every json format webhook.",
+        "additionalProperties": false
+      },
+      "DiscordBody": {
+        "type": "object",
+        "properties": {
+          "content": {
+            "type": "string"
+          },
+          "embeds": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          }
+        },
+        "required": [
+          "content",
+          "embeds"
+        ],
+        "description": "Body of format = \"discord\" webhooks."
+      }
+    },
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "description": "API key from the [[keys]] section of the config."
+      },
+      "metricsToken": {
+        "type": "http",
+        "scheme": "bearer",
+        "description": "server.metrics_token, only when configured."
+      }
+    }
+  }
+}

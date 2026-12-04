@@ -1,0 +1,114 @@
+# valkyr-server configuration.
+#
+# Values below are the defaults, except the keys, state_dir and the engine
+# policy comments. Keep this file private: it holds the API keys. Regenerate keys with `valkyr init --force`.
+
+[server]
+# Address to listen on. Keep it on localhost or a private network and put a
+# TLS reverse proxy in front of it for anything that crosses the internet.
+bind = "127.0.0.1:7420"
+# HTTP worker threads.
+workers = 4
+# Largest request body in bytes, and largest telemetry batch.
+max_body_bytes = 4194304
+max_events_per_batch = 5000
+# Live matches, and how long an idle match is kept (trust always persists).
+max_matches = 1000
+match_idle_secs = 3600
+# Live client heartbeat sessions, and how long an idle session is kept.
+max_sessions = 10000
+session_idle_secs = 600
+# Verdicts kept per player for GET /v1/players/{player}/verdicts.
+verdict_history = 100
+# Enforcement queue for game servers that poll GET /v1/actions.
+action_queue = 10000
+min_poll_action = "kick"
+# The same action for the same player is queued again only after this long.
+action_cooldown_ms = 60000
+# Where the trust ledger, population baselines and review board are saved
+# (periodically and on shutdown). Remove the line to keep everything in memory.
+state_dir = "valkyr-state"
+save_interval_secs = 60
+# Append only audit log (JSON lines). Defaults to <state_dir>/audit.jsonl.
+# audit_log = "valkyr-state/audit.jsonl"
+audit_tail = 1000
+# Uncomment to require `Authorization: Bearer <token>` on /metrics.
+# metrics_token = "a-long-random-token"
+
+# API keys. Roles: ingest (telemetry, sessions, action polling), read (trust,
+# verdicts, evidence), review (jury: list cases, read evidence, vote), admin
+# (everything, including appeals, jurors and closing cases).
+[[keys]]
+name = "game-server"
+key = "REPLACE_WITH_A_RANDOM_INGEST_KEY"
+roles = ["ingest"]
+
+[[keys]]
+name = "dashboard"
+key = "REPLACE_WITH_A_RANDOM_READ_KEY"
+roles = ["read"]
+
+[[keys]]
+name = "juror-1"
+key = "REPLACE_WITH_A_RANDOM_REVIEW_KEY"
+roles = ["review"]
+# A bound juror key can only vote as this juror id.
+juror = 1
+
+[[keys]]
+name = "operator"
+key = "REPLACE_WITH_A_RANDOM_ADMIN_KEY"
+roles = ["admin"]
+
+# Webhooks. Every request is signed:
+#   Valkyr-Signature: t=<unix ms>,v1=<hex HMAC-SHA256(secret, "<t>.<raw body>")>
+# Only http:// URLs are delivered natively. For https receivers (for example a
+# chat webhook) run a small local relay or reverse proxy and point url at it.
+# Uncomment to enable:
+# [[webhooks]]
+# name = "moderation"
+# url = "http://127.0.0.1:9000/valkyr"
+# secret = "REPLACE_WITH_A_RANDOM_WEBHOOK_SECRET"
+# events = ["verdict", "action", "review.closed"]
+# min_action = "review"
+# format = "json"        # or "discord"
+# max_attempts = 6
+# retry_base_ms = 1000   # 1 s, 2 s, 4 s, ...
+# timeout_ms = 5000
+
+# Detection engine. Any field of valkyr_core::Config can be set here; missing
+# fields keep their defaults. Permanent bans stay off unless you set ban.
+[engine]
+flag_cooldown_ms = 2000
+
+[engine.trust.policy]
+log = 0.1
+review = 0.6
+shadow_queue = 0.85
+kick = 0.97
+restrict = 0.995
+restrict_minutes = 1440
+# ban = 0.999
+min_rules_for_enforcement = 2
+
+# Community review jury.
+[review]
+jurors_per_case = 7
+min_votes = 5
+supermajority = 0.7
+min_juror_accuracy = 0.55
+accuracy_grace = 10
+max_open_cases_per_juror = 3
+collusion_min_shared = 3
+
+# Client heartbeat verification (valkyr-client sessions).
+[client]
+# Hex SHA-256 of the game builds you ship. Empty accepts any build (development).
+allowed_builds = []
+max_gap_ms = 30000
+rotate_after = 0
+clock_tolerance_ms = 2000
+speed_window_ms = 30000
+speed_tolerance_ppm = 100000
+max_outstanding_nonces = 4
+nonce_ttl_ms = 60000

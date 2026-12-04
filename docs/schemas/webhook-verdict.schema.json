@@ -1,0 +1,328 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://kwy404.github.io/valkyr/schemas/webhook-verdict.schema.json",
+  "title": "valkyr verdict webhook",
+  "description": "Body of a json format webhook with Valkyr-Event: verdict. Verify Valkyr-Signature before trusting it.",
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^evt_[0-9a-f]{32}$"
+    },
+    "type": {
+      "const": "verdict"
+    },
+    "created_ms": {
+      "type": "integer",
+      "format": "uint64",
+      "minimum": 0
+    },
+    "data": {
+      "$ref": "#/$defs/VerdictData"
+    }
+  },
+  "required": [
+    "id",
+    "type",
+    "created_ms",
+    "data"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "Action": {
+      "enum": [
+        "none",
+        "log",
+        "review",
+        "shadow_queue",
+        "kick",
+        "restrict",
+        "ban"
+      ],
+      "description": "Ordered from weakest to strongest."
+    },
+    "Category": {
+      "enum": [
+        "movement",
+        "view",
+        "combat",
+        "aim",
+        "information",
+        "network",
+        "economy",
+        "account",
+        "client",
+        "custom"
+      ]
+    },
+    "Evidence": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "observed": {
+          "type": "number",
+          "format": "double"
+        },
+        "limit": {
+          "anyOf": [
+            {
+              "type": "number",
+              "format": "double"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "unit": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "observed",
+        "limit",
+        "unit"
+      ],
+      "description": "One measured quantity.",
+      "examples": [
+        {
+          "name": "horizontal_speed",
+          "observed": 20.0,
+          "limit": 7.5,
+          "unit": "m/s"
+        }
+      ]
+    },
+    "Flag": {
+      "type": "object",
+      "properties": {
+        "rule": {
+          "type": "string"
+        },
+        "category": {
+          "$ref": "#/$defs/Category"
+        },
+        "player": {
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0
+        },
+        "server_time_ms": {
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0
+        },
+        "severity": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "summary": {
+          "type": "string"
+        },
+        "evidence": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Evidence"
+          }
+        }
+      },
+      "required": [
+        "rule",
+        "category",
+        "player",
+        "server_time_ms",
+        "severity",
+        "summary",
+        "evidence"
+      ],
+      "description": "A rule that fired, with the numbers behind it.",
+      "examples": [
+        {
+          "rule": "movement.speed",
+          "category": "movement",
+          "player": 7,
+          "server_time_ms": 1030,
+          "severity": 0.8,
+          "summary": "moved at 20.0 m/s, limit 7.5 m/s",
+          "evidence": [
+            {
+              "name": "horizontal_speed",
+              "observed": 20.0,
+              "limit": 7.5,
+              "unit": "m/s"
+            }
+          ]
+        }
+      ]
+    },
+    "Verdict": {
+      "type": "object",
+      "properties": {
+        "player": {
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0
+        },
+        "server_time_ms": {
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0
+        },
+        "flags": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Flag"
+          }
+        },
+        "probability": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "trust": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "action": {
+          "$ref": "#/$defs/Action"
+        },
+        "reason": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "player",
+        "server_time_ms",
+        "flags",
+        "probability",
+        "trust",
+        "action",
+        "reason"
+      ],
+      "description": "Result of judging new flags. server_time_ms is the valkyr-server wall clock (Unix ms).",
+      "examples": [
+        {
+          "player": 7,
+          "server_time_ms": 1764849600000,
+          "flags": [
+            {
+              "rule": "movement.speed",
+              "category": "movement",
+              "player": 7,
+              "server_time_ms": 1030,
+              "severity": 0.8,
+              "summary": "moved at 20.0 m/s, limit 7.5 m/s",
+              "evidence": [
+                {
+                  "name": "horizontal_speed",
+                  "observed": 20.0,
+                  "limit": 7.5,
+                  "unit": "m/s"
+                }
+              ]
+            }
+          ],
+          "probability": 0.9712,
+          "trust": 2.88,
+          "action": "kick",
+          "reason": "kick: probability 0.971 from 2 rule(s) (view.pitch, movement.speed)"
+        }
+      ]
+    },
+    "VerdictData": {
+      "type": "object",
+      "properties": {
+        "match_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "verdict": {
+          "$ref": "#/$defs/Verdict"
+        }
+      },
+      "required": [
+        "match_id",
+        "verdict"
+      ],
+      "additionalProperties": false,
+      "examples": [
+        {
+          "match_id": "m1",
+          "verdict": {
+            "player": 7,
+            "server_time_ms": 1764849600000,
+            "flags": [
+              {
+                "rule": "movement.speed",
+                "category": "movement",
+                "player": 7,
+                "server_time_ms": 1030,
+                "severity": 0.8,
+                "summary": "moved at 20.0 m/s, limit 7.5 m/s",
+                "evidence": [
+                  {
+                    "name": "horizontal_speed",
+                    "observed": 20.0,
+                    "limit": 7.5,
+                    "unit": "m/s"
+                  }
+                ]
+              }
+            ],
+            "probability": 0.9712,
+            "trust": 2.88,
+            "action": "kick",
+            "reason": "kick: probability 0.971 from 2 rule(s) (view.pitch, movement.speed)"
+          }
+        }
+      ]
+    }
+  },
+  "examples": [
+    {
+      "id": "evt_0123456789abcdef0123456789abcdef",
+      "type": "verdict",
+      "created_ms": 1764849600000,
+      "data": {
+        "match_id": "m1",
+        "verdict": {
+          "player": 7,
+          "server_time_ms": 1764849600000,
+          "flags": [
+            {
+              "rule": "movement.speed",
+              "category": "movement",
+              "player": 7,
+              "server_time_ms": 1030,
+              "severity": 0.8,
+              "summary": "moved at 20.0 m/s, limit 7.5 m/s",
+              "evidence": [
+                {
+                  "name": "horizontal_speed",
+                  "observed": 20.0,
+                  "limit": 7.5,
+                  "unit": "m/s"
+                }
+              ]
+            }
+          ],
+          "probability": 0.9712,
+          "trust": 2.88,
+          "action": "kick",
+          "reason": "kick: probability 0.971 from 2 rule(s) (view.pitch, movement.speed)"
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,147 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://kwy404.github.io/valkyr/schemas/webhook-review-closed.schema.json",
+  "title": "valkyr review.closed webhook",
+  "description": "Body of a json format webhook with Valkyr-Event: review.closed.",
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^evt_[0-9a-f]{32}$"
+    },
+    "type": {
+      "const": "review.closed"
+    },
+    "created_ms": {
+      "type": "integer",
+      "format": "uint64",
+      "minimum": 0
+    },
+    "data": {
+      "$ref": "#/$defs/ReviewClosedData"
+    }
+  },
+  "required": [
+    "id",
+    "type",
+    "created_ms",
+    "data"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "CaseOutcome": {
+      "type": "object",
+      "properties": {
+        "decision": {
+          "$ref": "#/$defs/Decision"
+        },
+        "cheating_weight": {
+          "type": "number",
+          "format": "double"
+        },
+        "clean_weight": {
+          "type": "number",
+          "format": "double"
+        },
+        "unsure": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        },
+        "votes": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        },
+        "closed_ms": {
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "decision",
+        "cheating_weight",
+        "clean_weight",
+        "unsure",
+        "votes",
+        "closed_ms"
+      ],
+      "description": "Weighted jury outcome.",
+      "examples": [
+        {
+          "decision": "Guilty",
+          "cheating_weight": 2.1,
+          "clean_weight": 0.3,
+          "unsure": 1,
+          "votes": 5,
+          "closed_ms": 1764936000000
+        }
+      ]
+    },
+    "Decision": {
+      "enum": [
+        "Guilty",
+        "NotGuilty",
+        "Inconclusive"
+      ]
+    },
+    "ReviewClosedData": {
+      "type": "object",
+      "properties": {
+        "case_id": {
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0
+        },
+        "suspect": {
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0
+        },
+        "outcome": {
+          "$ref": "#/$defs/CaseOutcome"
+        }
+      },
+      "required": [
+        "case_id",
+        "suspect",
+        "outcome"
+      ],
+      "additionalProperties": false,
+      "examples": [
+        {
+          "case_id": 3,
+          "suspect": 7,
+          "outcome": {
+            "decision": "Guilty",
+            "cheating_weight": 2.1,
+            "clean_weight": 0.3,
+            "unsure": 1,
+            "votes": 5,
+            "closed_ms": 1764936000000
+          }
+        }
+      ]
+    }
+  },
+  "examples": [
+    {
+      "id": "evt_0123456789abcdef0123456789abcdef",
+      "type": "review.closed",
+      "created_ms": 1764936000000,
+      "data": {
+        "case_id": 3,
+        "suspect": 7,
+        "outcome": {
+          "decision": "Guilty",
+          "cheating_weight": 2.1,
+          "clean_weight": 0.3,
+          "unsure": 1,
+          "votes": 5,
+          "closed_ms": 1764936000000
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,779 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://kwy404.github.io/valkyr/schemas/telemetry-batch.schema.json",
+  "title": "valkyr telemetry batch",
+  "description": "Body of POST /v1/matches/{match_id}/events.",
+  "type": "object",
+  "properties": {
+    "events": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Event"
+      },
+      "maxItems": 5000
+    }
+  },
+  "required": [
+    "events"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "AbilityUse": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "ability"
+        },
+        "player": {
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0
+        },
+        "server_time_ms": {
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0
+        },
+        "ability": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "type",
+        "player",
+        "server_time_ms",
+        "ability"
+      ],
+      "description": "Use of a cooldown limited ability.",
+      "examples": [
+        {
+          "type": "ability",
+          "player": 7,
+          "server_time_ms": 500,
+          "ability": 2
+        }
+      ]
+    },
+    "ClientReport": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "client"
+        },
+        "player": {
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0
+        },
+        "server_time_ms": {
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0
+        },
+        "problems": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "signals": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "type",
+        "player",
+        "server_time_ms"
+      ],
+      "description": "Outcome of a client heartbeat check (hint only).",
+      "examples": [
+        {
+          "type": "client",
+          "player": 7,
+          "server_time_ms": 1000,
+          "problems": [],
+          "signals": [
+            "debugger"
+          ]
+        }
+      ]
+    },
+    "Decoy": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "decoy"
+        },
+        "server_time_ms": {
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0
+        },
+        "id": {
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0
+        },
+        "position": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Vec3"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "shown_to": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "format": "uint64",
+            "minimum": 0
+          }
+        }
+      },
+      "required": [
+        "type",
+        "server_time_ms",
+        "id"
+      ],
+      "description": "Honeypot entity that honest clients never render.",
+      "examples": [
+        {
+          "type": "decoy",
+          "server_time_ms": 100,
+          "id": 1,
+          "position": {
+            "x": 1.5,
+            "y": 0.0,
+            "z": -3.25
+          },
+          "shown_to": [
+            7
+          ]
+        }
+      ]
+    },
+    "EconomyChange": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "economy"
+        },
+        "player": {
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0
+        },
+        "server_time_ms": {
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0
+        },
+        "resource": {
+          "type": "string"
+        },
+        "delta": {
+          "type": "number",
+          "format": "double"
+        },
+        "balance": {
+          "type": "number",
+          "format": "double"
+        },
+        "reason": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "player",
+        "server_time_ms",
+        "resource",
+        "delta",
+        "balance"
+      ],
+      "description": "A change of a numeric resource.",
+      "examples": [
+        {
+          "type": "economy",
+          "player": 7,
+          "server_time_ms": 900,
+          "resource": "gold",
+          "delta": 50,
+          "balance": 350,
+          "reason": "kill reward"
+        }
+      ]
+    },
+    "Event": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/Frame"
+        },
+        {
+          "$ref": "#/$defs/Shot"
+        },
+        {
+          "$ref": "#/$defs/AbilityUse"
+        },
+        {
+          "$ref": "#/$defs/EconomyChange"
+        },
+        {
+          "$ref": "#/$defs/ItemEvent"
+        },
+        {
+          "$ref": "#/$defs/SoundEvent"
+        },
+        {
+          "$ref": "#/$defs/Spawn"
+        },
+        {
+          "$ref": "#/$defs/Profile"
+        },
+        {
+          "$ref": "#/$defs/Decoy"
+        },
+        {
+          "$ref": "#/$defs/MatchEnd"
+        },
+        {
+          "$ref": "#/$defs/ClientReport"
+        }
+      ],
+      "discriminator": {
+        "propertyName": "type",
+        "mapping": {
+          "frame": "#/components/schemas/Frame",
+          "shot": "#/components/schemas/Shot",
+          "ability": "#/components/schemas/AbilityUse",
+          "economy": "#/components/schemas/EconomyChange",
+          "item": "#/components/schemas/ItemEvent",
+          "sound": "#/components/schemas/SoundEvent",
+          "spawn": "#/components/schemas/Spawn",
+          "profile": "#/components/schemas/Profile",
+          "decoy": "#/components/schemas/Decoy",
+          "match_end": "#/components/schemas/MatchEnd",
+          "client": "#/components/schemas/ClientReport"
+        }
+      },
+      "description": "One telemetry event, tagged by `type`.",
+      "examples": [
+        {
+          "type": "frame",
+          "player": 7,
+          "seq": 1,
+          "client_time_ms": 0,
+          "server_time_ms": 30,
+          "position": {
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+          },
+          "yaw": 0.0,
+          "pitch": 0.0,
+          "on_ground": true,
+          "jump": false
+        }
+      ]
+    },
+    "Frame": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "frame"
+        },
+        "player": {
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0
+        },
+        "seq": {
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0
+        },
+        "client_time_ms": {
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0
+        },
+        "server_time_ms": {
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0
+        },
+        "position": {
+          "$ref": "#/$defs/Vec3"
+        },
+        "yaw": {
+          "type": "number",
+          "format": "double"
+        },
+        "pitch": {
+          "type": "number",
+          "format": "double"
+        },
+        "on_ground": {
+          "type": "boolean"
+        },
+        "jump": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "type",
+        "player",
+        "seq",
+        "client_time_ms",
+        "server_time_ms",
+        "position",
+        "yaw",
+        "pitch"
+      ],
+      "description": "Per tick player state. Yaw in degrees around Y (0 looks along +Z, 90 along +X), pitch positive up.",
+      "examples": [
+        {
+          "type": "frame",
+          "player": 7,
+          "seq": 1,
+          "client_time_ms": 0,
+          "server_time_ms": 30,
+          "position": {
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+          },
+          "yaw": 0.0,
+          "pitch": 0.0,
+          "on_ground": true,
+          "jump": false
+        }
+      ]
+    },
+    "ItemEvent": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "item"
+        },
+        "server_time_ms": {
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0
+        },
+        "item": {
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0
+        },
+        "action": {
+          "enum": [
+            "create",
+            "transfer",
+            "destroy"
+          ]
+        },
+        "from": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "format": "uint64",
+              "minimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "to": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "format": "uint64",
+              "minimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "type",
+        "server_time_ms",
+        "item",
+        "action"
+      ],
+      "description": "Life cycle of a unique item.",
+      "examples": [
+        {
+          "type": "item",
+          "server_time_ms": 900,
+          "item": 991,
+          "action": "transfer",
+          "from": 7,
+          "to": 8
+        }
+      ]
+    },
+    "MatchEnd": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "match_end"
+        },
+        "server_time_ms": {
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "type",
+        "server_time_ms"
+      ],
+      "description": "End of a match.",
+      "examples": [
+        {
+          "type": "match_end",
+          "server_time_ms": 600000
+        }
+      ]
+    },
+    "Profile": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "profile"
+        },
+        "player": {
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0
+        },
+        "server_time_ms": {
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0
+        },
+        "rating": {
+          "anyOf": [
+            {
+              "type": "number",
+              "format": "double"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "mouse_step_deg": {
+          "anyOf": [
+            {
+              "type": "number",
+              "format": "double"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "matches_played": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "format": "uint32",
+              "minimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "type",
+        "player",
+        "server_time_ms"
+      ],
+      "description": "Optional player metadata.",
+      "examples": [
+        {
+          "type": "profile",
+          "player": 7,
+          "server_time_ms": 0,
+          "rating": 1450.0,
+          "mouse_step_deg": 0.022,
+          "matches_played": 31
+        }
+      ]
+    },
+    "Shot": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "shot"
+        },
+        "player": {
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0
+        },
+        "server_time_ms": {
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0
+        },
+        "client_time_ms": {
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0
+        },
+        "weapon": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        },
+        "yaw": {
+          "type": "number",
+          "format": "double"
+        },
+        "pitch": {
+          "type": "number",
+          "format": "double"
+        },
+        "target": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "format": "uint64",
+              "minimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "bone": {
+          "anyOf": [
+            {
+              "enum": [
+                "head",
+                "body",
+                "limb"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "latency_ms": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "type",
+        "player",
+        "server_time_ms",
+        "client_time_ms",
+        "yaw",
+        "pitch"
+      ],
+      "description": "A shot or melee swing.",
+      "examples": [
+        {
+          "type": "shot",
+          "player": 7,
+          "server_time_ms": 1200,
+          "client_time_ms": 1170,
+          "weapon": 1,
+          "yaw": 90.0,
+          "pitch": -2.5,
+          "target": 8,
+          "bone": "head",
+          "latency_ms": 35
+        }
+      ]
+    },
+    "SoundEvent": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "sound"
+        },
+        "player": {
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0
+        },
+        "server_time_ms": {
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0
+        },
+        "position": {
+          "$ref": "#/$defs/Vec3"
+        },
+        "radius": {
+          "type": "number",
+          "format": "double"
+        }
+      },
+      "required": [
+        "type",
+        "player",
+        "server_time_ms",
+        "position",
+        "radius"
+      ],
+      "description": "A sound other players can hear.",
+      "examples": [
+        {
+          "type": "sound",
+          "player": 8,
+          "server_time_ms": 950,
+          "position": {
+            "x": 1.5,
+            "y": 0.0,
+            "z": -3.25
+          },
+          "radius": 25.0
+        }
+      ]
+    },
+    "Spawn": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "spawn"
+        },
+        "player": {
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0
+        },
+        "server_time_ms": {
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0
+        },
+        "position": {
+          "$ref": "#/$defs/Vec3"
+        },
+        "team": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "type",
+        "player",
+        "server_time_ms",
+        "position"
+      ],
+      "description": "Spawn or server authorized teleport.",
+      "examples": [
+        {
+          "type": "spawn",
+          "player": 7,
+          "server_time_ms": 0,
+          "position": {
+            "x": 1.5,
+            "y": 0.0,
+            "z": -3.25
+          },
+          "team": 1
+        }
+      ]
+    },
+    "Vec3": {
+      "type": "object",
+      "properties": {
+        "x": {
+          "type": "number",
+          "format": "double"
+        },
+        "y": {
+          "type": "number",
+          "format": "double"
+        },
+        "z": {
+          "type": "number",
+          "format": "double"
+        }
+      },
+      "required": [
+        "x",
+        "y",
+        "z"
+      ],
+      "description": "Meters, Y up.",
+      "examples": [
+        {
+          "x": 1.5,
+          "y": 0.0,
+          "z": -3.25
+        }
+      ]
+    }
+  },
+  "examples": [
+    {
+      "events": [
+        {
+          "type": "frame",
+          "player": 7,
+          "seq": 1,
+          "client_time_ms": 0,
+          "server_time_ms": 30,
+          "position": {
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+          },
+          "yaw": 0.0,
+          "pitch": 0.0,
+          "on_ground": true,
+          "jump": false
+        },
+        {
+          "type": "shot",
+          "player": 7,
+          "server_time_ms": 1200,
+          "client_time_ms": 1170,
+          "weapon": 1,
+          "yaw": 90.0,
+          "pitch": -2.5,
+          "target": 8,
+          "bone": "head",
+          "latency_ms": 35
+        },
+        {
+          "type": "economy",
+          "player": 7,
+          "server_time_ms": 900,
+          "resource": "gold",
+          "delta": 50,
+          "balance": 350,
+          "reason": "kill reward"
+        },
+        {
+          "type": "match_end",
+          "server_time_ms": 600000
+        }
+      ]
+    }
+  ]
+}
