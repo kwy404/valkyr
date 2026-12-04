@@ -18,6 +18,20 @@ vol="valkyr $version"
 work="$(mktemp -d)"
 trap 'hdiutil detach "/Volumes/$vol" -quiet 2>/dev/null || true; rm -rf "$work"' EXIT
 
+# hdiutil sometimes fails with "Resource busy" (exit 16) on hosted runners
+# while Spotlight or diskarbitrationd still holds the image. Retry a few times.
+retry() {
+  local n
+  for n in 1 2 3 4 5; do
+    if "$@"; then
+      return 0
+    fi
+    echo "warning: $1 failed (attempt $n), retrying" >&2
+    sleep $((n * 3))
+  done
+  "$@"
+}
+
 src="$work/src"
 mkdir -p "$src/.background"
 cp -R "$stage" "$src/Valkyr"
@@ -28,8 +42,8 @@ if [ -f "$here/dmg-background@2x.png" ]; then
 fi
 
 rw="$work/rw.dmg"
-hdiutil create -quiet -srcfolder "$src" -volname "$vol" -fs HFS+ -format UDRW -size 200m "$rw"
-hdiutil attach -quiet -readwrite -noverify -noautoopen "$rw"
+retry hdiutil create -quiet -srcfolder "$src" -volname "$vol" -fs HFS+ -format UDRW -size 200m "$rw"
+retry hdiutil attach -quiet -readwrite -noverify -noautoopen "$rw"
 
 if ! osascript <<APPLESCRIPT
 tell application "Finder"
@@ -57,9 +71,9 @@ then
 fi
 
 sync
-hdiutil detach -quiet "/Volumes/$vol"
+retry hdiutil detach -quiet "/Volumes/$vol" || hdiutil detach -force -quiet "/Volumes/$vol"
 rm -f "$out"
-hdiutil convert -quiet "$rw" -format UDZO -imagekey zlib-level=9 -o "$out"
+retry hdiutil convert -quiet "$rw" -format UDZO -imagekey zlib-level=9 -o "$out"
 if [ -n "${MACOS_APP_IDENTITY:-}" ]; then
   codesign --force --timestamp --sign "$MACOS_APP_IDENTITY" "$out"
 fi
