@@ -55,6 +55,8 @@ pub mod movement;
 pub mod network;
 pub mod replay;
 pub mod review;
+pub mod seq;
+pub mod state;
 pub mod stats;
 pub mod trust;
 pub mod visibility;
@@ -63,7 +65,7 @@ pub use config::Config;
 pub use engine::{CustomRule, Engine, MatchReport};
 pub use event::{
     AbilityUse, Bone, ClientReport, Decoy, EconomyChange, Event, Frame, ItemAction, ItemEvent,
-    MatchEnd, PlayerId, Profile, Shot, SoundEvent, Spawn, World,
+    MatchEnd, PlayerId, Profile, Shot, SoundEvent, Spawn, StateReport, World,
 };
 pub use flag::{Action, Category, Evidence, Flag, Verdict};
 pub use math::{Aabb, Vec3};

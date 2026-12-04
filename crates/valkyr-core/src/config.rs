@@ -7,6 +7,7 @@ use crate::economy::EconomyConfig;
 use crate::info::InfoConfig;
 use crate::movement::MovementConfig;
 use crate::network::NetworkConfig;
+use crate::state::StateConfig;
 use crate::trust::TrustConfig;
 use crate::visibility::CullConfig;
 use serde::{Deserialize, Serialize};
@@ -88,6 +89,8 @@ pub struct Config {
     pub population: PopulationConfig,
     /// Account level analysis.
     pub accounts: AccountConfig,
+    /// Server truth state checks (client claims against server values).
+    pub state: StateConfig,
     /// The same rule does not fire twice for one player within this many ms.
     pub flag_cooldown_ms: u64,
 }
@@ -105,6 +108,7 @@ impl Default for Config {
             visibility: CullConfig::default(),
             population: PopulationConfig::default(),
             accounts: AccountConfig::default(),
+            state: StateConfig::default(),
             flag_cooldown_ms: 2000,
         }
     }

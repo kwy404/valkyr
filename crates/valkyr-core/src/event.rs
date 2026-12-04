@@ -37,6 +37,9 @@ pub enum Event {
     MatchEnd(MatchEnd),
     /// Result of verifying a client heartbeat (see valkyr-client).
     Client(ClientReport),
+    /// A client claim about game state next to the server truth (health,
+    /// ammo, speed, cooldowns, currency). See [`crate::state`].
+    State(StateReport),
 }
 
 impl Event {
@@ -54,6 +57,7 @@ impl Event {
             Event::Decoy(e) => e.server_time_ms,
             Event::MatchEnd(e) => e.server_time_ms,
             Event::Client(e) => e.server_time_ms,
+            Event::State(e) => e.server_time_ms,
         }
     }
 
@@ -69,6 +73,7 @@ impl Event {
             Event::Spawn(e) => Some(e.player),
             Event::Profile(e) => Some(e.player),
             Event::Client(e) => Some(e.player),
+            Event::State(e) => Some(e.player),
             Event::Decoy(_) | Event::MatchEnd(_) => None,
         }
     }
@@ -279,6 +284,32 @@ pub struct ClientReport {
     /// Raised tamper signals (debugger, unexpected modules, overlays).
     #[serde(default)]
     pub signals: Vec<String>,
+}
+
+/// A value the client claims next to the value the server holds, for the
+/// server truth state checks in [`crate::state`]. Either value may be
+/// missing: a claim alone is still checked against the bounds.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct StateReport {
+    /// Player.
+    pub player: PlayerId,
+    /// Server clock in milliseconds.
+    pub server_time_ms: u64,
+    /// State key, for example `health`, `ammo.rifle`, `speed`,
+    /// `cooldown.dash` or `currency.gold`.
+    pub key: String,
+    /// Value the client claims (from its own packets or a state echo).
+    #[serde(default)]
+    pub client_value: Option<f64>,
+    /// Value the server holds.
+    #[serde(default)]
+    pub server_value: Option<f64>,
+    /// Lowest legal value, overriding the configured rule.
+    #[serde(default)]
+    pub min: Option<f64>,
+    /// Highest legal value, overriding the configured rule.
+    #[serde(default)]
+    pub max: Option<f64>,
 }
 
 /// Static level geometry declared by the game.

@@ -46,6 +46,7 @@ pub struct PlayerState {
     cooldowns: BTreeMap<String, u64>,
     /// Latency reported with the player's latest shot, in ms.
     latency_ms: Option<u64>,
+    state: crate::state::StateTracker,
 }
 
 impl PlayerState {
@@ -123,7 +124,7 @@ impl Engine {
         let population = PopulationStats::new(config.population.min_samples);
         let alts = AltDetector::new(config.accounts.alt_min_matches);
         Engine {
-            ledger: TrustLedger::new(config.trust.clone()),
+            ledger: TrustLedger::new(crate::state::with_default_llr(config.trust.clone())),
             config,
             world: World::default(),
             players: BTreeMap::new(),
@@ -361,6 +362,10 @@ impl Engine {
                         vec![Evidence::info("signals", c.signals.len() as f64, "count")],
                     ));
                 }
+            }
+            Event::State(r) => {
+                let st = self.players.entry(r.player).or_default();
+                crate::state::check(&self.config.state, &mut st.state, r, &mut out);
             }
             Event::MatchEnd(m) => self.on_match_end(m.server_time_ms, &mut out),
         }
